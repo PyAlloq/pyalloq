@@ -126,6 +126,20 @@ This page auto-generates documentation from the `pyalloq-core` package docstring
 
 ---
 
+## Decision Clock & Three-Tier Feature Contracts
+
+::: pyalloq_core.clock.DecisionClock
+
+::: pyalloq_core.features.FeatureScope
+
+::: pyalloq_core.features.FeatureRole
+
+::: pyalloq_core.features.FeatureMeta
+
+::: pyalloq_core.features.RelationalTensor
+
+---
+
 ## Enums & Utilities
 
 ::: pyalloq_core.enums

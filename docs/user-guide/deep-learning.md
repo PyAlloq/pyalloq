@@ -17,6 +17,11 @@ uv pip install "pyalloq[dl]"
 `MarketDataset` converts a `MarketData` object into sliding windows `(X, y)` (and optional Point-in-Time tradability `mask`) with shape `X: (L, N, F)` (channel 0 is always simple returns; remaining channels come from `MarketData.features`) and `y: (H, N)`.
 
 - **`allow_ragged=True`**: Prevents backward-filling pre-IPO prices and computes a strictly causal boolean mask \(M_t \in \{0, 1\}^N\) inside `[idx, idx + lookback_window)` with zero look-ahead into `y`.
+- **Three-Tier Feature Extraction (`separate_macro`, `feature_roles`, `return_relational`)**:
+  - `feature_keys` / `feature_roles`: Select specific channel subsets (e.g., `feature_roles=[FeatureRole.ALPHA, FeatureRole.RISK, FeatureRole.STALENESS]`) directly from `MarketData.feature_metadata`.
+  - `separate_macro=True`: Separates `FeatureScope.MACRO` (\(T \times K\)) channels out of `X` so asset-level networks do not receive duplicated global state; query them via `.get_macro_window(idx)` -> `(L, K)` or `.get_sample_dict(idx)` alongside `X_asset` and `y`.
+  - `return_relational=["spillover_matrix"]`: Attaches dense \(L \times N \times N\) dynamic graph slices for STGAT / GNN / Graph-JEPA models, also queryable directly via `.get_relational_matrix(idx)`.
+  - Pairs naturally with `make_dl_feature_pipeline()` in [Feature Engineering](feature-engineering.md).
 - **`UniverseSubsampler`**: Randomly subsamples \(N_{\text{sub}} \sim \text{LogUniform}(N_{\min}, N_{\text{active}})\) active assets per minibatch so size-equivariant networks (`SetTransformerCovarianceNet`, `SetTransformerPolicyNet`) generalize across arbitrary universe sizes.
 
 ### `WalkForwardTrainer` & `TorchCostAdapter`

@@ -63,6 +63,8 @@ plugins:
             - src/pyalloq-viz/src
             - src/pyalloq-agents/src
           options:
+            preload_modules:
+              - pyalloq_core
             docstring_style: google
             show_source: true
             show_signature_annotations: true

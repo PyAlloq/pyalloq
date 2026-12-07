@@ -25,7 +25,10 @@ data = MarketData(
 |-------|------|----------|-------------|
 | `prices` | `pd.DataFrame` | ✅ | Closing prices. Rows = dates, Columns = ticker symbols |
 | `assets` | `list[str]` | Auto | Auto-inferred from `prices.columns` if not provided |
-| `features` | `dict[str, pd.DataFrame]` | ❌ | Named time-series feature matrices. Must share the same DatetimeIndex as `prices` |
+| `features` | `dict[str, pd.DataFrame]` | ❌ | Named time-series feature matrices (`ASSET` \(T \times N\) or `MACRO` \(T \times K\)). Must share the same DatetimeIndex as `prices` |
+| `future_features` | `dict[str, pd.DataFrame]` | ❌ | Known-in-advance temporal covariates aligned to `prices.index` (optional) |
+| `feature_metadata` | `dict[str, FeatureMeta]` | ❌ | Scope, role, frequency, causality, and dependency metadata per feature key |
+| `relational_features` | `dict[str, RelationalTensor]` | ❌ | Sparse-first pairwise \(T \times N \times N\) network/graph tensors |
 | `cross_sectional` | `pd.DataFrame \| None` | ❌ | Cross-sectional data (e.g., market caps, sector labels). Not time-indexed |
 | `risk_free_rate` | `pd.Series \| float` | ❌ | Annual risk-free rate. Defaults to `0.0` |
 | `risk_aversion` | `pd.Series \| float` | ❌ | Used by `MarkowitzAllocator` for MAX_RETURN utility. Defaults to `1.0` |
@@ -86,7 +89,19 @@ window_data = data.slice_time(
 weights = pipeline.generate_weights(window_data)
 ```
 
-`slice_time` slices **all** fields consistently: `prices`, all `features`, and `risk_free_rate` (if a Series). The `cross_sectional` field is passed through unchanged since it is not time-indexed.
+`slice_time` slices **all** temporal fields consistently: `prices`, all `features`, `future_features`, every `RelationalTensor` in `relational_features`, and `risk_free_rate` (if a Series). The `cross_sectional` and `feature_metadata` fields are preserved consistently across slices.
+
+---
+
+## Three-Tier Feature Shape Contract (`FeatureScope` & `RelationalTensor`)
+
+To support multi-frequency, multi-modal inputs without premature tensor duplication, `MarketData` supports three feature scopes declared via [`FeatureMeta`](../api/core.md#pyalloq_core.features.FeatureMeta):
+
+1. **`FeatureScope.ASSET` (\(T \times N\))**: Asset-aligned `DataFrame` in `features` sharing columns with `assets` (e.g., `volume`, `fracdiff_price`, `amihud_illiquidity`).
+2. **`FeatureScope.MACRO` (\(T \times K\))**: Global or broadcast state `DataFrame` in `features` with \(1\) or \(K\) non-asset columns (e.g., Nelson-Siegel yield curve factors, `absorption_ratio`, `hy_ig_oas`). Call `data.infer_feature_scope(key)` to resolve whether a feature is `ASSET`, `MACRO`, or `RELATIONAL`, and `data.extract_covariates(...)` to assemble tensors consistently (broadcasting single- or multi-column macro channels when needed).
+3. **`FeatureScope.RELATIONAL` (\(T \times N \times N\))**: Pairwise graphs stored in `relational_features[key]` as a sparse-first [`RelationalTensor`](../api/core.md#pyalloq_core.features.RelationalTensor). Query a single cutoff slice with `.at(ts, mode="asof", as_dense=True)`, convert blocks with `.to_dense(index, max_bytes=...)`, or align universes with `.reindex_assets(new_assets)`.
+
+For strict Point-in-Time cutoff semantics across heterogeneous calendars, pair `MarketData` with [`DecisionClock`](../api/core.md#pyalloq_core.clock.DecisionClock) and see [Feature Engineering](../user-guide/feature-engineering.md) and standardized `CovariateKey` identifiers in [`pyalloq_core.enums`](../api/core.md#pyalloq_core.enums).
 
 ---
 

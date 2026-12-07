@@ -6,24 +6,23 @@
 
 ## 1. Evolvable State Spaces (`spaces.Dict` & `DictFlattenWrapper`)
 
-To allow your RL agent to ingest technical indicators today and `MiniRocket` or `TimesFM` embeddings tomorrow without rewriting the environment, `POMDPPortfolioEnv` emits a 3-key `gymnasium.spaces.Dict` observation:
+To allow your RL agent to ingest technical indicators today and `CausalMiniRocketTransformer`, `FractionalDiffTransformer`, or `LiquidityMicrostructureTransformer` embeddings tomorrow without rewriting the environment, both `PortfolioGymEnv` (historical `MarketData`) and `POMDPPortfolioEnv` (multiverse `ScenarioMarketData`) emit a 3-key `gymnasium.spaces.Dict` observation:
 
 | Dictionary Key | Shape | Description |
 | :--- | :--- | :--- |
-| `"market_state"` | `(lookback_window, n_assets, n_features)` | Dynamically sized 3D feature tensor (channel 0 is simple returns; channels `1..F-1` are `FeaturePipeline` outputs). |
+| `"market_state"` | `(lookback_window, n_assets, n_features)` | Dynamically sized 3D feature tensor (channel 0 is simple returns; remaining channels come from `ASSET`, broadcast `MACRO`, and `STALENESS` channels). |
 | `"current_weights"` | `(n_assets,)` | Previous step's drifted risky portfolio weights $w_{t-1}$. |
 | `"portfolio_meta"` | `(3,)` | Internal friction & regime meta-state: `[unrealized_drawdown, cash_reserve, w2_distance]`. |
+
+For Markov state compactness on historical environments, `PortfolioGymEnv` supports **`feature_roles`** (filtering channels by `FeatureRole`, e.g. `ALPHA`, `LIQUIDITY`, `REGIME`, `STALENESS`) and **`max_state_features`** (capping total state channels to avoid high-dimensional policy explosion), pairing cleanly with `make_rl_feature_pipeline()` in [Feature Engineering](feature-engineering.md).
 
 When connecting to standard Multi-Layer Perceptron (MLP) policies in `stable-baselines3`, `DictFlattenWrapper` automatically flattens this `spaces.Dict` into a single 1D `spaces.Box` vector and provides `.unflatten(flat_obs)` to reconstruct the 3D tensor structure for custom Spatio-Temporal Attention extractors.
 
 ```python
-from pyalloq_features.core.pipeline import FeaturePipeline
-from pyalloq_features.transformers.technical import TechnicalIndicator
-from pyalloq.rl import POMDPPortfolioEnv, DictFlattenWrapper, FeatureNormalizationWrapper
+from pyalloq_features import TemporalFeaturePipeline, make_rl_feature_pipeline
+from pyalloq.rl import POMDPPortfolioEnv, PortfolioGymEnv, DictFlattenWrapper, FeatureNormalizationWrapper
 
-feature_pipeline = FeaturePipeline().add(
-    TechnicalIndicator("RSI", timeperiod=14)
-)
+feature_pipeline: TemporalFeaturePipeline = make_rl_feature_pipeline()
 
 env = POMDPPortfolioEnv(
     scenario_data=scenario_data,       # 3D (M, T, N) ScenarioMarketData
