@@ -88,6 +88,35 @@ jobs:
         run: |
           uv run --no-sync pytest -m providers tests/providers --cov=src/pyalloq-agents/src/pyalloq_agents/models/providers --cov-report=term-missing --cov-fail-under=0
 
+  optional-extras:
+    name: Optional Extras (TA-Lib, Parquet/EDGAR, RL)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+
+      - name: Install optional extras
+        run: uv sync --all-packages --dev --extra dl --extra rl --extra talib --extra all-documents
+
+      - name: Verify optional libraries import cleanly
+        run: |
+          uv run --no-sync python -c "import talib, pyarrow, edgar, gymnasium, stable_baselines3, torch"
+
+      - name: Run Optional-Extra Integration Tests
+        run: |
+          uv run --no-sync pytest \
+            tests/unit/features/test_features.py \
+            tests/unit/data_connector/test_document_clients.py \
+            tests/unit/rl
+
   nightly:
     name: Slow & Statistical Calibration Tests
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
