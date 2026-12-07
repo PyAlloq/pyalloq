@@ -1416,6 +1416,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#high-dimensional-feature-geometric-allocators-non-markowitz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        High-Dimensional Feature &amp; Geometric Allocators (Non-Markowitz)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#converting-continuous-weights-to-integer-shares-discreteshareallocator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1932,6 +1943,8 @@
       
         
       
+        
+      
     
     
     
@@ -2022,6 +2035,34 @@
     
   
     Portfolio Theory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/high-dimensional-and-geometric-allocation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Dimensional, Geometric &amp; Feature-to-Weights Optimization
   
 
     
@@ -3042,6 +3083,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#high-dimensional-feature-geometric-allocators-non-markowitz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        High-Dimensional Feature &amp; Geometric Allocators (Non-Markowitz)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#converting-continuous-weights-to-integer-shares-discreteshareallocator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3521,40 +3573,118 @@ w_i^{\text{EW}} = \frac{1}{N}, \qquad w_i^{\text{IV}} = \frac{1/\sigma_i}{\sum_{
 <h3 id="3-regime-switching-allocation-regimeswitchingallocator">3. Regime-Switching Allocation (<code>RegimeSwitchingAllocator</code>)<a class="headerlink" href="#3-regime-switching-allocation-regimeswitchingallocator" title="Permanent link">&para;</a></h3>
 <p><code>RegimeSwitchingAllocator</code> pairs a <code>BaseRegimeDetector</code> (defaulting to <code>ContinuousJumpModelDetector</code>) with a list of regime-specific child allocators, smoothly blending <span class="arithmatex">\(w_t = \sum_k p_{t,k} w_t^{(k)}\)</span> (<code>mode="probability_blend"</code>) without sample starvation.</p>
 <hr />
+<h2 id="high-dimensional-feature-geometric-allocators-non-markowitz">High-Dimensional Feature &amp; Geometric Allocators (Non-Markowitz)<a class="headerlink" href="#high-dimensional-feature-geometric-allocators-non-markowitz" title="Permanent link">&para;</a></h2>
+<p>These seven classical methods map cross-sectional feature matrices <span class="arithmatex">\(X_t \in \mathbb{R}^{N \times K}\)</span> directly into portfolio weights without inverting a noisy <span class="arithmatex">\(N \times N\)</span> sample covariance matrix. Allocators with <code>requires_cov = False</code> and <code>requires_returns = False</code> automatically skip default <code>EWMAReturnEstimator</code> and <code>EmpiricalCovariance</code> computation inside <code>StrategyPipeline</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Allocator</th>
+<th>Mathematical Core</th>
+<th>Covariance / Return Estimators Needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ParametricPolicyAllocator</code></td>
+<td>Brandt–Santa-Clara–Valkanov / DeMiguel Regularized PPP (<code>mean_variance</code>, <code>crra</code>, <code>cvar</code>)</td>
+<td>None (<code>requires_cov=False</code>, <code>requires_returns=False</code>)</td>
+</tr>
+<tr>
+<td><code>FactorEntropyPoolingAllocator</code></td>
+<td>Meucci Factor Entropy Pooling (low-rank KL projection onto Sharpe-ranking hyperplanes)</td>
+<td>Optional (auto-fits PCA factor prior if omitted)</td>
+</tr>
+<tr>
+<td><code>MinTorsionENBAllocator</code></td>
+<td>Meucci Minimum Torsion rotation + Effective Number of Bets entropy maximization</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td><code>EllipsoidalRobustAllocator</code></td>
+<td>Meucci location-dispersion uncertainty ellipsoid SOCP</td>
+<td>Yes (<code>requires_cov=True</code>, <code>requires_returns=True</code>)</td>
+</tr>
+<tr>
+<td><code>MAXSERAllocator</code></td>
+<td>Ao–Li–Zheng LASSO onto bias-corrected Sharpe target + MAXSER-PR feature integration</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>FeatureProjectionAllocator</code></td>
+<td>Fama–MacBeth OLS/GLS characteristic projection &amp; Kelly–Pruitt–Su IPCA + meta-allocator</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>PolytopeCenterAllocator</code></td>
+<td>Chebyshev maximum inscribed sphere &amp; Analytic log-barrier center inside feature half-spaces</td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>    <span class="n">ParametricPolicyAllocator</span><span class="p">,</span>
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>    <span class="n">FactorEntropyPoolingAllocator</span><span class="p">,</span>
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>    <span class="n">MinTorsionENBAllocator</span><span class="p">,</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>    <span class="n">MAXSERAllocator</span><span class="p">,</span>
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>    <span class="n">FeatureProjectionAllocator</span><span class="p">,</span>
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>    <span class="n">PolytopeCenterAllocator</span><span class="p">,</span>
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>    <span class="n">StrategyPipeline</span><span class="p">,</span>
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="p">)</span>
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="c1"># Covariance-free Parametric Portfolio Policy with Elastic-Net + turnover costs</span>
+</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a><span class="n">ppp</span> <span class="o">=</span> <span class="n">ParametricPolicyAllocator</span><span class="p">(</span>
+</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>    <span class="n">tickers</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">assets</span><span class="p">,</span>
+</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>    <span class="n">utility</span><span class="o">=</span><span class="s2">&quot;mean_variance&quot;</span><span class="p">,</span>
+</span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a>    <span class="n">l1_reg</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
+</span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>    <span class="n">l2_reg</span><span class="o">=</span><span class="mf">1e-2</span><span class="p">,</span>
+</span><span id="__span-18-17"><a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a>    <span class="n">turnover_cost_bps</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
+</span><span id="__span-18-18"><a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a><span class="p">)</span>
+</span><span id="__span-18-19"><a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a><span class="n">pipeline</span> <span class="o">=</span> <span class="n">StrategyPipeline</span><span class="p">(</span><span class="n">allocator</span><span class="o">=</span><span class="n">ppp</span><span class="p">)</span>
+</span><span id="__span-18-20"><a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a><span class="n">weights</span> <span class="o">=</span> <span class="n">pipeline</span><span class="o">.</span><span class="n">generate_weights</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</span><span id="__span-18-21"><a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a>
+</span><span id="__span-18-22"><a id="__codelineno-18-22" name="__codelineno-18-22" href="#__codelineno-18-22"></a><span class="c1"># Instrumented PCA (IPCA) compressing collinear features before Risk Parity</span>
+</span><span id="__span-18-23"><a id="__codelineno-18-23" name="__codelineno-18-23" href="#__codelineno-18-23"></a><span class="n">ipca</span> <span class="o">=</span> <span class="n">FeatureProjectionAllocator</span><span class="p">(</span>
+</span><span id="__span-18-24"><a id="__codelineno-18-24" name="__codelineno-18-24" href="#__codelineno-18-24"></a>    <span class="n">tickers</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">assets</span><span class="p">,</span>
+</span><span id="__span-18-25"><a id="__codelineno-18-25" name="__codelineno-18-25" href="#__codelineno-18-25"></a>    <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;ipca&quot;</span><span class="p">,</span>
+</span><span id="__span-18-26"><a id="__codelineno-18-26" name="__codelineno-18-26" href="#__codelineno-18-26"></a>    <span class="n">n_factors</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+</span><span id="__span-18-27"><a id="__codelineno-18-27" name="__codelineno-18-27" href="#__codelineno-18-27"></a>    <span class="n">enforce_constraints</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-18-28"><a id="__codelineno-18-28" name="__codelineno-18-28" href="#__codelineno-18-28"></a><span class="p">)</span>
+</span></code></pre></div>
+<hr />
 <h2 id="converting-continuous-weights-to-integer-shares-discreteshareallocator">Converting Continuous Weights to Integer Shares (<code>DiscreteShareAllocator</code>)<a class="headerlink" href="#converting-continuous-weights-to-integer-shares-discreteshareallocator" title="Permanent link">&para;</a></h2>
 <p>In live trading, continuous portfolio weights <span class="arithmatex">\(w \in \mathbb{R}^N\)</span> must be converted into whole share or lot orders given current asset prices and total account cash. <code>DiscreteShareAllocator</code> supports both <code>method="greedy"</code> and Mixed-Integer Linear Programming (<code>method="lp"</code>), handling both long-only and long-short portfolios:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiscreteShareAllocator</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="n">weights</span> <span class="o">=</span> <span class="n">pipeline</span><span class="o">.</span><span class="n">generate_weights</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="n">disc</span> <span class="o">=</span> <span class="n">DiscreteShareAllocator</span><span class="p">(</span><span class="n">total_portfolio_value</span><span class="o">=</span><span class="mf">100_000.0</span><span class="p">,</span> <span class="n">lot_size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="n">order_plan</span> <span class="o">=</span> <span class="n">disc</span><span class="o">.</span><span class="n">allocate</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">latest_prices</span><span class="o">=</span><span class="n">data</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;greedy&quot;</span><span class="p">)</span>
-</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>
-</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">order_plan</span><span class="o">.</span><span class="n">shares</span><span class="p">)</span>          <span class="c1"># {&#39;AAPL&#39;: 142, &#39;MSFT&#39;: 88, &#39;GOOGL&#39;: 115, ...}</span>
-</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">order_plan</span><span class="o">.</span><span class="n">leftover_cash</span><span class="p">)</span>   <span class="c1"># 43.18</span>
-</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">order_plan</span><span class="o">.</span><span class="n">rmse_error</span><span class="p">)</span>      <span class="c1"># 0.0004</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiscreteShareAllocator</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="n">weights</span> <span class="o">=</span> <span class="n">pipeline</span><span class="o">.</span><span class="n">generate_weights</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="n">disc</span> <span class="o">=</span> <span class="n">DiscreteShareAllocator</span><span class="p">(</span><span class="n">total_portfolio_value</span><span class="o">=</span><span class="mf">100_000.0</span><span class="p">,</span> <span class="n">lot_size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="n">order_plan</span> <span class="o">=</span> <span class="n">disc</span><span class="o">.</span><span class="n">allocate</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">latest_prices</span><span class="o">=</span><span class="n">data</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;greedy&quot;</span><span class="p">)</span>
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">order_plan</span><span class="o">.</span><span class="n">shares</span><span class="p">)</span>          <span class="c1"># {&#39;AAPL&#39;: 142, &#39;MSFT&#39;: 88, &#39;GOOGL&#39;: 115, ...}</span>
+</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">order_plan</span><span class="o">.</span><span class="n">leftover_cash</span><span class="p">)</span>   <span class="c1"># 43.18</span>
+</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">order_plan</span><span class="o">.</span><span class="n">rmse_error</span><span class="p">)</span>      <span class="c1"># 0.0004</span>
 </span></code></pre></div>
 <hr />
 <h2 id="implementing-a-custom-allocator">Implementing a Custom Allocator<a class="headerlink" href="#implementing-a-custom-allocator" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_core.interfaces</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAllocator</span>
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_core.results</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimizationResult</span>
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_core.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarketData</span>
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>
-</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyCustomAllocator</span><span class="p">(</span><span class="n">BaseAllocator</span><span class="p">):</span>
-</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">allocate</span><span class="p">(</span>
-</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a>        <span class="bp">self</span><span class="p">,</span>
-</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>        <span class="n">data</span><span class="p">:</span> <span class="n">MarketData</span><span class="p">,</span>
-</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>        <span class="n">cov_matrix</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
-</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a>        <span class="n">expected_returns</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a>        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OptimizationResult</span><span class="p">:</span>
-</span><span id="__span-19-14"><a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a>        <span class="c1"># Your optimization logic here</span>
-</span><span id="__span-19-15"><a id="__codelineno-19-15" name="__codelineno-19-15" href="#__codelineno-19-15"></a>        <span class="n">weights</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">assets</span><span class="p">),</span> <span class="n">index</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">assets</span><span class="p">)</span>
-</span><span id="__span-19-16"><a id="__codelineno-19-16" name="__codelineno-19-16" href="#__codelineno-19-16"></a>        <span class="k">return</span> <span class="n">OptimizationResult</span><span class="p">(</span><span class="n">weights</span><span class="o">=</span><span class="n">weights</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">&quot;OPTIMAL&quot;</span><span class="p">)</span>
-</span><span id="__span-19-17"><a id="__codelineno-19-17" name="__codelineno-19-17" href="#__codelineno-19-17"></a>
-</span><span id="__span-19-18"><a id="__codelineno-19-18" name="__codelineno-19-18" href="#__codelineno-19-18"></a><span class="c1"># Drop it into any pipeline — no other changes needed</span>
-</span><span id="__span-19-19"><a id="__codelineno-19-19" name="__codelineno-19-19" href="#__codelineno-19-19"></a><span class="n">pipeline</span> <span class="o">=</span> <span class="n">StrategyPipeline</span><span class="p">(</span><span class="n">allocator</span><span class="o">=</span><span class="n">MyCustomAllocator</span><span class="p">(</span><span class="n">tickers</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">assets</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_core.interfaces</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAllocator</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_core.results</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimizationResult</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_core.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarketData</span>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyCustomAllocator</span><span class="p">(</span><span class="n">BaseAllocator</span><span class="p">):</span>
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">allocate</span><span class="p">(</span>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>        <span class="bp">self</span><span class="p">,</span>
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>        <span class="n">data</span><span class="p">:</span> <span class="n">MarketData</span><span class="p">,</span>
+</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>        <span class="n">cov_matrix</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>        <span class="n">expected_returns</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OptimizationResult</span><span class="p">:</span>
+</span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>        <span class="c1"># Your optimization logic here</span>
+</span><span id="__span-20-15"><a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>        <span class="n">weights</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">assets</span><span class="p">),</span> <span class="n">index</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">assets</span><span class="p">)</span>
+</span><span id="__span-20-16"><a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>        <span class="k">return</span> <span class="n">OptimizationResult</span><span class="p">(</span><span class="n">weights</span><span class="o">=</span><span class="n">weights</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">&quot;OPTIMAL&quot;</span><span class="p">)</span>
+</span><span id="__span-20-17"><a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>
+</span><span id="__span-20-18"><a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a><span class="c1"># Drop it into any pipeline — no other changes needed</span>
+</span><span id="__span-20-19"><a id="__codelineno-20-19" name="__codelineno-20-19" href="#__codelineno-20-19"></a><span class="n">pipeline</span> <span class="o">=</span> <span class="n">StrategyPipeline</span><span class="p">(</span><span class="n">allocator</span><span class="o">=</span><span class="n">MyCustomAllocator</span><span class="p">(</span><span class="n">tickers</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">assets</span><span class="p">))</span>
 </span></code></pre></div>
 
 
