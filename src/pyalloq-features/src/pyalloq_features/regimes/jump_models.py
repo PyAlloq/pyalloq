@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import replace
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData
+from pyalloq_core.features import FeatureRole, FeatureScope
 from pyalloq_core.interfaces import BaseRegimeDetector
 from pyalloq_core.results import RegimeState
 
 from pyalloq_features.core.base import BaseFeatureTransformer
+
+if TYPE_CHECKING:
+    from pyalloq_features.core.context import ComputeContext
 
 TuningCriterion = Literal["none", "ftic", "abic", "ts_cv"]
 
@@ -206,6 +209,10 @@ class SparseJumpModelDetector(BaseRegimeDetector, BaseFeatureTransformer):
       and `regime_state` into `data.features`).
     """
 
+    requires_fit = True
+    scope = FeatureScope.MACRO
+    role = FeatureRole.REGIME
+
     def __init__(
         self,
         n_regimes: int = 3,
@@ -259,6 +266,8 @@ class SparseJumpModelDetector(BaseRegimeDetector, BaseFeatureTransformer):
         self.output_state_key = output_state_key
         self.annualization_factor = float(annualization_factor)
         self.random_state = int(random_state)
+        self.requires = tuple(self.feature_keys) if self.feature_keys else ()
+        self.produces = (self.output_probs_key, self.output_state_key)
 
         self.is_fitted: bool = False
         self.feature_names_: list[str] = []
@@ -431,7 +440,12 @@ class SparseJumpModelDetector(BaseRegimeDetector, BaseFeatureTransformer):
             )
         return float(t_len * np.log(sigma2) + penalty)
 
-    def fit(self, data: MarketData) -> SparseJumpModelDetector:
+    def fit(
+        self,
+        data: MarketData,
+        *,
+        context: ComputeContext | None = None,
+    ) -> SparseJumpModelDetector:
         x_std, _, mkt_ret_ser = self._prepare_standardized_features(
             data, fit_scaler=True
         )
@@ -573,17 +587,20 @@ class SparseJumpModelDetector(BaseRegimeDetector, BaseFeatureTransformer):
         `output_probs_key` and `output_state_key` into `MarketData.features`.
         """
         state = self.detect(data, refit=not self.is_fitted)
-        new_features = dict(data.features) if data.features else {}
-        new_features[self.output_probs_key] = (
-            state.probs.reindex(data.prices.index).ffill().bfill()
-        )
-        new_features[self.output_state_key] = (
+        probs_df = state.probs.reindex(data.prices.index).ffill().bfill()
+        state_df = (
             state.hard_state.to_frame(name="regime_state")
             .reindex(data.prices.index)
             .ffill()
             .bfill()
         )
-        return replace(data, features=new_features)
+        return self._attach(
+            data,
+            features={
+                self.output_probs_key: probs_df,
+                self.output_state_key: state_df,
+            },
+        )
 
 
 class ContinuousJumpModelDetector(BaseRegimeDetector, BaseFeatureTransformer):
@@ -602,6 +619,10 @@ class ContinuousJumpModelDetector(BaseRegimeDetector, BaseFeatureTransformer):
 
     Eliminates discontinuous Viterbi boundary jumps and minority-regime sample starvation.
     """
+
+    requires_fit = True
+    scope = FeatureScope.MACRO
+    role = FeatureRole.REGIME
 
     def __init__(
         self,
@@ -640,6 +661,8 @@ class ContinuousJumpModelDetector(BaseRegimeDetector, BaseFeatureTransformer):
         self.output_state_key = output_state_key
         self.annualization_factor = float(annualization_factor)
         self.random_state = int(random_state)
+        self.requires = tuple(self.feature_keys) if self.feature_keys else ()
+        self.produces = (self.output_probs_key, self.output_state_key)
 
         self._sjm_initializer = SparseJumpModelDetector(
             n_regimes=self.n_regimes,
@@ -717,7 +740,12 @@ class ContinuousJumpModelDetector(BaseRegimeDetector, BaseFeatureTransformer):
 
         return p_traj
 
-    def fit(self, data: MarketData) -> ContinuousJumpModelDetector:
+    def fit(
+        self,
+        data: MarketData,
+        *,
+        context: ComputeContext | None = None,
+    ) -> ContinuousJumpModelDetector:
         self._sjm_initializer.fit(data)
         self.centroids_ = (
             self._sjm_initializer.centroids_.copy()
@@ -844,14 +872,17 @@ class ContinuousJumpModelDetector(BaseRegimeDetector, BaseFeatureTransformer):
 
     def transform(self, data: MarketData) -> MarketData:
         state = self.detect(data, refit=not self.is_fitted)
-        new_features = dict(data.features) if data.features else {}
-        new_features[self.output_probs_key] = (
-            state.probs.reindex(data.prices.index).ffill().bfill()
-        )
-        new_features[self.output_state_key] = (
+        probs_df = state.probs.reindex(data.prices.index).ffill().bfill()
+        state_df = (
             state.hard_state.to_frame(name="regime_state")
             .reindex(data.prices.index)
             .ffill()
             .bfill()
         )
-        return replace(data, features=new_features)
+        return self._attach(
+            data,
+            features={
+                self.output_probs_key: probs_df,
+                self.output_state_key: state_df,
+            },
+        )

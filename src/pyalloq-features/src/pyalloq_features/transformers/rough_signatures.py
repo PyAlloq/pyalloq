@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from scipy.special import gamma as gamma_fn
 from pyalloq_core.data import MarketData
+from pyalloq_core.features import FeatureRole, FeatureScope
+from scipy.special import gamma as gamma_fn
+
 from pyalloq_features.core.base import BaseFeatureTransformer
 
 
@@ -23,6 +25,10 @@ class LogSignatureTransformer(BaseFeatureTransformer):
     - `data.features["logsig_time_price_area"]`: Time-price Lévy area (within-window momentum convexity)
     - `data.features["logsig_norm"]`: Carnot-Carathéodory / Euclidean norm of the local log-signature vector.
     """
+
+    scope = FeatureScope.ASSET
+    role = FeatureRole.ALPHA
+    produces = ("logsig_levy_price_vol", "logsig_time_price_area", "logsig_norm")
 
     def __init__(
         self,
@@ -137,16 +143,20 @@ class LogSignatureTransformer(BaseFeatureTransformer):
                 levy_pv[t, j] = lsig[5]
                 logsig_norm[t, j] = float(np.linalg.norm(lsig))
 
-        data.features["logsig_levy_price_vol"] = pd.DataFrame(
-            levy_pv, index=prices.index, columns=tickers
+        return self._attach(
+            data,
+            features={
+                "logsig_levy_price_vol": pd.DataFrame(
+                    levy_pv, index=prices.index, columns=tickers
+                ),
+                "logsig_time_price_area": pd.DataFrame(
+                    levy_tp, index=prices.index, columns=tickers
+                ),
+                "logsig_norm": pd.DataFrame(
+                    logsig_norm, index=prices.index, columns=tickers
+                ),
+            },
         )
-        data.features["logsig_time_price_area"] = pd.DataFrame(
-            levy_tp, index=prices.index, columns=tickers
-        )
-        data.features["logsig_norm"] = pd.DataFrame(
-            logsig_norm, index=prices.index, columns=tickers
-        )
-        return data
 
 
 class LiftedHestonRoughVolTransformer(BaseFeatureTransformer):
@@ -168,6 +178,10 @@ class LiftedHestonRoughVolTransformer(BaseFeatureTransformer):
     - `data.features["lifted_heston_vol"]`: Multi-factor Markovian rough volatility forecast
     - `data.features["hurst_exponent"]`: Point-in-time effective Hurst parameter H_eff in (0.05, 0.50].
     """
+
+    scope = FeatureScope.ASSET
+    role = FeatureRole.RISK
+    produces = ("lifted_heston_vol", "hurst_exponent")
 
     def __init__(
         self,
@@ -316,10 +330,14 @@ class LiftedHestonRoughVolTransformer(BaseFeatureTransformer):
                 v_lifted = max(1e-4, g0_t + float(np.dot(weights, u_factors)))
                 lifted_vol_out[t, j] = float(np.clip(np.sqrt(v_lifted), 0.02, 3.0))
 
-        data.features["lifted_heston_vol"] = pd.DataFrame(
-            lifted_vol_out, index=prices.index, columns=tickers
+        return self._attach(
+            data,
+            features={
+                "lifted_heston_vol": pd.DataFrame(
+                    lifted_vol_out, index=prices.index, columns=tickers
+                ),
+                "hurst_exponent": pd.DataFrame(
+                    hurst_out, index=prices.index, columns=tickers
+                ),
+            },
         )
-        data.features["hurst_exponent"] = pd.DataFrame(
-            hurst_out, index=prices.index, columns=tickers
-        )
-        return data

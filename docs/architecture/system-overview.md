@@ -47,9 +47,9 @@ flowchart TB
 
 | Package | PyPI / Workspace Name | Internal Dependencies | Core Responsibility |
 |---------|-----------------------|-----------------------|---------------------|
-| **Core** | `pyalloq-core` | *None* | `MarketData`, `ScenarioMarketData`, `TextDocument`, `DocumentCorpus`, `CausalityClock`, `AgentTrace` telemetry, result dataclasses, enums, all `Base*` ABCs, `StrategyPipeline`, `MonteCarloEngine` (`ParallelMonteCarloEngine`), `DiscreteShareAllocator`, `ConformalPIDCalibrator`, `ConformalRiskController`, and online meta-weighting (`pyalloq_core.meta`). |
+| **Core** | `pyalloq-core` | *None* | `MarketData`, `ScenarioMarketData`, `FeatureScope`, `FeatureRole`, `FeatureMeta`, `RelationalTensor`, `DecisionClock`, `TextDocument`, `DocumentCorpus`, `CausalityClock`, `AgentTrace` telemetry, result dataclasses, enums, all `Base*` ABCs, `StrategyPipeline`, `MonteCarloEngine` (`ParallelMonteCarloEngine`), `DiscreteShareAllocator`, `ConformalPIDCalibrator`, `ConformalRiskController`, and online meta-weighting (`pyalloq_core.meta`). |
 | **Data Connector** | `pyalloq-data-connector` | `pyalloq-core` | Vendor-agnostic `BaseDataClient` OHLCV feeds (`YahooFinanceClient`, `AlphaVantageClient`, `FinnhubClient`, `EODClient`) and PiT `BaseDocumentClient` adapters (`LocalDocumentClient`, `DocumentCorpusStore`, `SECEdgarDocumentClient` with optional `[edgar]`/`[parquet]`, `FinnhubNewsClient`, `AlphaVantageNewsClient`, `RSSDocumentClient`, `CompositeDocumentClient`). |
-| **Features** | `pyalloq-features` | `pyalloq-core` | Leakage-free `FeaturePipeline`, technical & cross-sectional transformers, rolling scalers, `SparseJumpModelDetector` / `ContinuousJumpModelDetector`, `LogSignatureTransformer`, `LiftedHestonRoughVolTransformer`, and `PITOptionsMFIVTransformer`. |
+| **Features** | `pyalloq-features` | `pyalloq-core` | DAG `TemporalFeaturePipeline` + `ComputeContext`, `PointInTimeAligner` & `EventScheduleAligner`, OHLCV-native math (`FractionalDiffTransformer`, microstructure liquidity/semivariance, `CausalMiniRocketTransformer`, entropy, MODWT denoising, IBS/TSMOM), spectral/network/cointegration/interaction transforms, modality adapters (derivatives, macro, COT, fundamentals, filing drift/text), cross-sectional/causal scalers, governance pruning (`RollingRankICSelector`, `ClusteredMDASelector`, `CausalOrthogonalizer`), `CausalLeakageAuditor`, and presets. |
 | **Backtest** | `pyalloq-backtest` | `pyalloq-core` | `WalkForwardEngine`, rolling/expanding/purged splitters, `CPCVSplitter` & `PBOEvaluator`, 4 transaction cost models, `PerformanceAttributor`, `MetricsTearSheet` (with DSR/MinTRL/FDR/Ledoit-Wolf), `MultiStrategyComparator`, and `BenchmarkArena`. |
 | **Simulation** | `pyalloq-simulation` | `pyalloq-core` | 8 stochastic & generative scenario engines producing 3D `(M, T, N)` `ScenarioMarketData`, `FactorBackcastImputer`, Meucci `EntropyPooler` + `ViewBuilder`, and `ScenarioEvaluator`. |
 | **Visualization** | `pyalloq-viz` | `pyalloq-core`, `pyalloq-backtest`, `pyalloq-simulation` | Dark/light Plotly themes, specialized plotters (allocation, comparison, contagion, multi-period, regime, robustness, simulation, agentic), and 7 `BaseTearSheet` HTML dashboards including `AgentTearSheet`. |
@@ -68,7 +68,7 @@ Every strategy in PyAlloq moves through **six horizontal layers**. Because each 
 ```mermaid
 flowchart TB
     L1["Layer 1: Data Ingestion (pyalloq-data-connector)\nBaseDataClient -> MarketData(prices, features, future_features, cross_sectional)"]
-    L2["Layer 2: Feature & Regime Engineering (pyalloq-features)\nFeaturePipeline -> Technical, PIT Options MFIV, Rough Signatures, Jump Models"]
+    L2["Layer 2: Feature & Regime Engineering (pyalloq-features)\nPointInTimeAligner -> TemporalFeaturePipeline (DAG, ASSET/MACRO/RELATIONAL) -> Governance & CausalLeakageAuditor"]
     L3["Layer 3: Estimation, Views & Scenarios (pyalloq.classical / dl / simulation)\nBaseReturnEstimator | BaseCovarianceEstimator | BaseViewGenerator | BaseScenarioGenerator"]
     L4["Layer 4: Allocation, Meta-Ensembling & Safety Gates (pyalloq.classical / ml / dl / rl)\nBaseAllocator -> StrategyPipeline -> EnsembleAllocator / RegimeSwitchingAllocator -> ConformalSafetyGate / DiscreteShareAllocator"]
     L5["Layer 5: Backtesting, Multiverse Simulation & Validation (pyalloq-backtest / core / simulation)\nWalkForwardEngine | ParallelMonteCarloEngine | EntropyPooler | CPCVSplitter & PBOEvaluator | PerformanceAttributor"]
@@ -109,8 +109,9 @@ All swappable components inherit from an abstract base class with a single, narr
 Four design invariants hold across the entire SDK:
 
 ### 1. Zero-Lookahead Point-in-Time (PIT) Slicing
-- `MarketData.validate_alignment()` enforces that every DataFrame in `features` shares the exact `DatetimeIndex` of `prices`.
-- `MarketData.slice_time(end_date, lookback=None, horizon_steps=0)` strictly truncates `prices` and `features` at `end_date`. Only explicitly declared **known-future covariates** in `MarketData.future_features` (such as calendar events or scheduled earnings dates) may extend up to `horizon_steps` past `end_date`.
+- `MarketData.validate_alignment()` enforces that every DataFrame in `features` shares the exact `DatetimeIndex` of `prices`, while separating `ASSET` (\(T \times N\)), `MACRO` (\(T \times K\)), and sparse `RelationalTensor` (`RELATIONAL`, \(T \times N \times N\)) contracts via `FeatureMeta`.
+- `DecisionClock` and `PointInTimeAligner` enforce bitemporal release cutoffs (`release_timestamp <= decision_timestamp`) and emit paired `*_age_days` staleness channels, while `TemporalFeaturePipeline.run()` and `CausalLeakageAuditor` guard against in-sample fit and prefix-truncation leakage.
+- `MarketData.slice_time(end_date, lookback=None, horizon_steps=0)` strictly truncates `prices`, `features`, and `relational_features` at `end_date`. Only explicitly declared **known-future covariates** in `MarketData.future_features` (such as calendar events or scheduled earnings dates) may extend up to `horizon_steps` past `end_date`.
 - `MarketDataset(allow_ragged=True)` computes Point-in-Time tradability masks \(M_t \in \{0, 1\}^N\) strictly inside `[idx, idx + lookback_window)` without inspecting the target window `y`, and avoids backward-filling pre-IPO prices.
 - `PITOptionsMFIVTransformer` filters option chains strictly on `quote_timestamp <= decision_timestamp`.
 

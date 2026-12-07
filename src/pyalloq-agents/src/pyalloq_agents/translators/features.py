@@ -86,6 +86,8 @@ class SemanticFeaturePublisher:
                 cross_sectional=data.cross_sectional,
                 risk_free_rate=data.risk_free_rate,
                 risk_aversion=data.risk_aversion,
+                feature_metadata=dict(data.feature_metadata),
+                relational_features=dict(data.relational_features),
                 corpus=data.corpus,
                 clock=data.clock,
             )
@@ -97,6 +99,8 @@ class SemanticFeaturePublisher:
             cross_sectional=data.cross_sectional,
             risk_free_rate=data.risk_free_rate,
             risk_aversion=data.risk_aversion,
+            feature_metadata=dict(data.feature_metadata),
+            relational_features=dict(data.relational_features),
         )
 
 

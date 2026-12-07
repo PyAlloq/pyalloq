@@ -3,6 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData
+from pyalloq_core.features import FeatureRole, FeatureScope
+
 from pyalloq_features.core.base import BaseFeatureTransformer
 
 
@@ -25,6 +27,9 @@ class PITOptionsMFIVTransformer(BaseFeatureTransformer):
        back to Parkinson High-Low range volatility (if `"high"` and `"low"` are present
        in `data.features`) or EWMA realized volatility from `data.prices`.
     """
+
+    scope = FeatureScope.ASSET
+    role = FeatureRole.RISK
 
     def __init__(
         self,
@@ -53,6 +58,12 @@ class PITOptionsMFIVTransformer(BaseFeatureTransformer):
         self.compute_higher_moments = bool(compute_higher_moments)
         self.min_vol = float(min_vol)
         self.max_vol = float(max_vol)
+        self.requires = ()
+        self.produces = (
+            (self.out_col, self.skew_col, self.kurt_col)
+            if self.compute_higher_moments
+            else (self.out_col,)
+        )
 
     @staticmethod
     def compute_single_slice_bkm_moments(
@@ -387,12 +398,14 @@ class PITOptionsMFIVTransformer(BaseFeatureTransformer):
                 iv_np, index=data.prices.index, columns=data.prices.columns
             )
 
-        data.features[self.out_col] = iv_df.astype(np.float64)
+        out_features: dict[str, pd.DataFrame] = {
+            self.out_col: iv_df.astype(np.float64),
+        }
         if self.compute_higher_moments:
-            data.features[self.skew_col] = pd.DataFrame(
+            out_features[self.skew_col] = pd.DataFrame(
                 skew_np, index=data.prices.index, columns=data.prices.columns
             ).astype(np.float64)
-            data.features[self.kurt_col] = pd.DataFrame(
+            out_features[self.kurt_col] = pd.DataFrame(
                 kurt_np, index=data.prices.index, columns=data.prices.columns
             ).astype(np.float64)
-        return data
+        return self._attach(data, features=out_features)

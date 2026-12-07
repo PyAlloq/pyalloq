@@ -1,7 +1,11 @@
+import sys
+
 import numpy as np
+import pytest
 from pyalloq_core.data import MarketData
 from pyalloq_features.core.pipeline import FeaturePipeline
 from pyalloq_features.scalers.rolling import RollingZScoreScaler
+from pyalloq_features.transformers.cross_sectional import CrossSectionalRank
 from pyalloq_features.transformers.technical import TechnicalIndicator
 
 
@@ -22,6 +26,7 @@ class TestFeaturePipeline:
         assert abs(np.nanmean(valid_values)) < 0.5
 
     def test_technical_indicator_sma(self, synthetic_market_data: MarketData) -> None:
+        pytest.importorskip("talib")
         sma_tf = TechnicalIndicator(indicator="SMA", source="prices", timeperiod=10)
         out_data = sma_tf.transform(synthetic_market_data)
 
@@ -36,20 +41,23 @@ class TestFeaturePipeline:
             sma_df.iloc[9].values, first_10_mean.values, rtol=1e-5
         )
 
+    def test_technical_indicator_missing_talib_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setitem(sys.modules, "talib", None)
+        with pytest.raises(ImportError, match=r"pyalloq-features\[talib\]"):
+            TechnicalIndicator(indicator="SMA", timeperiod=10)
+
     def test_feature_pipeline_chaining(self, synthetic_market_data: MarketData) -> None:
         pipeline = FeaturePipeline()
-        pipeline.add(
-            TechnicalIndicator(indicator="RSI", source="prices", timeperiod=14)
-        )
+        pipeline.add(CrossSectionalRank(target_feature="volume"))
         pipeline.add(RollingZScoreScaler(target_feature="volume", window=20))
 
         result = pipeline.run(synthetic_market_data)
-        assert "RSI_14" in result.features
+        assert "volume_cs_rank" in result.features
         assert "volume_zscore_20" in result.features
 
     def test_cross_sectional_rank(self, synthetic_market_data: MarketData) -> None:
-        from pyalloq_features.transformers.cross_sectional import CrossSectionalRank
-
         cs_rank = CrossSectionalRank(target_feature="volume")
         out_data = cs_rank.transform(synthetic_market_data)
 

@@ -4334,6 +4334,13 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+
+[package.optional-dependencies]
+all = [
+    { name = "ta-lib" },
+]
+talib = [
     { name = "ta-lib" },
 ]
 
@@ -4351,8 +4358,10 @@ requires-dist = [
     { name = "pyalloq-core", editable = "src/pyalloq-core" },
     { name = "scikit-learn", specifier = ">=1.3.0" },
     { name = "scipy", specifier = ">=1.10.0" },
-    { name = "ta-lib", specifier = ">=0.4.28" },
+    { name = "ta-lib", marker = "extra == 'all'", specifier = ">=0.4.28" },
+    { name = "ta-lib", marker = "extra == 'talib'", specifier = ">=0.4.28" },
 ]
+provides-extras = ["talib", "all"]
 
 [package.metadata.requires-dev]
 dev = [

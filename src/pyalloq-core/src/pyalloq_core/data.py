@@ -6,6 +6,12 @@ import numpy as np
 import pandas as pd
 
 from .enums import CovariateKey, CovariateMode
+from .features import (
+    FeatureMeta,
+    FeatureScope,
+    RelationalTensor,
+    _align_timestamp_to_index,
+)
 
 
 @dataclass(kw_only=True)
@@ -27,6 +33,9 @@ class MarketData:
     risk_free_rate: pd.Series | float = 0.0
     # Risk aversion rate (0: Most risk taking - 1: Most conservative)
     risk_aversion: pd.Series | float = 1.0
+    # Optional metadata & relational (T x N x N) feature contracts
+    feature_metadata: dict[str, FeatureMeta] = field(default_factory=dict)
+    relational_features: dict[str, RelationalTensor] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.assets and self.prices is not None and not self.prices.empty:
@@ -73,6 +82,40 @@ class MarketData:
             raise ValueError(
                 "Data misalignment: 'risk_aversion' series index does not perfectly match 'prices' index."
             )
+
+        for rel_name, rel_tensor in self.relational_features.items():
+            if len(self.assets) > 0 and rel_tensor.n_assets != len(self.assets):
+                raise ValueError(
+                    f"Data misalignment: Relational feature '{rel_name}' has {rel_tensor.n_assets} "
+                    f"assets, expected {len(self.assets)}."
+                )
+            if (
+                isinstance(self.prices.index, pd.DatetimeIndex)
+                and len(self.prices.index) > 0
+                and len(rel_tensor) > 0
+            ):
+                last_price_ts = _align_timestamp_to_index(
+                    pd.Timestamp(self.prices.index[-1]), rel_tensor.timestamps
+                )
+                if rel_tensor.timestamps[-1] > last_price_ts:
+                    raise ValueError(
+                        f"Data misalignment: Relational feature '{rel_name}' contains future snapshot "
+                        f"{rel_tensor.timestamps[-1]} past prices end {last_price_ts}."
+                    )
+
+    def infer_feature_scope(self, key: str) -> FeatureScope:
+        """Resolve whether a feature key has ASSET, MACRO, or RELATIONAL scope."""
+        if key in self.feature_metadata:
+            return self.feature_metadata[key].scope
+        if key in self.relational_features:
+            return FeatureScope.RELATIONAL
+        if key in self.features:
+            df_feat = self.features[key]
+            cols = [str(c) for c in df_feat.columns]
+            if len(self.assets) > 0 and set(cols).issuperset(set(self.assets)):
+                return FeatureScope.ASSET
+            return FeatureScope.MACRO
+        raise KeyError(f"Feature '{key}' not found in MarketData.")
 
     def slice_time(
         self,
@@ -131,6 +174,15 @@ class MarketData:
             if lookback is not None:
                 sliced_ra = sliced_ra.iloc[-lookback:]
 
+        start_ts = sliced_prices.index[0] if len(sliced_prices.index) > 0 else None
+        sliced_relational = {
+            name: rel.slice_time(
+                end_date=end_date,
+                start_date=start_ts,
+            )
+            for name, rel in self.relational_features.items()
+        }
+
         return self.__class__(
             assets=list(self.assets),
             prices=sliced_prices,
@@ -139,6 +191,8 @@ class MarketData:
             cross_sectional=self.cross_sectional,
             risk_free_rate=sliced_rf,
             risk_aversion=sliced_ra,
+            feature_metadata=dict(self.feature_metadata),
+            relational_features=sliced_relational,
         )
 
     def get_returns(self, log_returns: bool = False) -> pd.DataFrame:
@@ -186,8 +240,14 @@ class MarketData:
                 return False, False
             if mode == CovariateMode.SELECTED and selected_set is None:
                 return False, False
-            cols = [str(c) for c in df.columns]
-            is_asset_aligned = len(cols) > 0 and set(cols).issuperset(assets_set)
+            if str_key in self.feature_metadata:
+                scope = self.feature_metadata[str_key].scope
+                if scope == FeatureScope.RELATIONAL:
+                    return False, False
+                is_asset_aligned = scope == FeatureScope.ASSET
+            else:
+                cols = [str(c) for c in df.columns]
+                is_asset_aligned = len(cols) > 0 and set(cols).issuperset(assets_set)
             if mode == CovariateMode.ASSET_ONLY and not is_asset_aligned:
                 return False, False
             if mode == CovariateMode.MACRO_ONLY and is_asset_aligned:

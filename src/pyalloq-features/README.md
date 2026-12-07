@@ -1,25 +1,46 @@
-# pyalloq-features
+# `pyalloq-features`
 
-`pyalloq-features` provides feature engineering transformers, TA-Lib indicator integration, scaling utilities, and feature pipeline orchestration for **PyAlloq**.
+Strictly **Point-in-Time (PiT)**, dependency-resolved feature engineering for `pyalloq`.
 
-## Key Modules
+## Key Capabilities
 
-- **`BaseFeatureTransformer`**: Abstract base class for all feature transformation modules operating on `MarketData`.
-- **`TechnicalIndicator`**: Applies TA-Lib technical indicators (e.g., `SMA`, `RSI`, `MACD`, `ATR`, `BBANDS`) across asset columns of a 2D DataFrame and appends resulting features to `MarketData.features`.
-- **`FeaturePipeline`**: Sequential feature pipeline builder for chaining feature transformers.
-- **`scalers`**: Cross-sectional and time-series feature normalization and standardization utilities.
+- **DAG Pipeline & Anti-Leakage Core**: `TemporalFeaturePipeline` (aliased as `FeaturePipeline`), `BaseFeatureTransformer`, `ComputeContext` shared caching, online/stateful phase splitting (`split_phases()`), and `view_for("classical" | "dl" | "rl" | "agents")`.
+- **Multi-Frequency PiT Alignment**: `PointInTimeAligner`, `EventScheduleAligner`, and `MultiFrequencyFeatureMerger` anchored to `DecisionClock` with automatic `*_age_days` staleness channels.
+- **OHLCV-Native Mathematics**:
+  - Stationarity with memory: `FractionalDiffTransformer` (FFD + rolling/auto ADF calibration).
+  - Microstructure & liquidity: `LiquidityMicrostructureTransformer` (Amihud, Roll, Corwin-Schultz, VPIN) & `RealizedVolatilityAndSemivarianceTransformer` (upside/downside semivariance, Parkinson, Garman-Klass).
+  - Signal processing: `CausalMiniRocketTransformer`, `EntropyTransformer`, `CausalDenoisingTransformer` (MODWT + causal HP), `IBSAndTSMOMTransformer`.
+  - Spectral, network, cointegration & interactions: `AbsorptionRatioTransformer`, `MarchenkoPasturExcessTransformer`, `GraphCentralitySpilloverTransformer` (`RelationalTensor`), `CointegrationOUTransformer`, `InteractionTransformer`.
+  - Rough path signatures & jump regimes: `LogSignatureTransformer`, `LiftedHestonRoughVolTransformer`, `SparseJumpModelDetector`, `ContinuousJumpModelDetector`.
+- **Modality Adapters**: Derivatives (`PITOptionsMFIVTransformer`, `VarianceRiskPremiumTransformer`, `DealerGEXAndOITransformer`), Macro (`YieldCurveNelsonSiegelTransformer`, `CreditAndCrossAssetTransformer`, `MacroSurpriseTransformer`), Positioning (`COTPositioningTransformer`, `CrowdingAndFlowTransformer`), Fundamentals & Events (`FundamentalQualityValueTransformer`, `EventDecayKernelTransformer`), Text (`FilingDriftTransformer`, `AttentionAndDisagreementTransformer`, `CompressedEmbeddingTransformer`).
+- **Governance & Leakage Audits**: `RollingRankICSelector`, `ClusteredMDASelector`, `CausalOrthogonalizer`, `RedundancyPruner`, `CausalLeakageAuditor`, `FeatureDiagnostics`, plus presets (`make_classical_feature_pipeline`, `make_dl_feature_pipeline`, `make_rl_feature_pipeline`).
 
-## Quick Example
+## Installation
+
+```bash
+pip install pyalloq-features
+```
+
+Optional extras for specialized modalities:
+
+- `pip install "pyalloq-features[talib]"` — enables `TechnicalIndicator` (TA-Lib wrappers)
+
+For dense text embeddings, `TextEmbedder` is a pluggable protocol that accepts any user-supplied dense encoder (e.g., FinBERT or sentence-transformers).
+
+## Quickstart
 
 ```python
-from pyalloq_features.transformers.technical import TechnicalIndicator
-from pyalloq_features.core.pipeline import FeaturePipeline
+from pyalloq_features import (
+    CausalLeakageAuditor,
+    make_classical_feature_pipeline,
+)
 
-# Define feature engineering pipeline
-pipeline = FeaturePipeline()
-pipeline.add(TechnicalIndicator(indicator="RSI", timeperiod=14))
-pipeline.add(TechnicalIndicator(indicator="SMA", timeperiod=50))
+pipe = make_classical_feature_pipeline()
+pipe.fit(train_data)
+test_features = pipe.transform(test_data)
 
-# Apply transformations directly to MarketData
-# updated_data = pipeline.run(market_data)
+# Verify prefix-truncation causality on online prefix
+online_pipe, _ = pipe.split_phases()
+report = CausalLeakageAuditor().audit(online_pipe, train_data)
+assert report.passed
 ```

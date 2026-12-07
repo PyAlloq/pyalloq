@@ -35,25 +35,38 @@ class ParquetDataClient(BaseDataClient):
 
 ## 2. Custom Feature Transformer (`BaseFeatureTransformer`)
 
-Subclass `pyalloq_features.core.base.BaseFeatureTransformer` to plug into `FeaturePipeline`. Always return a new or shallow-copied `MarketData` with aligned feature indices (`data.validate_alignment()`).
+Subclass `pyalloq_features.core.BaseFeatureTransformer` to plug into [`TemporalFeaturePipeline`](../api/features.md#pyalloq_features.core.TemporalFeaturePipeline). Declare DAG metadata (`requires`, `produces`, `scope`, `role`, `requires_fit`, `source`), use `self._attach(data, features=...)` so `feature_metadata` and `relational_features` stay populated automatically (or override `transform_with_context(self, data, context)` when sharing cached computations via `ComputeContext`), and verify zero look-ahead with `CausalLeakageAuditor`:
 
 ```python
-from dataclasses import replace
-import pandas as pd
 from pyalloq_core.data import MarketData
-from pyalloq_features.core.base import BaseFeatureTransformer
+from pyalloq_core.features import FeatureRole, FeatureScope
+from pyalloq_features import CausalLeakageAuditor
+from pyalloq_features.core import BaseFeatureTransformer
 
 class OvernightGapTransformer(BaseFeatureTransformer):
+    requires = ("open",)
+    produces = ("overnight_gap",)
+    scope = FeatureScope.ASSET
+    role = FeatureRole.ALPHA
+    requires_fit = False
+    source = "custom_ohlcv"
+
     def __init__(self, out_key: str = "overnight_gap"):
         self.out_key = out_key
+        self.produces = (out_key,)
 
     def transform(self, data: MarketData) -> MarketData:
         if "open" not in data.features:
             raise KeyError("OvernightGapTransformer requires 'open' in data.features")
         gap = (data.features["open"] / data.prices.shift(1) - 1.0).fillna(0.0)
-        new_features = dict(data.features)
-        new_features[self.out_key] = gap.reindex(data.prices.index)
-        return replace(data, features=new_features)
+        return self._attach(
+            data,
+            features={self.out_key: gap.reindex(data.prices.index)},
+        )
+
+# Verify strict prefix-truncation & perturbation causality
+report = CausalLeakageAuditor().audit(OvernightGapTransformer(), sample_data)
+assert report.passed
 ```
 
 ---

@@ -27,6 +27,8 @@ results = engine.run(data)
 | `rebalance_freq` | `str` | `"ME"` | Pandas offset alias: `"ME"` (monthly), `"W"` (weekly), `"QE"` (quarterly) |
 | `splitter` | `BaseWindowSplitter` | `RollingWindowSplitter(252)` | Controls how historical windows are sliced |
 | `cost_model` | `BaseCostModel` | `FlatBpsCostModel(10.0)` | Transaction cost model applied at each rebalance |
+| `feature_pipeline` | `TemporalFeaturePipeline \| None` | `None` | Optional fold-aware feature pipeline fit strictly on each training slice before inference |
+| `audit_features` | `bool` | `False` | Opt-in runtime check running `CausalLeakageAuditor` on the online pipeline before backtesting |
 
 ### Returns
 
@@ -37,6 +39,25 @@ results["returns"]     # pd.Series — daily portfolio returns (net of costs)
 results["weights"]     # pd.DataFrame — daily forward-filled weights
 results["tear_sheet"]  # pd.DataFrame — performance summary
 ```
+
+### Fold-Aware Feature Pipelines
+
+When your features include stateful steps (`requires_fit=True`, such as `FractionalDiffTransformer(auto_calibrate=True)`, `CausalMiniRocketTransformer(bias_mode="fitted")`, `RedundancyPruner`, `RollingRankICSelector`, or `CausalOrthogonalizer`), pass a `TemporalFeaturePipeline` via `feature_pipeline=` instead of precomputing features over the full history:
+
+```python
+from pyalloq_features.presets import make_classical_feature_pipeline
+
+engine = WalkForwardEngine(
+    pipeline=pipeline,
+    rebalance_freq="ME",
+    splitter=RollingWindowSplitter(252),
+    feature_pipeline=make_classical_feature_pipeline(),
+    audit_features=True,
+)
+results = engine.run(data)
+```
+
+At every rebalance cutoff, `WalkForwardEngine` clones and fits `feature_pipeline` strictly on the sliced training window (`slice_time`)—running stateless/online prefix steps once where possible (`split_phases()`)—and prevents threshold, whitening, or feature-selection leakage across walk-forward folds. Setting `audit_features=True` additionally verifies the online prefix via `CausalLeakageAuditor` before execution. See [Feature Engineering](feature-engineering.md) for details.
 
 ---
 
