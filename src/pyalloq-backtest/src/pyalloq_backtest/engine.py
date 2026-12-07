@@ -26,6 +26,7 @@ class WalkForwardEngine:
         benchmark_returns: pd.Series | None = None,
         track_trial: bool = True,
         feature_pipeline: Any | None = None,
+        audit_features: bool = False,
     ) -> None:
         self.pipeline = pipeline
         self.rebalance_freq = rebalance_freq
@@ -36,6 +37,7 @@ class WalkForwardEngine:
         self.benchmark_returns = benchmark_returns
         self.track_trial = track_trial
         self.feature_pipeline = feature_pipeline
+        self.audit_features = bool(audit_features)
 
         self.splitter = splitter or RollingWindowSplitter(lookback_window=252)
         self.cost_model = cost_model or FlatBpsCostModel(bps=10.0)
@@ -67,13 +69,30 @@ class WalkForwardEngine:
         working_data = data
         stateful_pipe: Any | None = None
         if self.feature_pipeline is not None:
+            auditor: Any | None = None
+            if self.audit_features:
+                try:
+                    from pyalloq_features.diagnostics.leakage import (
+                        CausalLeakageAuditor,
+                    )
+                except ImportError as exc:
+                    raise ImportError(
+                        "WalkForwardEngine(audit_features=True) requires "
+                        "'pyalloq-features' to be installed."
+                    ) from exc
+                auditor = CausalLeakageAuditor()
+
             if hasattr(self.feature_pipeline, "split_phases"):
                 online_pipe, stateful_cand = self.feature_pipeline.split_phases()
                 if getattr(online_pipe, "steps", None):
+                    if auditor is not None:
+                        auditor.assert_causal(online_pipe, working_data)
                     working_data = online_pipe.run(working_data)
                 if getattr(stateful_cand, "steps", None):
                     stateful_pipe = stateful_cand
             else:
+                if auditor is not None:
+                    auditor.assert_causal(self.feature_pipeline, working_data)
                 working_data = self.feature_pipeline.run(working_data)
 
         asset_returns = working_data.prices.pct_change().dropna()

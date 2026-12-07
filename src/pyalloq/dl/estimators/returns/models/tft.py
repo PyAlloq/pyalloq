@@ -313,7 +313,7 @@ class InterpretableMultiHeadAttention(nn.Module):
 
 
 class TFTDeepReturnsNet(nn.Module):
-    """
+    r"""
     The Ultimate Temporal Fusion Transformer for Expected Return Estimation (\mu).
     Ingests noisy market data, filters it, captures locality, and attends to history.
     """

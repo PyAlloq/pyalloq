@@ -24,8 +24,8 @@ pip install pyalloq-features
 Optional extras for specialized modalities:
 
 - `pip install "pyalloq-features[talib]"` — enables `TechnicalIndicator` (TA-Lib wrappers)
-- `pip install "pyalloq-features[wavelets]"` — optional PyWavelets backend extensions
-- `pip install "pyalloq-features[nlp]"` — enables transformer-based embeddings in `TextEmbedder` / `CompressedEmbeddingTransformer`
+
+For dense text embeddings, `TextEmbedder` is a pluggable protocol that accepts any user-supplied dense encoder (e.g., FinBERT or sentence-transformers).
 
 ## Quickstart
 

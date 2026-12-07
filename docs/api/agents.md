@@ -2,7 +2,8 @@
 
 ## Configuration, Context & Errors
 
-::: pyalloq_agents.config.DecisionClock
+> **Note:** `DecisionClock` is canonical in [`pyalloq_core.clock`](core.md#pyalloq_core.clock.DecisionClock) and re-exported from `pyalloq_agents.config`.
+
 ::: pyalloq_agents.config.FallbackPolicy
 ::: pyalloq_agents.config.UsageLimits
 ::: pyalloq_agents.config.PricingTable

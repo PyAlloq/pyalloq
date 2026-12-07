@@ -2,7 +2,7 @@
 
 `pyalloq-features` transforms heterogeneous, multi-frequency market data—daily OHLCV bars, options surfaces, macro releases, CFTC positioning, SEC filings, and unstructured text—into strictly **Point-in-Time (PiT)**, stationary signals inside [`MarketData`](../api/core.md#pyalloq_core.data.MarketData).
 
-Rather than maintaining a flat list of indicators, the package is organized by **data modality**, **mathematical role**, and **shape scope**, making the same pipeline reusable across classical convex allocators (`pyalloq-estimators` / `pyalloq-optimizers`), deep learning (`pyalloq.dl`), reinforcement learning (`pyalloq.rl`), and multi-agent screening (`pyalloq-agents`).
+Rather than maintaining a flat list of indicators, the package is organized by **data modality**, **mathematical role**, and **shape scope**, making the same pipeline reusable across classical convex allocators (`pyalloq.classical`), deep learning (`pyalloq.dl`), reinforcement learning (`pyalloq.rl`), and multi-agent screening (`pyalloq-agents`).
 
 ---
 
@@ -76,7 +76,7 @@ pipe = TemporalFeaturePipeline([
     FractionalDiffTransformer(d=0.4, auto_calibrate=True),
     LiquidityMicrostructureTransformer(window=20),
     IBSAndTSMOMTransformer(horizons=(21, 63, 126)),
-    RollingZScoreScaler(window=63),
+    RollingZScoreScaler("tsmom_21d", window=63),
 ])
 
 # Strictly online prefix vs. stateful suffix
@@ -91,8 +91,8 @@ rl_view = pipe.view_for(test_features, target="rl")
 dl_view = pipe.view_for(test_features, target="dl")
 ```
 
-> [!NOTE]
-> The legacy alias `FeaturePipeline` remains exported as a direct alias of `TemporalFeaturePipeline` for backward compatibility.
+!!! note
+    The legacy alias `FeaturePipeline` remains exported as a direct alias of `TemporalFeaturePipeline` for backward compatibility.
 
 ---
 
@@ -110,8 +110,15 @@ from pyalloq_core import DecisionClock
 from pyalloq_features import PointInTimeAligner, MultiFrequencyFeatureMerger
 
 clock = DecisionClock(market_close="16:00", tz="America/New_York")
-aligner = PointInTimeAligner(clock=clock, max_staleness_days=90.0)
-merger = MultiFrequencyFeatureMerger(aligner=aligner, emit_age_days=True)
+cpi_aligner = PointInTimeAligner(
+    raw_df=cpi_releases_df,
+    value_cols="cpi_yoy",
+    release_col="release_timestamp",
+    clock=clock,
+    emit_age=True,
+    max_staleness_days=90.0,
+)
+merger = MultiFrequencyFeatureMerger([cpi_aligner])
 ```
 
 ---
@@ -176,7 +183,7 @@ result = rsi.fit_transform(market_data)
 - **Mean Reversion (`cointegration.py`)**:
   - **`CointegrationOUTransformer`**: Rolling cross-asset spread cointegration residuals and Ornstein-Uhlenbeck \(Z\)-scores and half-lives for relative-value strategies.
 - **Regime-Conditioned Interactions (`interactions.py`)**:
-  - **`InteractionTransformer`** + **`InteractionSpec`**: Applies algebraic interactions (`"mul"`, `"div"`, `"add"`, `"sub"`, `"ratio_z"`, `"cond_gate"`) across existing `ASSET` and `MACRO` channels—such as `Momentum × (1 / ApEn)` or `Value × CreditSpreadZScore`—giving linear and convex estimators non-linear expressiveness without neural networks.
+  - **`InteractionTransformer`** + **`InteractionSpec`**: Applies algebraic interactions (`"mul"`, `"div"`, `"inv_mul"`, `"diff"`, `"regime_gate"`) across existing `ASSET` and `MACRO` channels—such as `Momentum × (1 / ApEn)` or `Value × CreditSpreadZScore`—giving linear and convex estimators non-linear expressiveness without neural networks.
 
 ---
 
@@ -191,7 +198,7 @@ When optional external feeds are attached in `data.features` or `DocumentCorpus`
 | `transformers/macro.py` | `YieldCurveNelsonSiegelTransformer`, `CreditAndCrossAssetTransformer`, `MacroSurpriseTransformer` | Nelson-Siegel yield-curve Level/Slope/Curvature + 10Y–2Y spread; HY–IG credit OAS, DXY/Copper-Gold ratios; ALFRED/macro surprise & `*_age_days` |
 | `transformers/positioning.py` | `COTPositioningTransformer`, `CrowdingAndFlowTransformer` | Weekly CFTC COT Net Spec %, 3Y COT Index (CTA vs. Commercials), short interest %, days-to-cover, 13F crowding, ETF creation/redemption flows |
 | `transformers/fundamentals.py` | `FundamentalQualityValueTransformer`, `EventDecayKernelTransformer` | FCF yield, accruals, gross profitability, Altman Z, SUE, analyst revision breadth/dispersion, exponential event-decay kernels around earnings/FOMC/M&A |
-| `transformers/text.py` | `TextEmbedder`, `FilingDriftTransformer`, `AttentionAndDisagreementTransformer`, `CompressedEmbeddingTransformer` | 10-K/10-Q Risk-Factor cosine/Jaccard drift ("Lazy Prices"), abnormal mention velocity, cross-source sentiment disagreement, causal PCA-compressed FinBERT embeddings (`[nlp]` optional extra) |
+| `transformers/text.py` | `TextEmbedder`, `FilingDriftTransformer`, `AttentionAndDisagreementTransformer`, `CompressedEmbeddingTransformer` | 10-K/10-Q Risk-Factor cosine/Jaccard drift ("Lazy Prices"), abnormal mention velocity, cross-source sentiment disagreement, causal PCA-compressed embeddings (`TextEmbedder` protocol for user-supplied dense embedders such as FinBERT or sentence-transformers) |
 
 ---
 
@@ -203,8 +210,8 @@ When optional external feeds are attached in `data.features` or `DocumentCorpus`
   - **`SectorNeutralizer`**: Subtracts sector/group means (or standardizes within sectors) using `data.cross_sectional`.
 - **Temporal Scalers (`scalers/rolling.py`, `scalers/stationary.py`)**:
   - **`RollingZScoreScaler`** and **`RollingRobustScaler`** (median / IQR): Purely backward-looking window normalization (`requires_fit=False`).
-  - **`ExpandingZScoreScaler`**: Expanding causal moments over history.
-  - **`CausalWinsorizer`** (`requires_fit=True`): Learns tail clipping bounds strictly from training folds during `.fit()` and applies them out-of-sample in `.transform()`.
+  - **`ExpandingZScoreScaler`**: Expanding (or exponentially weighted) causal moments over history.
+  - **`CausalWinsorizer`** (`requires_fit=False`): Strictly causal rolling quantile winsorizer that clips tail outliers using backward-looking quantile bounds.
 
 ---
 
@@ -219,17 +226,18 @@ Once multi-horizon, MiniRocket, macro, derivatives, and text channels are combin
   - **`CausalOrthogonalizer`** (`requires_fit=True`): Learns Gram-Schmidt / PCA whitening projections strictly on training data to produce orthogonal factors.
   - **`RedundancyPruner`** (`requires_fit=True`): Drops near-duplicate channels exceeding a correlation threshold while respecting `FeatureRole` priorities.
 - **Leakage & Quality Audits (`diagnostics/leakage.py`, `diagnostics/quality.py`)**:
-  - **`CausalLeakageAuditor`**: Executes prefix-truncation invariance tests—truncating `MarketData` at random cutoff dates \(T_0\) and verifying that transformed features at \(t \le T_0\) match full-sample outputs identically within numerical tolerance (`LeakageAuditReport`, `LeakageViolation`).
-  - **`FeatureDiagnostics`**: Reports per-feature missingness rates, constant-column checks, effective rank, variance inflation factors (VIF), and coverage statistics (`FeatureDiagnosticsReport`).
+  - **`CausalLeakageAuditor`**: Executes prefix-truncation invariance tests at fractional cutoffs (`cutoffs=(0.5, 0.75)`), future perturbation invariance checks (`check_perturbation=True`), and relational tensor causality checks (`check_relational=True`), verifying outputs match within tolerance (`rtol`, `atol`) (`LeakageAuditReport`, `LeakageViolation`).
+  - **`FeatureDiagnostics`**: Evaluates `nan_fraction`, `coverage`, Spearman `mean_ic` / `ic_std` / `ic_ir`, `autocorr_lag1`, `turnover_proxy`, staleness (`median_age_days`, `p95_age_days`), `max_abs_corr`, and `vif` via `.evaluate(data, horizon=5)` (`FeatureDiagnosticsReport` with `.to_dataframe()` and `.flagged_features(...)`).
 
 ```python
 from pyalloq_features import CausalLeakageAuditor, FeatureDiagnostics
 
-audit = CausalLeakageAuditor(atol=1e-6).audit(online_pipe, market_data)
-assert audit.passed, audit.violations
+audit = CausalLeakageAuditor().audit(online_pipe, market_data, atol=1e-6)
+assert audit.passed, audit.summary()
 
-report = FeatureDiagnostics().analyze(test_features)
-print(report.summary())
+report = FeatureDiagnostics().evaluate(test_features, horizon=5)
+df_quality = report.to_dataframe()
+flagged = report.flagged_features(max_vif=10.0)
 ```
 
 ---
@@ -240,9 +248,9 @@ print(report.summary())
 
 | Preset | Default Stack | Downstream Target |
 | --- | --- | --- |
-| `make_classical_feature_pipeline(...)` | `IBSAndTSMOMTransformer` + `FractionalDiffTransformer` + `LiquidityMicrostructureTransformer` + `AbsorptionRatioTransformer` + `RankGaussTransformer` | `pyalloq-backtest` (`WalkForwardEngine`), `pyalloq-estimators`, `pyalloq-optimizers` |
-| `make_dl_feature_pipeline(...)` | Multi-scale OHLCV + `CausalDenoisingTransformer` + `CausalMiniRocketTransformer` + `RollingRobustScaler` (keeping `ASSET` and `MACRO` separated) | `MarketDataset(..., separate_macro=True)` |
-| `make_rl_feature_pipeline(...)` | Compact Markov state stack (`FractionalDiffTransformer`, liquidity, realized semivariance, `IBSAndTSMOMTransformer`, entropy, `RollingZScoreScaler`) | `PortfolioGymEnv(..., feature_roles=..., max_state_features=...)`, `POMDPPortfolioEnv` |
+| `make_classical_feature_pipeline(...)` | `FractionalDiffTransformer` + `IBSAndTSMOMTransformer` + `LiquidityMicrostructureTransformer` + `RealizedVolatilityAndSemivarianceTransformer` + `AbsorptionRatioTransformer` + `MarchenkoPasturExcessTransformer` + optional `SectorNeutralizer` & `RankGaussTransformer` + optional governance (`RedundancyPruner`, `RollingRankICSelector`) | `pyalloq-backtest` (`WalkForwardEngine`), `pyalloq.classical` |
+| `make_dl_feature_pipeline(...)` | Purely causal-online stack: `FractionalDiffTransformer` + `CausalDenoisingTransformer` + `IBSAndTSMOMTransformer` + `LiquidityMicrostructureTransformer` + `RealizedVolatilityAndSemivarianceTransformer` + `LogSignatureTransformer` + `AbsorptionRatioTransformer` + `MarchenkoPasturExcessTransformer` + `RollingRobustScaler` | `MarketDataset(..., separate_macro=True)` |
+| `make_rl_feature_pipeline(...)` | Compact stationary state stack: `IBSAndTSMOMTransformer` + `LiquidityMicrostructureTransformer` + `RealizedVolatilityAndSemivarianceTransformer` + `EntropyTransformer` + `AbsorptionRatioTransformer` + `MarchenkoPasturExcessTransformer` + `RollingRobustScaler` + optional `CausalOrthogonalizer(method="pca", n_components=...)` | `PortfolioGymEnv(..., feature_roles=..., max_state_features=...)`, `POMDPPortfolioEnv` |
 
 See the consumer guides for integration details:
 
