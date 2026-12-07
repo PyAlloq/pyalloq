@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pyalloq_backtest.costs import BaseCostModel, FlatBpsCostModel
 from pyalloq_core.data import MarketData, ScenarioMarketData
@@ -30,11 +30,12 @@ from pyalloq.dl.world_models.pretrainer import (
     _extract_market_tensor_and_mask,
     _run_feature_pipeline,
 )
-from pyalloq.rl.agents.sb3_wrapper import SB3PortfolioAgent
-from pyalloq.rl.allocator import RLAllocator
 from pyalloq.rl.envs.pomdp_env import POMDPPortfolioEnv
 from pyalloq.rl.rewards.functions import BaseRewardFunction, DifferentialSharpeReward
-from pyalloq.rl.trajectory import DeepHedgingTrajectoryTrainer, TrajectoryObjective
+
+if TYPE_CHECKING:
+    from pyalloq.rl.agents.sb3_wrapper import SB3PortfolioAgent
+    from pyalloq.rl.trajectory import TrajectoryObjective
 
 
 @dataclass
@@ -213,6 +214,8 @@ class ThreeStageWorldModelPipeline:
         )
 
         # Stage 2: Weight Handoff + Pathwise Differentiable Trajectory Optimization
+        from pyalloq.rl.trajectory import DeepHedgingTrajectoryTrainer
+
         policy = MarketJEPAPolicy.from_jepa(
             jepa,
             mandate=self.mandate,
@@ -262,6 +265,8 @@ class ThreeStageWorldModelPipeline:
                 reward_function=self.reward_function,
                 include_tradability_mask=True,
             )
+            from pyalloq.rl.agents.sb3_wrapper import SB3PortfolioAgent
+
             rl_agent = SB3PortfolioAgent(
                 env=env,
                 policy_net=policy,
@@ -317,6 +322,8 @@ class ThreeStageWorldModelPipeline:
         )
         lb = lookback_window if lookback_window is not None else self.lookback_window
         if use_rl_allocator:
+            from pyalloq.rl.allocator import RLAllocator
+
             return RLAllocator(
                 policy=policy,
                 lookback_window=lb,
