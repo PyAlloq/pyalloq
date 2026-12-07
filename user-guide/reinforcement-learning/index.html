@@ -2575,7 +2575,7 @@
   <span class="md-ellipsis">
     
   
-    Features API Reference
+    Features API (pyalloq-features)
   
 
     
@@ -2887,7 +2887,7 @@
 <p><code>pyalloq[rl]</code> provides an institutional Reinforcement Learning ecosystem that strictly decouples your feature engineering pipeline (<code>pyalloq-features</code>) from continuous-control environments (<code>POMDPPortfolioEnv</code>, <code>MetaPortfolioEnv</code>), non-linear market impact models (<code>AlmgrenChrissCostModel</code>), online risk-adjusted rewards, and policy training (<code>SB3PortfolioAgent</code>, <code>DeepHedgingTrajectoryTrainer</code>, <code>HierarchicalMetaRLAllocator</code>).</p>
 <hr />
 <h2 id="1-evolvable-state-spaces-spacesdict-dictflattenwrapper">1. Evolvable State Spaces (<code>spaces.Dict</code> &amp; <code>DictFlattenWrapper</code>)<a class="headerlink" href="#1-evolvable-state-spaces-spacesdict-dictflattenwrapper" title="Permanent link">&para;</a></h2>
-<p>To allow your RL agent to ingest technical indicators today and <code>MiniRocket</code> or <code>TimesFM</code> embeddings tomorrow without rewriting the environment, <code>POMDPPortfolioEnv</code> emits a 3-key <code>gymnasium.spaces.Dict</code> observation:</p>
+<p>To allow your RL agent to ingest technical indicators today and <code>CausalMiniRocketTransformer</code>, <code>FractionalDiffTransformer</code>, or <code>LiquidityMicrostructureTransformer</code> embeddings tomorrow without rewriting the environment, both <code>PortfolioGymEnv</code> (historical <code>MarketData</code>) and <code>POMDPPortfolioEnv</code> (multiverse <code>ScenarioMarketData</code>) emit a 3-key <code>gymnasium.spaces.Dict</code> observation:</p>
 <table>
 <thead>
 <tr>
@@ -2900,7 +2900,7 @@
 <tr>
 <td style="text-align: left;"><code>"market_state"</code></td>
 <td style="text-align: left;"><code>(lookback_window, n_assets, n_features)</code></td>
-<td style="text-align: left;">Dynamically sized 3D feature tensor (channel 0 is simple returns; channels <code>1..F-1</code> are <code>FeaturePipeline</code> outputs).</td>
+<td style="text-align: left;">Dynamically sized 3D feature tensor (channel 0 is simple returns; remaining channels come from <code>ASSET</code>, broadcast <code>MACRO</code>, and <code>STALENESS</code> channels).</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>"current_weights"</code></td>
@@ -2914,25 +2914,23 @@
 </tr>
 </tbody>
 </table>
+<p>For Markov state compactness on historical environments, <code>PortfolioGymEnv</code> supports <strong><code>feature_roles</code></strong> (filtering channels by <code>FeatureRole</code>, e.g. <code>ALPHA</code>, <code>LIQUIDITY</code>, <code>REGIME</code>, <code>STALENESS</code>) and <strong><code>max_state_features</code></strong> (capping total state channels to avoid high-dimensional policy explosion), pairing cleanly with <code>make_rl_feature_pipeline()</code> in <a href="../feature-engineering/">Feature Engineering</a>.</p>
 <p>When connecting to standard Multi-Layer Perceptron (MLP) policies in <code>stable-baselines3</code>, <code>DictFlattenWrapper</code> automatically flattens this <code>spaces.Dict</code> into a single 1D <code>spaces.Box</code> vector and provides <code>.unflatten(flat_obs)</code> to reconstruct the 3D tensor structure for custom Spatio-Temporal Attention extractors.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_features.core.pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">FeaturePipeline</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_features.transformers.technical</span><span class="w"> </span><span class="kn">import</span> <span class="n">TechnicalIndicator</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq.rl</span><span class="w"> </span><span class="kn">import</span> <span class="n">POMDPPortfolioEnv</span><span class="p">,</span> <span class="n">DictFlattenWrapper</span><span class="p">,</span> <span class="n">FeatureNormalizationWrapper</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">feature_pipeline</span> <span class="o">=</span> <span class="n">FeaturePipeline</span><span class="p">()</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">TechnicalIndicator</span><span class="p">(</span><span class="s2">&quot;RSI&quot;</span><span class="p">,</span> <span class="n">timeperiod</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">env</span> <span class="o">=</span> <span class="n">POMDPPortfolioEnv</span><span class="p">(</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">scenario_data</span><span class="o">=</span><span class="n">scenario_data</span><span class="p">,</span>       <span class="c1"># 3D (M, T, N) ScenarioMarketData</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">feature_pipeline</span><span class="o">=</span><span class="n">feature_pipeline</span><span class="p">,</span> <span class="c1"># Lazily evaluated &amp; cached per sampled path</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">lookback_window</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">include_cash</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">projection_mode</span><span class="o">=</span><span class="s2">&quot;softmax&quot;</span><span class="p">,</span>         <span class="c1"># &quot;softmax&quot;, &quot;dirichlet&quot;, or &quot;relu_l1&quot;</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">)</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="c1"># Normalize rolling features and flatten for MLP policies</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="n">wrapped_env</span> <span class="o">=</span> <span class="n">DictFlattenWrapper</span><span class="p">(</span><span class="n">FeatureNormalizationWrapper</span><span class="p">(</span><span class="n">env</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_features</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporalFeaturePipeline</span><span class="p">,</span> <span class="n">make_rl_feature_pipeline</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq.rl</span><span class="w"> </span><span class="kn">import</span> <span class="n">POMDPPortfolioEnv</span><span class="p">,</span> <span class="n">PortfolioGymEnv</span><span class="p">,</span> <span class="n">DictFlattenWrapper</span><span class="p">,</span> <span class="n">FeatureNormalizationWrapper</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">feature_pipeline</span><span class="p">:</span> <span class="n">TemporalFeaturePipeline</span> <span class="o">=</span> <span class="n">make_rl_feature_pipeline</span><span class="p">()</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">env</span> <span class="o">=</span> <span class="n">POMDPPortfolioEnv</span><span class="p">(</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">scenario_data</span><span class="o">=</span><span class="n">scenario_data</span><span class="p">,</span>       <span class="c1"># 3D (M, T, N) ScenarioMarketData</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">feature_pipeline</span><span class="o">=</span><span class="n">feature_pipeline</span><span class="p">,</span> <span class="c1"># Lazily evaluated &amp; cached per sampled path</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">lookback_window</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">include_cash</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">projection_mode</span><span class="o">=</span><span class="s2">&quot;softmax&quot;</span><span class="p">,</span>         <span class="c1"># &quot;softmax&quot;, &quot;dirichlet&quot;, or &quot;relu_l1&quot;</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="c1"># Normalize rolling features and flatten for MLP policies</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="n">wrapped_env</span> <span class="o">=</span> <span class="n">DictFlattenWrapper</span><span class="p">(</span><span class="n">FeatureNormalizationWrapper</span><span class="p">(</span><span class="n">env</span><span class="p">))</span>
 </span></code></pre></div>
 <hr />
 <h2 id="2-the-multiverse-pomdp-environment-pomdpportfolioenv">2. The Multiverse POMDP Environment (<code>POMDPPortfolioEnv</code>)<a class="headerlink" href="#2-the-multiverse-pomdp-environment-pomdpportfolioenv" title="Permanent link">&para;</a></h2>

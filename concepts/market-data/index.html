@@ -1001,6 +1001,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#three-tier-feature-shape-contract-featurescope-relationaltensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three-Tier Feature Shape Contract (FeatureScope &amp; RelationalTensor)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#working-with-marketdata-directly" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2514,7 +2525,7 @@
   <span class="md-ellipsis">
     
   
-    Features API Reference
+    Features API (pyalloq-features)
   
 
     
@@ -2709,6 +2720,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#three-tier-feature-shape-contract-featurescope-relationaltensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three-Tier Feature Shape Contract (FeatureScope &amp; RelationalTensor)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#working-with-marketdata-directly" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2803,7 +2825,25 @@
 <td><code>features</code></td>
 <td><code>dict[str, pd.DataFrame]</code></td>
 <td>❌</td>
-<td>Named time-series feature matrices. Must share the same DatetimeIndex as <code>prices</code></td>
+<td>Named time-series feature matrices (<code>ASSET</code> <span class="arithmatex">\(T \times N\)</span> or <code>MACRO</code> <span class="arithmatex">\(T \times K\)</span>). Must share the same DatetimeIndex as <code>prices</code></td>
+</tr>
+<tr>
+<td><code>future_features</code></td>
+<td><code>dict[str, pd.DataFrame]</code></td>
+<td>❌</td>
+<td>Known-in-advance temporal covariates aligned to <code>prices.index</code> (optional)</td>
+</tr>
+<tr>
+<td><code>feature_metadata</code></td>
+<td><code>dict[str, FeatureMeta]</code></td>
+<td>❌</td>
+<td>Scope, role, frequency, causality, and dependency metadata per feature key</td>
+</tr>
+<tr>
+<td><code>relational_features</code></td>
+<td><code>dict[str, RelationalTensor]</code></td>
+<td>❌</td>
+<td>Sparse-first pairwise <span class="arithmatex">\(T \times N \times N\)</span> network/graph tensors</td>
 </tr>
 <tr>
 <td><code>cross_sectional</code></td>
@@ -2868,7 +2908,16 @@
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># window_data.prices ends at 2023-06-30 — no future data leaks through</span>
 </span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">weights</span> <span class="o">=</span> <span class="n">pipeline</span><span class="o">.</span><span class="n">generate_weights</span><span class="p">(</span><span class="n">window_data</span><span class="p">)</span>
 </span></code></pre></div>
-<p><code>slice_time</code> slices <strong>all</strong> fields consistently: <code>prices</code>, all <code>features</code>, and <code>risk_free_rate</code> (if a Series). The <code>cross_sectional</code> field is passed through unchanged since it is not time-indexed.</p>
+<p><code>slice_time</code> slices <strong>all</strong> temporal fields consistently: <code>prices</code>, all <code>features</code>, <code>future_features</code>, every <code>RelationalTensor</code> in <code>relational_features</code>, and <code>risk_free_rate</code> (if a Series). The <code>cross_sectional</code> and <code>feature_metadata</code> fields are preserved consistently across slices.</p>
+<hr />
+<h2 id="three-tier-feature-shape-contract-featurescope-relationaltensor">Three-Tier Feature Shape Contract (<code>FeatureScope</code> &amp; <code>RelationalTensor</code>)<a class="headerlink" href="#three-tier-feature-shape-contract-featurescope-relationaltensor" title="Permanent link">&para;</a></h2>
+<p>To support multi-frequency, multi-modal inputs without premature tensor duplication, <code>MarketData</code> supports three feature scopes declared via <a href="../../api/core/#pyalloq_core.features.FeatureMeta"><code>FeatureMeta</code></a>:</p>
+<ol>
+<li><strong><code>FeatureScope.ASSET</code> (<span class="arithmatex">\(T \times N\)</span>)</strong>: Asset-aligned <code>DataFrame</code> in <code>features</code> sharing columns with <code>assets</code> (e.g., <code>volume</code>, <code>fracdiff_price</code>, <code>amihud_illiquidity</code>).</li>
+<li><strong><code>FeatureScope.MACRO</code> (<span class="arithmatex">\(T \times K\)</span>)</strong>: Global or broadcast state <code>DataFrame</code> in <code>features</code> with <span class="arithmatex">\(1\)</span> or <span class="arithmatex">\(K\)</span> non-asset columns (e.g., Nelson-Siegel yield curve factors, <code>absorption_ratio</code>, <code>hy_ig_oas</code>). Call <code>data.infer_feature_scope(key)</code> to resolve whether a feature is <code>ASSET</code>, <code>MACRO</code>, or <code>RELATIONAL</code>, and <code>data.extract_covariates(...)</code> to assemble tensors consistently (broadcasting single- or multi-column macro channels when needed).</li>
+<li><strong><code>FeatureScope.RELATIONAL</code> (<span class="arithmatex">\(T \times N \times N\)</span>)</strong>: Pairwise graphs stored in <code>relational_features[key]</code> as a sparse-first <a href="../../api/core/#pyalloq_core.features.RelationalTensor"><code>RelationalTensor</code></a>. Query a single cutoff slice with <code>.at(ts, mode="asof", as_dense=True)</code>, convert blocks with <code>.to_dense(index, max_bytes=...)</code>, or align universes with <code>.reindex_assets(new_assets)</code>.</li>
+</ol>
+<p>For strict Point-in-Time cutoff semantics across heterogeneous calendars, pair <code>MarketData</code> with <a href="../../api/core/#pyalloq_core.clock.DecisionClock"><code>DecisionClock</code></a> and see <a href="../../user-guide/feature-engineering/">Feature Engineering</a> and standardized <code>CovariateKey</code> identifiers in <a href="../../api/core/#pyalloq_core.enums"><code>pyalloq_core.enums</code></a>.</p>
 <hr />
 <h2 id="working-with-marketdata-directly">Working with <code>MarketData</code> Directly<a class="headerlink" href="#working-with-marketdata-directly" title="Permanent link">&para;</a></h2>
 <p>You can generate returns from prices:</p>

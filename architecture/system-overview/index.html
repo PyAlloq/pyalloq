@@ -2531,7 +2531,7 @@
   <span class="md-ellipsis">
     
   
-    Features API Reference
+    Features API (pyalloq-features)
   
 
     
@@ -2847,7 +2847,7 @@
 <td><strong>Core</strong></td>
 <td><code>pyalloq-core</code></td>
 <td><em>None</em></td>
-<td><code>MarketData</code>, <code>ScenarioMarketData</code>, <code>TextDocument</code>, <code>DocumentCorpus</code>, <code>CausalityClock</code>, <code>AgentTrace</code> telemetry, result dataclasses, enums, all <code>Base*</code> ABCs, <code>StrategyPipeline</code>, <code>MonteCarloEngine</code> (<code>ParallelMonteCarloEngine</code>), <code>DiscreteShareAllocator</code>, <code>ConformalPIDCalibrator</code>, <code>ConformalRiskController</code>, and online meta-weighting (<code>pyalloq_core.meta</code>).</td>
+<td><code>MarketData</code>, <code>ScenarioMarketData</code>, <code>FeatureScope</code>, <code>FeatureRole</code>, <code>FeatureMeta</code>, <code>RelationalTensor</code>, <code>DecisionClock</code>, <code>TextDocument</code>, <code>DocumentCorpus</code>, <code>CausalityClock</code>, <code>AgentTrace</code> telemetry, result dataclasses, enums, all <code>Base*</code> ABCs, <code>StrategyPipeline</code>, <code>MonteCarloEngine</code> (<code>ParallelMonteCarloEngine</code>), <code>DiscreteShareAllocator</code>, <code>ConformalPIDCalibrator</code>, <code>ConformalRiskController</code>, and online meta-weighting (<code>pyalloq_core.meta</code>).</td>
 </tr>
 <tr>
 <td><strong>Data Connector</strong></td>
@@ -2859,7 +2859,7 @@
 <td><strong>Features</strong></td>
 <td><code>pyalloq-features</code></td>
 <td><code>pyalloq-core</code></td>
-<td>Leakage-free <code>FeaturePipeline</code>, technical &amp; cross-sectional transformers, rolling scalers, <code>SparseJumpModelDetector</code> / <code>ContinuousJumpModelDetector</code>, <code>LogSignatureTransformer</code>, <code>LiftedHestonRoughVolTransformer</code>, and <code>PITOptionsMFIVTransformer</code>.</td>
+<td>DAG <code>TemporalFeaturePipeline</code> + <code>ComputeContext</code>, <code>PointInTimeAligner</code> &amp; <code>EventScheduleAligner</code>, OHLCV-native math (<code>FractionalDiffTransformer</code>, microstructure liquidity/semivariance, <code>CausalMiniRocketTransformer</code>, entropy, MODWT denoising, IBS/TSMOM), spectral/network/cointegration/interaction transforms, modality adapters (derivatives, macro, COT, fundamentals, filing drift/text), cross-sectional/causal scalers, governance pruning (<code>RollingRankICSelector</code>, <code>ClusteredMDASelector</code>, <code>CausalOrthogonalizer</code>), <code>CausalLeakageAuditor</code>, and presets.</td>
 </tr>
 <tr>
 <td><strong>Backtest</strong></td>
@@ -2902,7 +2902,7 @@
 <p>Every strategy in PyAlloq moves through <strong>six horizontal layers</strong>. Because each layer communicates exclusively through <code>MarketData</code>, <code>ScenarioMarketData</code>, and typed result objects, you can mix paradigms freely (e.g., feeding <code>pyalloq-features</code> rough signatures into a <code>pyalloq.dl</code> foundation model view generator, solving with a <code>pyalloq.classical</code> Wasserstein DRO allocator, wrapping it in a <code>ConformalSafetyGateAllocator</code>, and evaluating it in <code>WalkForwardEngine</code> and <code>ParallelMonteCarloEngine</code>).</p>
 <pre class="mermaid"><code>flowchart TB
     L1["Layer 1: Data Ingestion (pyalloq-data-connector)\nBaseDataClient -&gt; MarketData(prices, features, future_features, cross_sectional)"]
-    L2["Layer 2: Feature &amp; Regime Engineering (pyalloq-features)\nFeaturePipeline -&gt; Technical, PIT Options MFIV, Rough Signatures, Jump Models"]
+    L2["Layer 2: Feature &amp; Regime Engineering (pyalloq-features)\nPointInTimeAligner -&gt; TemporalFeaturePipeline (DAG, ASSET/MACRO/RELATIONAL) -&gt; Governance &amp; CausalLeakageAuditor"]
     L3["Layer 3: Estimation, Views &amp; Scenarios (pyalloq.classical / dl / simulation)\nBaseReturnEstimator | BaseCovarianceEstimator | BaseViewGenerator | BaseScenarioGenerator"]
     L4["Layer 4: Allocation, Meta-Ensembling &amp; Safety Gates (pyalloq.classical / ml / dl / rl)\nBaseAllocator -&gt; StrategyPipeline -&gt; EnsembleAllocator / RegimeSwitchingAllocator -&gt; ConformalSafetyGate / DiscreteShareAllocator"]
     L5["Layer 5: Backtesting, Multiverse Simulation &amp; Validation (pyalloq-backtest / core / simulation)\nWalkForwardEngine | ParallelMonteCarloEngine | EntropyPooler | CPCVSplitter &amp; PBOEvaluator | PerformanceAttributor"]
@@ -3025,8 +3025,9 @@
 <p>Four design invariants hold across the entire SDK:</p>
 <h3 id="1-zero-lookahead-point-in-time-pit-slicing">1. Zero-Lookahead Point-in-Time (PIT) Slicing<a class="headerlink" href="#1-zero-lookahead-point-in-time-pit-slicing" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>MarketData.validate_alignment()</code> enforces that every DataFrame in <code>features</code> shares the exact <code>DatetimeIndex</code> of <code>prices</code>.</li>
-<li><code>MarketData.slice_time(end_date, lookback=None, horizon_steps=0)</code> strictly truncates <code>prices</code> and <code>features</code> at <code>end_date</code>. Only explicitly declared <strong>known-future covariates</strong> in <code>MarketData.future_features</code> (such as calendar events or scheduled earnings dates) may extend up to <code>horizon_steps</code> past <code>end_date</code>.</li>
+<li><code>MarketData.validate_alignment()</code> enforces that every DataFrame in <code>features</code> shares the exact <code>DatetimeIndex</code> of <code>prices</code>, while separating <code>ASSET</code> (<span class="arithmatex">\(T \times N\)</span>), <code>MACRO</code> (<span class="arithmatex">\(T \times K\)</span>), and sparse <code>RelationalTensor</code> (<code>RELATIONAL</code>, <span class="arithmatex">\(T \times N \times N\)</span>) contracts via <code>FeatureMeta</code>.</li>
+<li><code>DecisionClock</code> and <code>PointInTimeAligner</code> enforce bitemporal release cutoffs (<code>release_timestamp &lt;= decision_timestamp</code>) and emit paired <code>*_age_days</code> staleness channels, while <code>TemporalFeaturePipeline.run()</code> and <code>CausalLeakageAuditor</code> guard against in-sample fit and prefix-truncation leakage.</li>
+<li><code>MarketData.slice_time(end_date, lookback=None, horizon_steps=0)</code> strictly truncates <code>prices</code>, <code>features</code>, and <code>relational_features</code> at <code>end_date</code>. Only explicitly declared <strong>known-future covariates</strong> in <code>MarketData.future_features</code> (such as calendar events or scheduled earnings dates) may extend up to <code>horizon_steps</code> past <code>end_date</code>.</li>
 <li><code>MarketDataset(allow_ragged=True)</code> computes Point-in-Time tradability masks <span class="arithmatex">\(M_t \in \{0, 1\}^N\)</span> strictly inside <code>[idx, idx + lookback_window)</code> without inspecting the target window <code>y</code>, and avoids backward-filling pre-IPO prices.</li>
 <li><code>PITOptionsMFIVTransformer</code> filters option chains strictly on <code>quote_timestamp &lt;= decision_timestamp</code>.</li>
 </ul>

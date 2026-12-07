@@ -2564,7 +2564,7 @@
   <span class="md-ellipsis">
     
   
-    Features API Reference
+    Features API (pyalloq-features)
   
 
     
@@ -2872,6 +2872,11 @@
 <p><code>MarketDataset</code> converts a <code>MarketData</code> object into sliding windows <code>(X, y)</code> (and optional Point-in-Time tradability <code>mask</code>) with shape <code>X: (L, N, F)</code> (channel 0 is always simple returns; remaining channels come from <code>MarketData.features</code>) and <code>y: (H, N)</code>.</p>
 <ul>
 <li><strong><code>allow_ragged=True</code></strong>: Prevents backward-filling pre-IPO prices and computes a strictly causal boolean mask <span class="arithmatex">\(M_t \in \{0, 1\}^N\)</span> inside <code>[idx, idx + lookback_window)</code> with zero look-ahead into <code>y</code>.</li>
+<li><strong>Three-Tier Feature Extraction (<code>separate_macro</code>, <code>feature_roles</code>, <code>return_relational</code>)</strong>:</li>
+<li><code>feature_keys</code> / <code>feature_roles</code>: Select specific channel subsets (e.g., <code>feature_roles=[FeatureRole.ALPHA, FeatureRole.RISK, FeatureRole.STALENESS]</code>) directly from <code>MarketData.feature_metadata</code>.</li>
+<li><code>separate_macro=True</code>: Separates <code>FeatureScope.MACRO</code> (<span class="arithmatex">\(T \times K\)</span>) channels out of <code>X</code> so asset-level networks do not receive duplicated global state; query them via <code>.get_macro_window(idx)</code> -&gt; <code>(L, K)</code> or <code>.get_sample_dict(idx)</code> alongside <code>X_asset</code> and <code>y</code>.</li>
+<li><code>return_relational="spillover_matrix"</code> (<code>str | None</code>): Selects a single <code>RelationalTensor</code> key from <code>data.relational_features</code> and provides its causal <span class="arithmatex">\((N, N)\)</span> matrix at the window's decision timestamp <code>idx + lookback_window - 1</code> via <code>.get_relational_matrix(idx)</code> or <code>.get_sample_dict(idx)</code>.</li>
+<li>Pairs naturally with <code>make_dl_feature_pipeline()</code> in <a href="../feature-engineering/">Feature Engineering</a>.</li>
 <li><strong><code>UniverseSubsampler</code></strong>: Randomly subsamples <span class="arithmatex">\(N_{\text{sub}} \sim \text{LogUniform}(N_{\min}, N_{\text{active}})\)</span> active assets per minibatch so size-equivariant networks (<code>SetTransformerCovarianceNet</code>, <code>SetTransformerPolicyNet</code>) generalize across arbitrary universe sizes.</li>
 </ul>
 <h3 id="walkforwardtrainer-torchcostadapter"><code>WalkForwardTrainer</code> &amp; <code>TorchCostAdapter</code><a class="headerlink" href="#walkforwardtrainer-torchcostadapter" title="Permanent link">&para;</a></h3>
