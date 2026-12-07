@@ -1,6 +1,10 @@
 from pyalloq_features.transformers.alternative import PITOptionsMFIVTransformer
 from pyalloq_features.transformers.cointegration import CointegrationOUTransformer
-from pyalloq_features.transformers.cross_sectional import CrossSectionalRank
+from pyalloq_features.transformers.cross_sectional import (
+    CrossSectionalRank,
+    RankGaussTransformer,
+    SectorNeutralizer,
+)
 from pyalloq_features.transformers.interactions import (
     InteractionSpec,
     InteractionTransformer,
@@ -50,7 +54,9 @@ __all__ = [
     "MarchenkoPasturExcessTransformer",
     "MultiFrequencyFeatureMerger",
     "PITOptionsMFIVTransformer",
+    "RankGaussTransformer",
     "RealizedVolatilityAndSemivarianceTransformer",
+    "SectorNeutralizer",
     "TechnicalIndicator",
     "adf_test_stat",
     "ffd_weights",

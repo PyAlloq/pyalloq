@@ -11,12 +11,36 @@ from pyalloq_features.core import (
     TemporalFeaturePipeline,
     UnfittedTransformerError,
 )
+from pyalloq_features.diagnostics import (
+    CausalLeakageAuditor,
+    FeatureDiagnostics,
+    FeatureDiagnosticsReport,
+    FeatureQualityRecord,
+    LeakageAuditReport,
+    LeakageViolation,
+)
+from pyalloq_features.governance import (
+    CausalOrthogonalizer,
+    ClusteredMDASelector,
+    RedundancyPruner,
+    RollingRankICSelector,
+)
+from pyalloq_features.presets import (
+    make_classical_feature_pipeline,
+    make_dl_feature_pipeline,
+    make_rl_feature_pipeline,
+)
 from pyalloq_features.regimes import (
     ContinuousJumpModelDetector,
     SparseJumpModelDetector,
     extract_jump_regime_features,
 )
-from pyalloq_features.scalers.rolling import RollingZScoreScaler
+from pyalloq_features.scalers import (
+    CausalWinsorizer,
+    ExpandingZScoreScaler,
+    RollingRobustScaler,
+    RollingZScoreScaler,
+)
 from pyalloq_features.transformers import (
     AbsorptionRatioTransformer,
     CausalDenoisingTransformer,
@@ -35,7 +59,9 @@ from pyalloq_features.transformers import (
     MarchenkoPasturExcessTransformer,
     MultiFrequencyFeatureMerger,
     PITOptionsMFIVTransformer,
+    RankGaussTransformer,
     RealizedVolatilityAndSemivarianceTransformer,
+    SectorNeutralizer,
     TechnicalIndicator,
     adf_test_stat,
     ffd_weights,
@@ -45,8 +71,12 @@ __all__ = [
     "AbsorptionRatioTransformer",
     "BaseFeatureTransformer",
     "CausalDenoisingTransformer",
+    "CausalLeakageAuditor",
     "CausalMiniRocketTransformer",
+    "CausalOrthogonalizer",
+    "CausalWinsorizer",
     "CausalityViolationError",
+    "ClusteredMDASelector",
     "CointegrationOUTransformer",
     "ComputeContext",
     "ContinuousJumpModelDetector",
@@ -54,14 +84,20 @@ __all__ = [
     "CyclicDependencyError",
     "EntropyTransformer",
     "EventScheduleAligner",
+    "ExpandingZScoreScaler",
+    "FeatureDiagnostics",
+    "FeatureDiagnosticsReport",
     "FeaturePipeline",
     "FeaturePipelineError",
+    "FeatureQualityRecord",
     "FractionalDiffTransformer",
     "GraphCentralitySpilloverTransformer",
     "IBSAndTSMOMTransformer",
     "InSampleFitError",
     "InteractionSpec",
     "InteractionTransformer",
+    "LeakageAuditReport",
+    "LeakageViolation",
     "LiftedHestonRoughVolTransformer",
     "LiquidityMicrostructureTransformer",
     "LogSignatureTransformer",
@@ -70,8 +106,13 @@ __all__ = [
     "MultiFrequencyFeatureMerger",
     "PITOptionsMFIVTransformer",
     "PointInTimeAligner",
+    "RankGaussTransformer",
     "RealizedVolatilityAndSemivarianceTransformer",
+    "RedundancyPruner",
+    "RollingRankICSelector",
+    "RollingRobustScaler",
     "RollingZScoreScaler",
+    "SectorNeutralizer",
     "SparseJumpModelDetector",
     "TechnicalIndicator",
     "TemporalFeaturePipeline",
@@ -79,4 +120,7 @@ __all__ = [
     "adf_test_stat",
     "extract_jump_regime_features",
     "ffd_weights",
+    "make_classical_feature_pipeline",
+    "make_dl_feature_pipeline",
+    "make_rl_feature_pipeline",
 ]
