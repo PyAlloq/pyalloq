@@ -1,3 +1,8 @@
+import os
+import subprocess
+import sys
+import textwrap
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -251,3 +256,32 @@ class TestDiscreteShareAllocatorAndExports:
         assert hasattr(pyalloq, "BlackLittermanReturnEstimator")
         assert hasattr(pyalloq, "InverseVolatilityAllocator")
         assert hasattr(pyalloq, "MarketCapWeightAllocator")
+
+    def test_top_level_sdk_imports_without_torch(self) -> None:
+        script = textwrap.dedent(
+            """
+            import sys
+
+            class _BlockTorchFinder:
+                def find_spec(self, fullname, path=None, target=None):
+                    if fullname == "torch" or fullname.startswith("torch."):
+                        raise ModuleNotFoundError("No module named 'torch'")
+                    return None
+
+            sys.meta_path.insert(0, _BlockTorchFinder())
+            import pyalloq
+            from pyalloq.rl.thermodynamics import WassersteinRegimeGate
+
+            assert hasattr(pyalloq, "WassersteinDROAllocator")
+            assert WassersteinRegimeGate is not None
+            """
+        )
+        env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
+        proc = subprocess.run(
+            [sys.executable, "-c", script],
+            env=env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        assert proc.returncode == 0

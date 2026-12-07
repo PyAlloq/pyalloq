@@ -7,6 +7,7 @@ on:
     branches: [main, master]
   schedule:
     - cron: "0 3 * * *"
+  workflow_dispatch:
 
 jobs:
   quality:
@@ -89,7 +90,7 @@ jobs:
 
   nightly:
     name: Slow & Statistical Calibration Tests
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -104,7 +105,7 @@ jobs:
         run: uv python install 3.11
 
       - name: Install dependencies
-        run: uv sync --dev
+        run: uv sync --dev --extra dl
 
       - name: Run Slow Statistical Tests
         run: uv run --no-sync pytest -m slow --cov=src/pyalloq-agents/src/pyalloq_agents --cov-report=term-missing --cov-fail-under=0
