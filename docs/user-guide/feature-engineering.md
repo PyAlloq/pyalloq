@@ -141,8 +141,21 @@ Several components read from `MarketData.features`:
 
 | Feature key | Used by |
 |-------------|---------|
-| `"implied_vol"` | `ImpliedCovarianceEstimator`, `ReactionDiffusionCovarianceEstimator`, `ReactionDiffusionGenerator` |
+| `"implied_vol"` | `ImpliedCovarianceEstimator`, `ReactionDiffusionCovarianceEstimator`, `ReactionDiffusionGenerator`, `VarianceRiskPremiumTransformer` |
 | `"risk_budgets"` | `RiskBudgetingAllocator` |
-| `"volume"` | `AlmgrenChrissCostModel` |
+| `"volume"` | `AlmgrenChrissCostModel`, `LiquidityMicrostructureTransformer` |
 | Any factor data | `FactorReturnEstimator` |
 | Any signal | Custom ML estimators / DL models |
+
+---
+
+## Multi-Modal Architecture & Governance
+
+`pyalloq-features` organizes feature engineering by **data modality, mathematical role (`FeatureRole`), and shape scope (`FeatureScope`)**:
+
+- **Three-Tier `MarketData` Shape Contract**: `ASSET` ($T \times N$), `MACRO` ($T \times K$), and `RELATIONAL` ($T \times N \times N$ via `RelationalTensor`) tracked in `MarketData.feature_metadata` and consumed cleanly by `MarketDataset`, `PortfolioGymEnv`, `POMDPPortfolioEnv`, and `WalkForwardEngine`.
+- **DAG `TemporalFeaturePipeline`**: Resolves `requires`/`produces` dependencies topologically, shares intermediate rolling statistics via `ComputeContext`, separates causal-online vs. fold-stateful steps (`split_phases()`), and projects consumer views (`view_for("classical" | "dl" | "rl" | "agents")`).
+- **Bitemporal PIT Alignment**: `PointInTimeAligner` and `EventScheduleAligner` enforce `release_timestamp + lag <= decision_timestamp` via `DecisionClock`, emitting `*_age_days` staleness and `*_revision_delta` channels.
+- **OHLCV & Spectral Math**: `FractionalDiffTransformer`, `LiquidityMicrostructureTransformer`, `RealizedVolatilityAndSemivarianceTransformer`, `CausalMiniRocketTransformer`, `EntropyTransformer`, `CausalDenoisingTransformer`, `IBSAndTSMOMTransformer`, `AbsorptionRatioTransformer`, `MarchenkoPasturExcessTransformer`, `GraphCentralitySpilloverTransformer`, `CointegrationOUTransformer`, and `InteractionTransformer`.
+- **Modality Adapters**: Derivatives (`VarianceRiskPremiumTransformer`, `DealerGEXAndOITransformer`), Macro (`YieldCurveNelsonSiegelTransformer`, `CreditAndCrossAssetTransformer`, `MacroSurpriseTransformer`), Positioning (`COTPositioningTransformer`, `CrowdingAndFlowTransformer`), Fundamentals & Events (`FundamentalQualityValueTransformer`, `EventDecayKernelTransformer`), and `DocumentCorpus` Text (`FilingDriftTransformer`, `AttentionAndDisagreementTransformer`, `CompressedEmbeddingTransformer`).
+- **Governance, Auditing & Presets**: `RollingRankICSelector`, `ClusteredMDASelector`, `CausalOrthogonalizer`, `RedundancyPruner`, `CausalLeakageAuditor`, `FeatureDiagnostics`, and preset factories (`make_classical_feature_pipeline`, `make_dl_feature_pipeline`, `make_rl_feature_pipeline`).
