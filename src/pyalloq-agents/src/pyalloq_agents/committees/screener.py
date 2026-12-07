@@ -402,8 +402,16 @@ class ScreenedPipeline(StrategyPipeline):
             if len(selected) < len(full_assets)
             else data
         )
-        expected_returns = self.returns_estimator.estimate(sub_data)
-        cov_matrix = self.cov_estimator.estimate(sub_data)
+        expected_returns = (
+            self.returns_estimator.estimate(sub_data)
+            if self.returns_estimator is not None
+            else None
+        )
+        cov_matrix = (
+            self.cov_estimator.estimate(sub_data)
+            if self.cov_estimator is not None
+            else None
+        )
 
         call_kwargs = dict(self.allocator_kwargs)
         if current_weights is not None and "current_weights" not in call_kwargs:

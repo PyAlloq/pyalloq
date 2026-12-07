@@ -223,3 +223,49 @@ Documented in [Deep Learning API Reference](dl.md#pyalloq.dl.estimators.e2e.mode
 ::: pyalloq.classical.optimizers.regime_switching.RollingGaussianHMMDetector
 
 ::: pyalloq.classical.optimizers.regime_switching.RegimeSwitchingAllocator
+
+---
+
+## High-Dimensional Feature & Geometric Allocators
+
+### ParametricPolicyAllocator
+
+::: pyalloq.classical.optimizers.parametric_policy.ParametricPolicyAllocator
+
+---
+
+### FactorEntropyPoolingAllocator
+
+::: pyalloq.classical.optimizers.factor_entropy.FactorEntropyPoolingAllocator
+
+---
+
+### MinTorsionENBAllocator & compute_minimum_torsion
+
+::: pyalloq.classical.optimizers.min_torsion.compute_minimum_torsion
+
+::: pyalloq.classical.optimizers.min_torsion.MinTorsionENBAllocator
+
+---
+
+### EllipsoidalRobustAllocator
+
+::: pyalloq.classical.optimizers.ellipsoidal_robust.EllipsoidalRobustAllocator
+
+---
+
+### MAXSERAllocator
+
+::: pyalloq.classical.optimizers.maxser.MAXSERAllocator
+
+---
+
+### FeatureProjectionAllocator
+
+::: pyalloq.classical.optimizers.feature_projection.FeatureProjectionAllocator
+
+---
+
+### PolytopeCenterAllocator
+
+::: pyalloq.classical.optimizers.polytope_center.PolytopeCenterAllocator

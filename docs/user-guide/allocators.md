@@ -448,6 +448,53 @@ safe_alloc = ConformalSafetyGateAllocator(
 
 ---
 
+## High-Dimensional Feature & Geometric Allocators (Non-Markowitz)
+
+These seven classical methods map cross-sectional feature matrices \(X_t \in \mathbb{R}^{N \times K}\) directly into portfolio weights without inverting a noisy \(N \times N\) sample covariance matrix. Allocators with `requires_cov = False` and `requires_returns = False` automatically skip default `EWMAReturnEstimator` and `EmpiricalCovariance` computation inside `StrategyPipeline`.
+
+| Allocator | Mathematical Core | Covariance / Return Estimators Needed |
+|-----------|-------------------|----------------------------------------|
+| `ParametricPolicyAllocator` | Brandt–Santa-Clara–Valkanov / DeMiguel Regularized PPP (`mean_variance`, `crra`, `cvar`) | None (`requires_cov=False`, `requires_returns=False`) |
+| `FactorEntropyPoolingAllocator` | Meucci Factor Entropy Pooling (low-rank KL projection onto Sharpe-ranking hyperplanes) | Optional (auto-fits PCA factor prior if omitted) |
+| `MinTorsionENBAllocator` | Meucci Minimum Torsion rotation + Effective Number of Bets entropy maximization | Optional |
+| `EllipsoidalRobustAllocator` | Meucci location-dispersion uncertainty ellipsoid SOCP | Yes (`requires_cov=True`, `requires_returns=True`) |
+| `MAXSERAllocator` | Ao–Li–Zheng LASSO onto bias-corrected Sharpe target + MAXSER-PR feature integration | None |
+| `FeatureProjectionAllocator` | Fama–MacBeth OLS/GLS characteristic projection & Kelly–Pruitt–Su IPCA + meta-allocator | None |
+| `PolytopeCenterAllocator` | Chebyshev maximum inscribed sphere & Analytic log-barrier center inside feature half-spaces | None |
+
+```python
+from pyalloq import (
+    ParametricPolicyAllocator,
+    FactorEntropyPoolingAllocator,
+    MinTorsionENBAllocator,
+    MAXSERAllocator,
+    FeatureProjectionAllocator,
+    PolytopeCenterAllocator,
+    StrategyPipeline,
+)
+
+# Covariance-free Parametric Portfolio Policy with Elastic-Net + turnover costs
+ppp = ParametricPolicyAllocator(
+    tickers=data.assets,
+    utility="mean_variance",
+    l1_reg=1e-3,
+    l2_reg=1e-2,
+    turnover_cost_bps=10.0,
+)
+pipeline = StrategyPipeline(allocator=ppp)
+weights = pipeline.generate_weights(data)
+
+# Instrumented PCA (IPCA) compressing collinear features before Risk Parity
+ipca = FeatureProjectionAllocator(
+    tickers=data.assets,
+    mode="ipca",
+    n_factors=3,
+    enforce_constraints=True,
+)
+```
+
+---
+
 ## Converting Continuous Weights to Integer Shares (`DiscreteShareAllocator`)
 
 In live trading, continuous portfolio weights \(w \in \mathbb{R}^N\) must be converted into whole share or lot orders given current asset prices and total account cash. `DiscreteShareAllocator` supports both `method="greedy"` and Mixed-Integer Linear Programming (`method="lp"`), handling both long-only and long-short portfolios:

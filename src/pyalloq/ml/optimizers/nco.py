@@ -34,12 +34,14 @@ class NCOAllocator(BaseAllocator):
     def allocate(
         self,
         data: MarketData,
-        cov_matrix: pd.DataFrame,
+        cov_matrix: pd.DataFrame | None = None,
         expected_returns: pd.Series | None = None,
         **kwargs: Any,
     ) -> OptimizationResult:
         if cov_matrix is None:
-            raise ValueError("NCOAllocator requires cov_matrix provided")
+            if data is None or data.prices is None or data.prices.empty:
+                raise ValueError("NCOAllocator requires cov_matrix provided")
+            _, cov_matrix = self._prepare_inputs(data.prices)
         corr = cov_to_corr(cov_matrix.to_numpy())
         distance_matrix = np.sqrt(np.clip(0.5 * (1 - corr), 0.0, 1.0))
 

@@ -140,6 +140,7 @@ nav:
   - Mathematics:
       - mathematics/notation-glossary.md
       - mathematics/portfolio-theory.md
+      - mathematics/high-dimensional-and-geometric-allocation.md
       - mathematics/estimators.md
       - mathematics/graph-allocators.md
       - mathematics/monte-carlo-and-views.md
