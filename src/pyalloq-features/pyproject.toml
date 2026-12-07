@@ -15,9 +15,14 @@ dependencies = [
   "pandas>=2.0",
   "scikit-learn>=1.3.0",
   "scipy>=1.10.0",
-  "TA-Lib>=0.4.28",
   "pyalloq-core>=0.1.0"
 ]
+
+[project.optional-dependencies]
+talib = ["TA-Lib>=0.4.28"]
+nlp = ["transformers>=4.40", "torch>=2.0"]
+wavelets = ["PyWavelets>=1.5"]
+all = ["TA-Lib>=0.4.28", "PyWavelets>=1.5"]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]

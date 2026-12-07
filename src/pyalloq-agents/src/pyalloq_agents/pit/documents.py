@@ -46,6 +46,8 @@ class AgentMarketData(MarketData):
             cross_sectional=base.cross_sectional,
             risk_free_rate=base.risk_free_rate,
             risk_aversion=base.risk_aversion,
+            feature_metadata=base.feature_metadata,
+            relational_features=base.relational_features,
             corpus=causal_corpus,
             clock=self.clock,
         )

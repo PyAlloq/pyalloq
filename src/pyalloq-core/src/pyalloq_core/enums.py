@@ -49,6 +49,17 @@ class CovariateKey(str, Enum):
     VOLUME = "volume"
     CALENDAR_EVENTS = "calendar_events"
     EARNINGS_SCHEDULE = "earnings_schedule"
+    VRP = "vrp"
+    DEALER_GEX = "dealer_gex"
+    YIELD_CURVE = "yield_curve"
+    CREDIT_SPREADS = "credit_spreads"
+    ABSORPTION_RATIO = "absorption_ratio"
+    MP_EIGEN_EXCESS = "mp_eigen_excess"
+    SHORT_INTEREST = "short_interest"
+    FILING_DRIFT = "filing_drift"
+    SENTIMENT_DISAGREEMENT = "sentiment_disagreement"
+    LIQUIDITY_AMIHUD = "liquidity_amihud"
+    SPREAD_CORWIN_SCHULTZ = "spread_corwin_schultz"
 
 
 class CovariateMode(Enum):

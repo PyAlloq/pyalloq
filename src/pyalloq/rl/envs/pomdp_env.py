@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 from pyalloq_backtest.costs import BaseCostModel, CostData, FlatBpsCostModel
 from pyalloq_core.data import MarketData, ScenarioMarketData
+from pyalloq_core.features import FeatureScope
 
 from pyalloq.rl.envs.portfolio_env import _GYM_BASE, _make_box_space
 from pyalloq.rl.rewards.functions import BaseRewardFunction, DifferentialSharpeReward
@@ -68,8 +69,10 @@ class POMDPPortfolioEnv(_GYM_BASE):  # type: ignore[misc]
             rets_np = np.nan_to_num(raw_rets, nan=0.0)
             feats_3d: dict[str, np.ndarray] = {}
             feat_cols: dict[str, list[str]] = {}
+            self._feature_scopes: dict[str, FeatureScope] = {}
             if scenario_data.features:
                 for k, df_f in scenario_data.features.items():
+                    self._feature_scopes[k] = scenario_data.infer_feature_scope(k)
                     feats_3d[k] = np.nan_to_num(
                         df_f.to_numpy(dtype=np.float64), nan=0.0
                     )[None, ...]
@@ -84,6 +87,7 @@ class POMDPPortfolioEnv(_GYM_BASE):  # type: ignore[misc]
             )
         else:
             self.scenario_data = scenario_data
+            self._feature_scopes = {}
             inferred_mask = np.isfinite(self.scenario_data.prices) & np.isfinite(
                 self.scenario_data.returns
             )
@@ -208,33 +212,65 @@ class POMDPPortfolioEnv(_GYM_BASE):  # type: ignore[misc]
                 index=self.scenario_data.timestamps,
                 columns=self.scenario_data.asset_names,
             )
-            path_md = self.feature_pipeline.run(MarketData(prices=path_prices))
+            raw_path_md = MarketData(prices=path_prices)
+            if hasattr(self.feature_pipeline, "fit_transform"):
+                path_md = self.feature_pipeline.fit_transform(raw_path_md)
+            else:
+                path_md = self.feature_pipeline.run(raw_path_md)
             for fname, df_feat in path_md.features.items():
-                f_np = (
-                    df_feat.reindex(index=path_md.prices.index)
-                    .ffill()
-                    .fillna(0.0)
-                    .to_numpy(dtype=np.float32)
-                )
-                if f_np.ndim == 1:
-                    f_np = np.repeat(f_np[:, None], self.n_assets, axis=1)
-                elif f_np.shape[1] != self.n_assets:
-                    # Broadcast or tile non-asset-aligned exogenous features across N assets
-                    repeats = int(np.ceil(self.n_assets / max(1, f_np.shape[1])))
-                    f_np = np.tile(f_np, (1, repeats))[:, : self.n_assets]
-                channels.append(f_np[..., None])
-                if fname == "volume":
-                    vol_arr = np.maximum(f_np.astype(np.float64), 1.0)
+                scope = path_md.infer_feature_scope(fname)
+                if scope == FeatureScope.RELATIONAL:
+                    continue
+                if scope == FeatureScope.ASSET:
+                    f_np = (
+                        df_feat.reindex(
+                            index=path_md.prices.index, columns=self.tickers
+                        )
+                        .ffill()
+                        .fillna(0.0)
+                        .to_numpy(dtype=np.float32)
+                    )
+                    channels.append(f_np[..., None])
+                    if fname == "volume":
+                        vol_arr = np.maximum(f_np.astype(np.float64), 1.0)
+                else:
+                    f_np = (
+                        df_feat.reindex(index=path_md.prices.index)
+                        .ffill()
+                        .fillna(0.0)
+                        .to_numpy(dtype=np.float32)
+                    )
+                    if f_np.ndim == 1:
+                        f_np = f_np[:, None]
+                    for col_idx in range(f_np.shape[1]):
+                        col_bc = np.repeat(
+                            f_np[:, col_idx : col_idx + 1], self.n_assets, axis=1
+                        )
+                        channels.append(col_bc[..., None])
         elif self.scenario_data.features:
             for fname, f_tensor in self.scenario_data.features.items():
                 if f_tensor.ndim == 3 and f_tensor.shape[0] == self.n_paths:
                     f_slice = np.asarray(f_tensor[path_idx], dtype=np.float32)
-                    if f_slice.shape[1] != self.n_assets:
-                        repeats = int(np.ceil(self.n_assets / max(1, f_slice.shape[1])))
-                        f_slice = np.tile(f_slice, (1, repeats))[:, : self.n_assets]
-                    channels.append(f_slice[..., None])
-                    if fname == "volume":
-                        vol_arr = np.maximum(f_slice.astype(np.float64), 1.0)
+                    scope = self._feature_scopes.get(fname)
+                    is_asset = (
+                        scope == FeatureScope.ASSET
+                        if scope is not None
+                        else f_slice.shape[1] == self.n_assets
+                    )
+                    if is_asset:
+                        channels.append(f_slice[..., None])
+                        if fname == "volume":
+                            vol_arr = np.maximum(f_slice.astype(np.float64), 1.0)
+                    else:
+                        if f_slice.ndim == 1:
+                            f_slice = f_slice[:, None]
+                        for col_idx in range(f_slice.shape[1]):
+                            col_bc = np.repeat(
+                                f_slice[:, col_idx : col_idx + 1],
+                                self.n_assets,
+                                axis=1,
+                            )
+                            channels.append(col_bc[..., None])
 
         if vol_arr is None:
             # Synthesize realistic dollar volume proxy (scaled by asset price & inverse vol) for Almgren-Chriss

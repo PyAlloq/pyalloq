@@ -1,3 +1,4 @@
+from .clock import DecisionClock
 from .conformal import (
     ConformalIntervalResult,
     ConformalMethod,
@@ -15,6 +16,7 @@ from .enums import (
     DataFrequency,
     ObjectiveFunction,
 )
+from .features import FeatureMeta, FeatureRole, FeatureScope, RelationalTensor
 from .interfaces import (
     BaseAllocator,
     BaseCovarianceEstimator,
@@ -85,11 +87,15 @@ __all__ = [
     "CovariateMode",
     "DataFrequency",
     "DebateTraceEntry",
+    "DecisionClock",
     "DiscreteAllocationResult",
     "DiscreteShareAllocator",
     "DocumentCorpus",
     "DualScaledSwitchingCostStrategy",
     "EllipticalShrinkageStrategy",
+    "FeatureMeta",
+    "FeatureRole",
+    "FeatureScope",
     "FixedShareStrategy",
     "MarketData",
     "MonteCarloResult",
@@ -99,6 +105,7 @@ __all__ = [
     "ParallelMonteCarloEngine",
     "RegimeState",
     "RegimeTraceEntry",
+    "RelationalTensor",
     "SafetyInterventionEntry",
     "ScenarioMarketData",
     "StrategyPipeline",

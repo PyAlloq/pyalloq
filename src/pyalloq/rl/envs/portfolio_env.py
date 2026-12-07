@@ -1,8 +1,10 @@
-from typing import Any
+from collections.abc import Sequence
+from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData, ScenarioMarketData
+from pyalloq_core.features import FeatureRole, FeatureScope
 
 from pyalloq.rl.thermodynamics import WassersteinRegimeGate
 
@@ -64,7 +66,7 @@ class PortfolioGymEnv(_GYM_BASE):  # type: ignore[misc]
             r_t = log(1 + r_{p,t}^{net}) - (gamma / 2) * (r_{p,t}^{net})^2 - eta_w2 * W_2 * turnover_t
     """
 
-    metadata = {"render_modes": ["human"]}
+    metadata: ClassVar[dict[str, list[str]]] = {"render_modes": ["human"]}
 
     def __init__(
         self,
@@ -75,6 +77,8 @@ class PortfolioGymEnv(_GYM_BASE):  # type: ignore[misc]
         turbulence_threshold: float | None = None,
         use_thermodynamic_gate: bool = True,
         initial_capital: float = 1.0,
+        feature_roles: Sequence[FeatureRole] | None = None,
+        max_state_features: int | None = None,
     ) -> None:
         super().__init__()
         self.data = data
@@ -94,14 +98,39 @@ class PortfolioGymEnv(_GYM_BASE):  # type: ignore[misc]
             slow_window=max(10, self.lookback_window),
         )
 
-        self.feature_names = list(data.features.keys()) if data.features else []
-        self.n_extra_features = len(self.feature_names)
+        role_set = set(feature_roles) if feature_roles is not None else None
+        self.asset_feature_names: list[str] = []
+        self.macro_feature_names: list[str] = []
+        if data.features:
+            for fname in data.features:
+                if role_set is not None:
+                    meta = data.feature_metadata.get(fname)
+                    if meta is None or meta.role not in role_set:
+                        continue
+                if (
+                    max_state_features is not None
+                    and len(self.asset_feature_names) + len(self.macro_feature_names)
+                    >= max_state_features
+                ):
+                    break
+                scope = data.infer_feature_scope(fname)
+                if scope == FeatureScope.ASSET:
+                    self.asset_feature_names.append(fname)
+                elif scope == FeatureScope.MACRO:
+                    self.macro_feature_names.append(fname)
 
-        # State dimension: N (drifted weights) + L*N (lookback returns) + K*N (extra features) + N (vols) + 2 (turbulence, W2)
+        self.feature_names = self.asset_feature_names + self.macro_feature_names
+        self.n_extra_features = len(self.asset_feature_names)
+        self.macro_dim = sum(
+            int(data.features[k].shape[1]) for k in self.macro_feature_names
+        )
+
+        # State dimension: N (drifted weights) + L*N (lookback returns) + F_asset*N + K_macro + N (vols) + 2 (turbulence, W2)
         self.state_dim = (
             self.n_assets
             + self.lookback_window * self.n_assets
             + self.n_extra_features * self.n_assets
+            + self.macro_dim
             + self.n_assets
             + 2
         )
@@ -161,14 +190,24 @@ class PortfolioGymEnv(_GYM_BASE):  # type: ignore[misc]
 
         feat_parts: list[np.ndarray] = []
         if self.data.features:
-            for fname in self.feature_names:
+            for fname in self.asset_feature_names:
                 f_row = (
                     self.data.features[fname]
+                    .reindex(columns=self.tickers)
                     .iloc[end_idx - 1]
                     .fillna(0.0)
                     .to_numpy(dtype=np.float32)
                 )
                 feat_parts.append(f_row)
+            for fname in self.macro_feature_names:
+                m_row = (
+                    self.data.features[fname]
+                    .iloc[end_idx - 1]
+                    .fillna(0.0)
+                    .to_numpy(dtype=np.float32)
+                    .reshape(-1)
+                )
+                feat_parts.append(m_row)
 
         turb = np.float32(self._compute_turbulence(end_idx - 1))
         diag = self.regime_gate.evaluate(self.returns_df.iloc[:end_idx])

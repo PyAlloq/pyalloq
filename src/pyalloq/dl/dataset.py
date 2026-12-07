@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 import torch
 from pyalloq_core.data import MarketData
+from pyalloq_core.features import FeatureRole, FeatureScope, RelationalTensor
 from torch.utils.data import Dataset
 
 
@@ -124,12 +127,18 @@ class MarketDataset(Dataset):
         dtype: torch.dtype = torch.float32,
         return_mask: bool = False,
         allow_ragged: bool = False,
+        feature_keys: Sequence[str] | None = None,
+        feature_roles: Sequence[FeatureRole] | None = None,
+        separate_macro: bool = False,
+        return_relational: str | None = None,
     ) -> None:
         self.lookback_window = lookback_window
         self.horizon = horizon
         self._dtype = dtype
         self.return_mask = bool(return_mask)
         self.allow_ragged = bool(allow_ragged or return_mask)
+        self.separate_macro = bool(separate_macro)
+        self.return_relational = return_relational
 
         raw_prices = data.prices
         raw_returns = raw_prices.pct_change(fill_method=None)
@@ -160,26 +169,38 @@ class MarketDataset(Dataset):
         self.dates = df_returns.index.tolist()
 
         features_list = [df_returns.to_numpy(dtype=np.float64)]
+        macro_list: list[np.ndarray] = []
+        selected_keys = set(feature_keys) if feature_keys is not None else None
+        selected_roles = set(feature_roles) if feature_roles is not None else None
 
         if data.features is not None:
-            for df_feature in data.features.values():
-                if (
-                    df_feature.shape[1] == 1
-                    and len(self.assets) > 1
-                    and df_feature.columns[0] not in self.assets
-                ):
-                    col_series = (
-                        df_feature.iloc[:, 0]
-                        .reindex(df_returns.index)
-                        .ffill()
-                        .bfill()
-                        .fillna(0.0)
-                    )
-                    aligned_np = np.repeat(
-                        col_series.to_numpy(dtype=np.float64)[:, None],
-                        len(self.assets),
-                        axis=1,
-                    )
+            for fname, df_feature in data.features.items():
+                if selected_keys is not None and fname not in selected_keys:
+                    continue
+                if selected_roles is not None:
+                    meta = data.feature_metadata.get(fname)
+                    if meta is None or meta.role not in selected_roles:
+                        continue
+
+                scope = data.infer_feature_scope(fname)
+                if scope == FeatureScope.RELATIONAL:
+                    continue
+                if scope == FeatureScope.MACRO:
+                    reindexed_macro = df_feature.reindex(df_returns.index).ffill()
+                    if not self.allow_ragged:
+                        reindexed_macro = reindexed_macro.bfill()
+                    reindexed_macro = reindexed_macro.fillna(0.0)
+                    macro_np = reindexed_macro.to_numpy(dtype=np.float64)
+                    if macro_np.ndim == 1:
+                        macro_np = macro_np[:, None]
+                    for col_idx in range(macro_np.shape[1]):
+                        col_1d = macro_np[:, col_idx]
+                        if self.separate_macro:
+                            macro_list.append(col_1d)
+                        else:
+                            features_list.append(
+                                np.repeat(col_1d[:, None], len(self.assets), axis=1)
+                            )
                 else:
                     aligned_feat = df_feature.reindex(
                         index=df_returns.index, columns=self.assets
@@ -189,13 +210,31 @@ class MarketDataset(Dataset):
                         aligned_feat = aligned_feat.ffill().fillna(0.0)
                     else:
                         aligned_feat = aligned_feat.ffill().bfill().fillna(0.0)
-                    aligned_np = aligned_feat.to_numpy(dtype=np.float64)
-                features_list.append(aligned_np)
+                    features_list.append(aligned_feat.to_numpy(dtype=np.float64))
 
         stacked_features = np.nan_to_num(
             np.stack(features_list, axis=-1), nan=0.0, posinf=0.0, neginf=0.0
         )
         self.X_data = torch.tensor(stacked_features, dtype=self._dtype)
+        if self.separate_macro:
+            if macro_list:
+                stacked_macro = np.nan_to_num(
+                    np.column_stack(macro_list), nan=0.0, posinf=0.0, neginf=0.0
+                )
+            else:
+                stacked_macro = np.zeros((len(df_returns), 0), dtype=np.float64)
+            self.macro_data: torch.Tensor | None = torch.tensor(
+                stacked_macro, dtype=self._dtype
+            )
+        else:
+            self.macro_data = None
+
+        self._relational_tensor: RelationalTensor | None = None
+        if self.return_relational is not None:
+            rel_t = data.relational_features[self.return_relational]
+            if rel_t.assets != tuple(self.assets):
+                rel_t = rel_t.reindex_assets(self.assets)
+            self._relational_tensor = rel_t
         self.y_data = torch.tensor(
             np.nan_to_num(
                 df_returns.to_numpy(dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0
@@ -224,6 +263,51 @@ class MarketDataset(Dataset):
         x_start = idx
         x_end = idx + self.lookback_window
         return self.mask_steps[x_start:x_end].all(dim=0)
+
+    def get_macro_window(self, idx: int) -> torch.Tensor | None:
+        """Return macro covariate window ``(Lookback, K_macro)`` when ``separate_macro=True``."""
+        if self.macro_data is None:
+            return None
+        return self.macro_data[idx : idx + self.lookback_window]
+
+    def get_relational_matrix(self, idx: int) -> torch.Tensor | None:
+        """Return causal ``(N, N)`` relational matrix at decision timestamp ``idx + lookback - 1``."""
+        if self._relational_tensor is None:
+            return None
+        decision_ts = self.dates[idx + self.lookback_window - 1]
+        n = len(self.assets)
+        try:
+            mat = self._relational_tensor.at(decision_ts, mode="asof", as_dense=True)
+        except KeyError:
+            mat = np.zeros((n, n), dtype=np.float64)
+        return torch.tensor(
+            np.nan_to_num(mat, nan=0.0, posinf=0.0, neginf=0.0), dtype=self._dtype
+        )
+
+    def get_sample_dict(self, idx: int) -> dict[str, torch.Tensor]:
+        """Return a structured dict with ``x``, ``y``, and optional ``mask``, ``macro``, ``relational``."""
+        x_start = idx
+        x_end = idx + self.lookback_window
+        X_tensor = self.X_data[x_start:x_end]
+
+        y_start = x_end
+        y_end = y_start + self.horizon
+        y_tensor = self.y_data[y_start:y_end]
+
+        out: dict[str, torch.Tensor] = {"x": X_tensor, "y": y_tensor}
+        if self.return_mask:
+            mask_tensor = self.get_tradability_mask(idx)
+            out["x"] = torch.where(
+                mask_tensor.view(1, -1, 1), X_tensor, torch.zeros_like(X_tensor)
+            )
+            out["mask"] = mask_tensor
+        if self.macro_data is not None:
+            out["macro"] = self.macro_data[x_start:x_end]
+        if self._relational_tensor is not None:
+            rel_mat = self.get_relational_matrix(idx)
+            assert rel_mat is not None
+            out["relational"] = rel_mat
+        return out
 
     def __getitem__(
         self, idx: int

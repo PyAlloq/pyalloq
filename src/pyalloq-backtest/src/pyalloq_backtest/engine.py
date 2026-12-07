@@ -25,6 +25,7 @@ class WalkForwardEngine:
         max_gross_leverage: float | None = None,
         benchmark_returns: pd.Series | None = None,
         track_trial: bool = True,
+        feature_pipeline: Any | None = None,
     ) -> None:
         self.pipeline = pipeline
         self.rebalance_freq = rebalance_freq
@@ -34,6 +35,7 @@ class WalkForwardEngine:
         self.max_gross_leverage = max_gross_leverage
         self.benchmark_returns = benchmark_returns
         self.track_trial = track_trial
+        self.feature_pipeline = feature_pipeline
 
         self.splitter = splitter or RollingWindowSplitter(lookback_window=252)
         self.cost_model = cost_model or FlatBpsCostModel(bps=10.0)
@@ -62,12 +64,26 @@ class WalkForwardEngine:
         self,
         data: MarketData,
     ) -> BacktestResult:
-        asset_returns = data.prices.pct_change().dropna()
-        rebalance_dates = self._resolve_rebalance_dates(data.prices)
+        working_data = data
+        stateful_pipe: Any | None = None
+        if self.feature_pipeline is not None:
+            if hasattr(self.feature_pipeline, "split_phases"):
+                online_pipe, stateful_cand = self.feature_pipeline.split_phases()
+                if getattr(online_pipe, "steps", None):
+                    working_data = online_pipe.run(working_data)
+                if getattr(stateful_cand, "steps", None):
+                    stateful_pipe = stateful_cand
+            else:
+                working_data = self.feature_pipeline.run(working_data)
+
+        asset_returns = working_data.prices.pct_change().dropna()
+        rebalance_dates = self._resolve_rebalance_dates(working_data.prices)
 
         split_windows: dict[pd.Timestamp, MarketData] = {
             pd.Timestamp(cast(Any, current_date)): data_window
-            for current_date, data_window in self.splitter.split(data, rebalance_dates)
+            for current_date, data_window in self.splitter.split(
+                working_data, rebalance_dates
+            )
         }
 
         if not split_windows:
@@ -162,6 +178,9 @@ class WalkForwardEngine:
             # 3. Check if dt is a scheduled rebalance date
             if dt in split_windows:
                 data_window = split_windows[dt]
+                if stateful_pipe is not None:
+                    fold_pipe = stateful_pipe.clone()
+                    data_window = fold_pipe.fit_transform(data_window)
                 current_w_series = (
                     pd.Series(pre_reb_w, index=assets) if active else None
                 )
@@ -189,7 +208,7 @@ class WalkForwardEngine:
 
                 if should_rebalance:
                     delta_series = pd.Series(delta_w, index=assets)
-                    feats_slice = self._extract_features_slice(data, dt)
+                    feats_slice = self._extract_features_slice(data_window, dt)
                     step_costs = self.cost_model.calculate_costs(
                         delta_series, features_slice=feats_slice
                     )
