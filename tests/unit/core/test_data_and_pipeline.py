@@ -155,6 +155,83 @@ class TestStrategyPipeline:
         for asset in sample_assets:
             assert np.isclose(weights[asset], 1.0 / len(sample_assets))
 
+    def test_pipeline_skips_unused_estimators_for_covariance_free_allocator(
+        self, synthetic_market_data: MarketData, sample_assets: list[str]
+    ) -> None:
+        from typing import Any, ClassVar
+        from pyalloq_core.interfaces import (
+            BaseAllocator,
+            BaseCovarianceEstimator,
+            BaseReturnEstimator,
+        )
+
+        class _CovFreeAlloc(BaseAllocator):
+            requires_cov: ClassVar[bool] = False
+            requires_returns: ClassVar[bool] = False
+
+            def allocate(
+                self,
+                data: MarketData,
+                cov_matrix: pd.DataFrame | None = None,
+                expected_returns: pd.Series | None = None,
+                **kwargs: Any,
+            ) -> OptimizationResult:
+                assert cov_matrix is None
+                assert expected_returns is None
+                n = len(data.assets)
+                return OptimizationResult(
+                    weights=pd.Series(1.0 / n, index=data.assets),
+                    status="OPTIMAL",
+                )
+
+        pipe_auto = StrategyPipeline(allocator=_CovFreeAlloc(tickers=sample_assets))
+        assert pipe_auto.returns_estimator is None
+        assert pipe_auto.cov_estimator is None
+        w = pipe_auto.generate_weights(synthetic_market_data)
+        assert np.isclose(w.sum(), 1.0)
+
+        # Explicit estimators must still run if provided by the user
+        called = {"ret": 0, "cov": 0}
+
+        class _SpyRet(BaseReturnEstimator):
+            def estimate(self, data: MarketData, **kwargs: Any) -> pd.Series:
+                called["ret"] += 1
+                return pd.Series(0.05, index=data.assets)
+
+        class _SpyCov(BaseCovarianceEstimator):
+            def estimate(self, data: MarketData, **kwargs: Any) -> pd.DataFrame:
+                called["cov"] += 1
+                return pd.DataFrame(
+                    np.eye(len(data.assets)), index=data.assets, columns=data.assets
+                )
+
+        class _CheckingAlloc(BaseAllocator):
+            requires_cov: ClassVar[bool] = False
+            requires_returns: ClassVar[bool] = False
+
+            def allocate(
+                self,
+                data: MarketData,
+                cov_matrix: pd.DataFrame | None = None,
+                expected_returns: pd.Series | None = None,
+                **kwargs: Any,
+            ) -> OptimizationResult:
+                assert cov_matrix is not None
+                assert expected_returns is not None
+                n = len(data.assets)
+                return OptimizationResult(
+                    weights=pd.Series(1.0 / n, index=data.assets),
+                    status="OPTIMAL",
+                )
+
+        pipe_explicit = StrategyPipeline(
+            allocator=_CheckingAlloc(tickers=sample_assets),
+            returns_estimator=_SpyRet(),
+            cov_estimator=_SpyCov(),
+        )
+        pipe_explicit.generate_weights(synthetic_market_data)
+        assert called == {"ret": 1, "cov": 1}
+
 
 class TestBacktestResult:
     def test_backtest_result_mapping_and_attribute_access(self) -> None:
@@ -256,6 +333,14 @@ class TestDiscreteShareAllocatorAndExports:
         assert hasattr(pyalloq, "BlackLittermanReturnEstimator")
         assert hasattr(pyalloq, "InverseVolatilityAllocator")
         assert hasattr(pyalloq, "MarketCapWeightAllocator")
+        assert hasattr(pyalloq, "ParametricPolicyAllocator")
+        assert hasattr(pyalloq, "FactorEntropyPoolingAllocator")
+        assert hasattr(pyalloq, "MinTorsionENBAllocator")
+        assert hasattr(pyalloq, "EllipsoidalRobustAllocator")
+        assert hasattr(pyalloq, "MAXSERAllocator")
+        assert hasattr(pyalloq, "FeatureProjectionAllocator")
+        assert hasattr(pyalloq, "PolytopeCenterAllocator")
+        assert hasattr(pyalloq, "compute_minimum_torsion")
 
     def test_top_level_sdk_imports_without_torch(self) -> None:
         script = textwrap.dedent(
@@ -273,6 +358,13 @@ class TestDiscreteShareAllocatorAndExports:
             from pyalloq.rl.thermodynamics import WassersteinRegimeGate
 
             assert hasattr(pyalloq, "WassersteinDROAllocator")
+            assert hasattr(pyalloq, "ParametricPolicyAllocator")
+            assert hasattr(pyalloq, "FactorEntropyPoolingAllocator")
+            assert hasattr(pyalloq, "MinTorsionENBAllocator")
+            assert hasattr(pyalloq, "EllipsoidalRobustAllocator")
+            assert hasattr(pyalloq, "MAXSERAllocator")
+            assert hasattr(pyalloq, "FeatureProjectionAllocator")
+            assert hasattr(pyalloq, "PolytopeCenterAllocator")
             assert WassersteinRegimeGate is not None
             """
         )

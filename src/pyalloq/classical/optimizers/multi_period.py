@@ -436,11 +436,20 @@ class MultiPeriodMPCAllocator(BaseAllocator):
     def allocate(
         self,
         data: MarketData,
-        cov_matrix: pd.DataFrame,
+        cov_matrix: pd.DataFrame | None = None,
         expected_returns: pd.Series | pd.DataFrame | None = None,
         current_weights: pd.Series | None = None,
         **kwargs: Any,
     ) -> MultiPeriodOptimizationResult:
+        if cov_matrix is None:
+            if data is None or data.prices is None or data.prices.empty:
+                raise ValueError(
+                    "MultiPeriodMPCAllocator requires cov_matrix or valid MarketData prices."
+                )
+            _, cov_matrix = self._prepare_inputs(
+                data.prices,
+                frequency=int(self.periods_per_year),
+            )
         assets = list(cov_matrix.columns)
         n_assets = len(assets)
         cov_np = np.asarray(cov_matrix.values, dtype=np.float64)

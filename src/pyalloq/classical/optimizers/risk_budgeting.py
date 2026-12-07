@@ -11,12 +11,14 @@ class RiskBudgetingAllocator(BaseAllocator):
     def allocate(
         self,
         data: MarketData,
-        cov_matrix: pd.DataFrame,
+        cov_matrix: pd.DataFrame | None = None,
         expected_returns: pd.Series | None = None,
         **kwargs: Any,
     ) -> OptimizationResult:
         if cov_matrix is None:
-            raise ValueError("RiskBudgetingAllocator requires cov_matrix")
+            if data is None or data.prices is None or data.prices.empty:
+                raise ValueError("RiskBudgetingAllocator requires cov_matrix")
+            _, cov_matrix = self._prepare_inputs(data.prices)
         N = len(cov_matrix.columns)
         Sigma = cp.psd_wrap(cov_matrix.values)
 

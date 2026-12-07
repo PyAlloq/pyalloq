@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
@@ -11,6 +11,9 @@ from .results import OptimizationResult, RegimeState
 
 
 class BaseAllocator(ABC):
+    requires_cov: ClassVar[bool] = True
+    requires_returns: ClassVar[bool] = True
+
     def __init__(self, tickers: list[str] | None = None) -> None:
         self.tickers = list(tickers) if tickers is not None else []
 
@@ -78,7 +81,7 @@ class BaseAllocator(ABC):
     def allocate(
         self,
         data: MarketData,
-        cov_matrix: pd.DataFrame,
+        cov_matrix: pd.DataFrame | None = None,
         expected_returns: pd.Series | None = None,
         **kwargs: Any,
     ) -> OptimizationResult:

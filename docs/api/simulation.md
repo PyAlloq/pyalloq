@@ -70,6 +70,16 @@ This page auto-generates documentation from the `pyalloq-simulation` package doc
 
 ::: pyalloq_simulation.views.pooler.EntropyResult
 
+### Factor Entropy Pooling & Ranking Views
+
+::: pyalloq_simulation.views.factor_pooler.RankingView
+
+::: pyalloq_simulation.views.factor_pooler.FeatureRankingViewBuilder
+
+::: pyalloq_simulation.views.factor_pooler.FactorEntropyPooler
+
+::: pyalloq_simulation.views.factor_pooler.FactorEntropyResult
+
 ---
 
 ## Scenario Evaluation
