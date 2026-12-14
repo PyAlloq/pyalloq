@@ -744,3 +744,16 @@ accounts = [
 ]
 loc_alloc = MultiAccountAssetLocationAllocator(accounts=accounts)
 ```
+
+9. **Joint Multi-Currency & FX Forward Hedging (`CurrencyHedgedAllocator`)**:
+   Jointly solves for asset weights and FX forward hedge ratios using `Cov([r_local, r_fx])` and `CovariateKey.FX_RATE_DIFF`:
+
+```python
+from pyalloq import CurrencyHedgedAllocator, ObjectiveFunction
+
+fx_alloc = CurrencyHedgedAllocator(
+    tickers=data.assets,
+    objective=ObjectiveFunction.MAX_RETURN,
+    hedge_ratio_bounds=(0.0, 1.0),
+)
+```

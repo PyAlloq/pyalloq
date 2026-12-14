@@ -351,3 +351,11 @@ Documented in [Deep Learning API Reference](dl.md#pyalloq.dl.estimators.e2e.mode
 ### MultiAccountAssetLocationAllocator
 
 ::: pyalloq.classical.optimizers.asset_location.MultiAccountAssetLocationAllocator
+
+---
+
+## Multi-Currency FX Hedging
+
+### CurrencyHedgedAllocator
+
+::: pyalloq.classical.optimizers.currency_hedged.CurrencyHedgedAllocator

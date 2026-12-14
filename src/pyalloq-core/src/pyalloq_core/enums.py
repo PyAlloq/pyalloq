@@ -72,6 +72,8 @@ class CovariateKey(str, Enum):
     STABLECOIN_SUPPLY = "stablecoin_supply"
     SHARES_OUTSTANDING = "shares_outstanding"
     MARKET_CAP = "market_cap"
+    FX_SPOT = "fx_spot"
+    FX_RATE_DIFF = "fx_rate_diff"
 
 
 class CovariateMode(Enum):

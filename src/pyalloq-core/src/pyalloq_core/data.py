@@ -36,6 +36,9 @@ class MarketData:
     # Optional metadata & relational (T x N x N) feature contracts
     feature_metadata: dict[str, FeatureMeta] = field(default_factory=dict)
     relational_features: dict[str, RelationalTensor] = field(default_factory=dict)
+    # Multi-currency FX metadata contract
+    base_currency: str = "USD"
+    prices_in_local_currency: bool = False
 
     def __post_init__(self) -> None:
         if not self.assets and self.prices is not None and not self.prices.empty:
@@ -193,7 +196,59 @@ class MarketData:
             risk_aversion=sliced_ra,
             feature_metadata=dict(self.feature_metadata),
             relational_features=sliced_relational,
+            base_currency=self.base_currency,
+            prices_in_local_currency=self.prices_in_local_currency,
         )
+
+    def to_base_currency_prices(
+        self, fx_spot_key: str = CovariateKey.FX_SPOT.value
+    ) -> pd.DataFrame:
+        """Convert asset prices to ``self.base_currency`` using ``features[fx_spot_key]``.
+
+        When ``prices_in_local_currency`` is False, returns a copy of ``self.prices``.
+        Otherwise requires ``cross_sectional['currency']`` and translates foreign-currency
+        columns via ``spot_rate`` (quoted as base-currency units per 1 foreign unit).
+        """
+        if not self.prices_in_local_currency:
+            return self.prices.copy()
+
+        if (
+            self.cross_sectional is None
+            or "currency" not in self.cross_sectional.columns
+        ):
+            raise ValueError(
+                "MarketData.prices_in_local_currency=True requires "
+                "cross_sectional['currency'] to map assets to currencies."
+            )
+
+        out = self.prices.copy()
+        ccy_series = self.cross_sectional["currency"].reindex(out.columns)
+        foreign_cols = [
+            col
+            for col in out.columns
+            if pd.notna(ccy_series[col]) and str(ccy_series[col]) != self.base_currency
+        ]
+        if not foreign_cols:
+            return out
+
+        if fx_spot_key not in self.features:
+            raise ValueError(
+                f"MarketData.features['{fx_spot_key}'] is required to convert foreign-currency "
+                f"assets {foreign_cols} into base_currency='{self.base_currency}'."
+            )
+
+        fx_df = self.features[fx_spot_key]
+        for col in foreign_cols:
+            ccy = str(ccy_series[col])
+            if ccy not in fx_df.columns:
+                raise ValueError(
+                    f"FX spot series for currency '{ccy}' (asset '{col}') is missing "
+                    f"from MarketData.features['{fx_spot_key}']."
+                )
+            out[col] = out[col].to_numpy(dtype=np.float64) * fx_df[ccy].to_numpy(
+                dtype=np.float64
+            )
+        return out
 
     def get_returns(self, log_returns: bool = False) -> pd.DataFrame:
         returns = self.prices.pct_change()

@@ -14,6 +14,7 @@ from pyalloq.classical.optimizers.conformal import (
     RiskCertificate,
     SemanticRiskCertificate,
 )
+from pyalloq.classical.optimizers.currency_hedged import CurrencyHedgedAllocator
 from pyalloq.classical.optimizers.cvar import CDaRAllocator, MeanCVaRAllocator
 from pyalloq.classical.optimizers.ellipsoidal_robust import EllipsoidalRobustAllocator
 from pyalloq.classical.optimizers.ensemble import EnsembleAllocator
@@ -73,6 +74,7 @@ __all__ = [
     "CombinatorialConstraintSpec",
     "ConformalKellyOverlay",
     "ConformalSafetyGateAllocator",
+    "CurrencyHedgedAllocator",
     "DiversityWeightedAllocator",
     "EllipsoidalRobustAllocator",
     "EnsembleAllocator",
