@@ -450,33 +450,81 @@ safe_alloc = ConformalSafetyGateAllocator(
 
 ## High-Dimensional Feature & Geometric Allocators (Non-Markowitz)
 
-These seven classical methods map cross-sectional feature matrices \(X_t \in \mathbb{R}^{N \times K}\) directly into portfolio weights without inverting a noisy \(N \times N\) sample covariance matrix. Allocators with `requires_cov = False` and `requires_returns = False` automatically skip default `EWMAReturnEstimator` and `EmpiricalCovariance` computation inside `StrategyPipeline`.
+These eight classical methods map cross-sectional feature matrices \(X_t \in \mathbb{R}^{N \times K}\) directly into portfolio weights without inverting a noisy \(N \times N\) sample covariance matrix. Allocators with `requires_cov = False` and `requires_returns = False` automatically skip default `EWMAReturnEstimator` and `EmpiricalCovariance` computation inside `StrategyPipeline`.
 
-| Allocator | Mathematical Core | Covariance / Return Estimators Needed |
-|-----------|-------------------|----------------------------------------|
-| `ParametricPolicyAllocator` | Brandt–Santa-Clara–Valkanov / DeMiguel Regularized PPP (`mean_variance`, `crra`, `cvar`) | None (`requires_cov=False`, `requires_returns=False`) |
-| `FactorEntropyPoolingAllocator` | Meucci Factor Entropy Pooling (low-rank KL projection onto Sharpe-ranking hyperplanes) | Optional (auto-fits PCA factor prior if omitted) |
-| `MinTorsionENBAllocator` | Meucci Minimum Torsion rotation + Effective Number of Bets entropy maximization | Optional |
-| `EllipsoidalRobustAllocator` | Meucci location-dispersion uncertainty ellipsoid SOCP | Yes (`requires_cov=True`, `requires_returns=True`) |
-| `MAXSERAllocator` | Ao–Li–Zheng LASSO onto bias-corrected Sharpe target + MAXSER-PR feature integration | None |
-| `FeatureProjectionAllocator` | Fama–MacBeth OLS/GLS characteristic projection & Kelly–Pruitt–Su IPCA + meta-allocator | None |
-| `PolytopeCenterAllocator` | Chebyshev maximum inscribed sphere & Analytic log-barrier center inside feature half-spaces | None |
+| Allocator | Input Mode | Mathematical Core |
+|-----------|------------|-------------------|
+| `EntropyPoolingAllocator` | **2D Snapshot** or 3D Panel | Scenario-space KL projection (`F = R @ X_t / N`, hurdles) + weighted CVaR / MV |
+| `FactorEntropyPoolingAllocator` | **2D Snapshot** or 3D Panel | Low-rank factor Gaussian KL projection onto Sharpe-ranking & hurdle hyperplanes |
+| `MinTorsionENBAllocator` | **2D Snapshot**, 3D Panel, or `(T, K)` | Minimum Torsion orthogonal rotation + Effective Number of Bets (with residual bet) |
+| `EllipsoidalRobustAllocator` | Cov + Returns (optional 2D/3D features) | Location-dispersion uncertainty ellipsoid SOCP (`feature_residual`, `feature_disagreement`) |
+| `PolytopeCenterAllocator` | **2D Snapshot (Return-Free)** | Chebyshev inscribed sphere & Analytic log-barrier center inside feature half-spaces |
+| `ParametricPolicyAllocator` | **3D Historical Panel** | Brandt–Santa-Clara–Valkanov / DeMiguel Regularized PPP (`mean_variance`, `crra`, `cvar`) |
+| `FeatureProjectionAllocator` | **3D Historical Panel** | Fama–MacBeth OLS/GLS characteristic projection & Kelly–Pruitt–Su IPCA + meta-allocator |
+| `MAXSERAllocator` | Returns + Optional **3D Panel** | Ao–Li–Zheng LASSO onto bias-corrected Sharpe target + MAXSER-PR feature integration |
+
+### 2D Cross-Sectional Snapshot (`N × K`) Recipes
+
+Use these when you start with a single cross-sectional snapshot `X_2d` (shape `N × K`) — including **return-free** polytope centering:
+
+```python
+import pandas as pd
+from pyalloq import (
+    EntropyPoolingAllocator,
+    MinTorsionENBAllocator,
+    EllipsoidalRobustAllocator,
+    PolytopeCenterAllocator,
+)
+
+# 1. Scenario-based Entropy Pooling: bend 1,000 PCA scenarios with directional hurdles
+ep = EntropyPoolingAllocator(
+    tickers=data.assets,
+    n_scenarios=1000,
+    solver="weighted_cvar",
+    feature_directions={"momentum": 1, "volatility": -1},
+    feature_hurdles={"momentum": 0.002},
+    confidence=0.85,
+)
+res_ep = ep.allocate(data, features=X_2d)
+
+# 2. Return-free Polytope Center (Chebyshev or Analytic) using only X_2d
+poly = PolytopeCenterAllocator(
+    tickers=data.assets,
+    center_type="analytic",
+    feature_bounds={"momentum": (0.3, None), "volatility": (None, 0.0)},
+)
+res_poly = poly.allocate(data, features=X_2d)
+
+# 3. Minimum Torsion ENB with idiosyncratic residual risk bet
+mt = MinTorsionENBAllocator(tickers=data.assets, include_residual_bet=True)
+res_mt = mt.allocate(data, features=X_2d)
+
+# 4. Ellipsoidal Robust scaling uncertainty by cross-feature disagreement
+rob = EllipsoidalRobustAllocator(
+    tickers=data.assets,
+    uncertainty_cov_mode="feature_disagreement",
+    use_features=True,
+)
+```
+
+### 3D Historical Panel (`T × N × K`) Recipes
+
+Use these inside `StrategyPipeline` and `WalkForwardEngine` when `MarketData.features` holds a causal historical panel:
 
 ```python
 from pyalloq import (
     ParametricPolicyAllocator,
-    FactorEntropyPoolingAllocator,
-    MinTorsionENBAllocator,
-    MAXSERAllocator,
     FeatureProjectionAllocator,
-    PolytopeCenterAllocator,
+    MAXSERAllocator,
+    FactorEntropyPoolingAllocator,
     StrategyPipeline,
 )
 
-# Covariance-free Parametric Portfolio Policy with Elastic-Net + turnover costs
+# 1. Covariance-free Parametric Portfolio Policy with Elastic-Net + drifted turnover
 ppp = ParametricPolicyAllocator(
     tickers=data.assets,
     utility="mean_variance",
+    annualize_objective=True,
     l1_reg=1e-3,
     l2_reg=1e-2,
     turnover_cost_bps=10.0,
@@ -484,12 +532,32 @@ ppp = ParametricPolicyAllocator(
 pipeline = StrategyPipeline(allocator=ppp)
 weights = pipeline.generate_weights(data)
 
-# Instrumented PCA (IPCA) compressing collinear features before Risk Parity
+# 2. Unrestricted IPCA (with alpha intercept & benchmark overlay)
 ipca = FeatureProjectionAllocator(
     tickers=data.assets,
     mode="ipca",
     n_factors=3,
+    include_alpha=True,
+    benchmark="equal",
     enforce_constraints=True,
+)
+
+# 3. MAXSER-PR with long-only simplex active-deviation regularization
+maxser_pr = MAXSERAllocator(
+    tickers=data.assets,
+    target_volatility=0.15,
+    use_features=True,
+    pr_mode="conditional_mean",
+    fully_invested=True,
+    long_only=True,
+)
+
+# 4. Continuous Low-Rank Factor Entropy Pooling with covariance reduction
+fep = FactorEntropyPoolingAllocator(
+    tickers=data.assets,
+    n_factors=5,
+    update_covariance=True,
+    confidence=0.75,
 )
 ```
 

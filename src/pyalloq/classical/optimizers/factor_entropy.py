@@ -20,7 +20,7 @@ from pyalloq_simulation.views.factor_pooler import (
 
 from pyalloq.classical.optimizers._feature_panel import (
     expand_active_weights,
-    extract_feature_panel,
+    extract_cross_sectional_snapshot,
 )
 from pyalloq.classical.optimizers.markowitz import MarkowitzAllocator
 
@@ -48,6 +48,9 @@ class FactorEntropyPoolingAllocator(BaseAllocator):
         n_quantiles: int = 5,
         min_sharpe_spread: float = 0.05,
         confidence: float = 0.75,
+        feature_directions: Mapping[str, int] | None = None,
+        feature_hurdles: Mapping[str, float] | None = None,
+        update_covariance: bool = False,
         A_ineq: np.ndarray | None = None,
         b_ineq: np.ndarray | None = None,
         C_eq: np.ndarray | None = None,
@@ -81,6 +84,13 @@ class FactorEntropyPoolingAllocator(BaseAllocator):
         self.n_quantiles = int(n_quantiles)
         self.min_sharpe_spread = float(min_sharpe_spread)
         self.confidence = float(confidence)
+        self.feature_directions = (
+            dict(feature_directions) if feature_directions is not None else None
+        )
+        self.feature_hurdles = (
+            dict(feature_hurdles) if feature_hurdles is not None else None
+        )
+        self.update_covariance = bool(update_covariance)
         self.A_ineq = A_ineq
         self.b_ineq = b_ineq
         self.C_eq = C_eq
@@ -162,39 +172,51 @@ class FactorEntropyPoolingAllocator(BaseAllocator):
         data: MarketData,
         cov_matrix: pd.DataFrame | None = None,
         expected_returns: pd.Series | None = None,
-        features: Mapping[str, pd.DataFrame] | None = None,
+        features: Mapping[str, pd.DataFrame] | pd.DataFrame | None = None,
         current_weights: pd.Series | None = None,
         **kwargs: Any,
     ) -> OptimizationResult:
-        panel = extract_feature_panel(
+        snap = extract_cross_sectional_snapshot(
             data,
             features=features,
             cov_matrix=cov_matrix,
             tickers=self.tickers,
             feature_keys=self.feature_keys,
             feature_roles=self.feature_roles,
+            feature_directions=self.feature_directions,
             standardize=self.standardize,
             allow_empty=True,
         )
-        active_assets = panel.active_assets
-        ann_factor = self._resolve_annualization_factor(panel.returns)
+        active_assets = snap.active_assets
+        n_active = len(active_assets)
+
+        if data.prices is not None and len(data.prices) >= 2:
+            returns_df = (
+                data.prices.reindex(columns=active_assets)
+                .astype(np.float64)
+                .pct_change()
+                .dropna()
+            )
+            ann_factor = self._resolve_annualization_factor(returns_df)
+        else:
+            returns_df = pd.DataFrame(columns=active_assets, dtype=np.float64)
+            ann_factor = 252.0
 
         pooler, asset_vols = self._build_low_rank_prior(
-            panel.returns,
+            returns_df,
             ann_factor=ann_factor,
             expected_returns=expected_returns,
             cov_matrix=cov_matrix,
             active_assets=active_assets,
         )
 
-        # Build ranking hyperplanes from latest decision features
+        # Build ranking hyperplanes and optional hurdle half-spaces from decision features
         a_blocks: list[np.ndarray] = []
         b_blocks: list[np.ndarray] = []
 
-        if panel.feature_names:
+        if snap.feature_names:
             score_map = {
-                name: panel.X_decision[:, k]
-                for k, name in enumerate(panel.feature_names)
+                name: snap.X_decision[:, k] for k, name in enumerate(snap.feature_names)
             }
             views = self.ranking_views
             if views is None:
@@ -205,7 +227,7 @@ class FactorEntropyPoolingAllocator(BaseAllocator):
                         n_quantiles=self.n_quantiles,
                         min_sharpe_spread=self.min_sharpe_spread,
                     )
-                    for name in panel.feature_names
+                    for name in snap.feature_names
                 ]
             else:
                 views = [v for v in views if v.feature_name in score_map]
@@ -221,6 +243,13 @@ class FactorEntropyPoolingAllocator(BaseAllocator):
                     a_blocks.append(a_rank)
                     b_blocks.append(b_rank)
 
+            if self.feature_hurdles:
+                for name, tau in self.feature_hurdles.items():
+                    if name in score_map:
+                        row = -score_map[name] / float(max(n_active, 1))
+                        a_blocks.append(row[None, :])
+                        b_blocks.append(np.array([-float(tau)], dtype=np.float64))
+
         if self.A_ineq is not None and self.b_ineq is not None:
             a_blocks.append(np.asarray(self.A_ineq, dtype=np.float64))
             b_blocks.append(np.asarray(self.b_ineq, dtype=np.float64).reshape(-1))
@@ -234,6 +263,7 @@ class FactorEntropyPoolingAllocator(BaseAllocator):
             C_eq=self.C_eq,
             d_eq=self.d_eq,
             confidence=self.confidence,
+            update_covariance=self.update_covariance,
         )
 
         post_mu = pd.Series(fep_res.posterior_mean, index=active_assets, dtype=float)
@@ -279,7 +309,7 @@ class FactorEntropyPoolingAllocator(BaseAllocator):
             expected_returns=post_mu,
             current_weights=sub_curr,
         )
-        weights = expand_active_weights(inner_res.weights, active_assets, panel.assets)
+        weights = expand_active_weights(inner_res.weights, active_assets, snap.assets)
         exp_ret = float(
             np.dot(
                 post_mu.to_numpy(dtype=np.float64),

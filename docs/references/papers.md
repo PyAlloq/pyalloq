@@ -562,3 +562,61 @@ x^* = \arg\min_{x \in \Delta^M} \sum_{m=1}^M x_m \ln\!\left(\frac{x_m}{p_m}\righ
 **Contribution:** Combines tempered \(\eta\) Bayesian Markov-LLM regime inference, contest/retrieval ensemble weighting, exact IPS convex Euclidean safety projection, single-trial DSR protection, and TradeLens net-of-LLM cost attribution.
 
 **Implemented in:** `BayesianLLMRegimeDetector`, `RegimeStateActionController`, `ContestWeightingMetaStrategy`, `RetrievalLLMMetaStrategy`, `SignedTrustSafetyWrapper`, `DrawdownCircuitBreakerAllocator`, `AgentBenchmarkSuite`, `TradeLensCostAccountant`, `CBSThresholdEvaluator`, `ledoit_wolf_sharpe_diff`, `AdversarialStressRunner`
+
+---
+
+## High-Dimensional, Geometric & Feature-to-Weights Optimization
+
+### Meucci (2005–2015) — Ellipsoidal Robust, Entropy Pooling, Factor Entropy Pooling & Minimum Torsion Bets {#meucci-geometric}
+
+> Meucci, A. (2005). *Risk and Asset Allocation*. Springer.
+>
+> Meucci, A. (2008). Fully Flexible Views: Theory and Practice. *Risk*, 21(10), 97–102.
+>
+> Meucci, A. (2009). Managing Diversification. *Risk*, 22(5), 74–79.
+>
+> Meucci, A., Ardia, D., & Colasante, M. (2014). Portfolio Construction and Systematic Trading with Factor Entropy Pooling. *Journal of Investment Strategies*.
+>
+> Meucci, A., Santangelo, A., & Deguest, R. (2015). Risk Budgeting via Minimum Torsion Bets. *Journal of Asset Management*, 16, 487–505.
+
+**Contribution:** Unifies convex geometry and relative entropy for non-Markowitz allocation: confidence ellipsoids around \((\hat{\mu}, \hat{\Sigma})\), KL/Bregman dual projections over scenario probabilities and low-rank factor distributions, and minimum-torsion orthogonal factor rotations maximizing the Effective Number of Bets.
+
+**Implemented in:** `EntropyPooler`, `EntropyPoolingAllocator`, `FactorEntropyPooler`, `FeatureRankingViewBuilder`, `FactorEntropyPoolingAllocator`, `compute_minimum_torsion`, `MinTorsionENBAllocator`, `EllipsoidalRobustAllocator`
+
+---
+
+### Brandt, Santa-Clara & Valkanov (2009) & DeMiguel et al. (2020) — Parametric Portfolio Policies {#ppp-2020}
+
+> Brandt, M. W., Santa-Clara, P., & Valkanov, R. (2009). Parametric Portfolio Policies: Exploiting Characteristics in the Cross-Section of Equity Returns. *Review of Financial Studies*, 22(9), 3411–3447.
+>
+> DeMiguel, V., Martín-Utrera, A., Nogales, F. J., & Uppal, R. (2020). A Transaction-Cost Perspective on the Multitude of Firm Characteristics. *Review of Financial Studies*, 33(5), 2180–2222.
+
+**Contribution:** Collapses \(N\)-asset portfolio optimization to \(K\) feature coefficients \(\theta \in \mathbb{R}^K\) via \(w_{i,t}(\theta) = \bar{w}_{i,t} + \frac{1}{N_t}\theta^\top \tilde{x}_{i,t}\) and jointly performs Elastic-Net feature selection alongside \(\ell_1\) drifted turnover costs.
+
+**Implemented in:** `ParametricPolicyAllocator`
+
+---
+
+### Ao, Li & Zheng (2019) & Huang, Li & Zheng (2025) — MAXSER & MAXSER-PR {#maxser-2025}
+
+> Ao, M., Li, Y., & Zheng, X. (2019). Approaching Mean-Variance Efficiency for Large Portfolios. *Review of Financial Studies*, 32(7), 2890–2919.
+>
+> Huang, K., Li, Y., & Zheng, X. (2025). High-Dimensional Mean-Variance Optimization with Feature Predictions (MAXSER-PR).
+
+**Contribution:** Proves that risk-constrained maximum-Sharpe optimization satisfies an exact \(\ell_1\)-penalized regression onto a finite-sample bias-corrected target \(\hat{r}_c\), avoiding noisy \(\hat{\Sigma}^{-1}\) inversion and integrating cross-sectional characteristic predictions.
+
+**Implemented in:** `MAXSERAllocator`
+
+---
+
+### Fama & MacBeth (1973), Kelly, Pruitt & Su (2019) & Boyd & Vandenberghe (2004) — Characteristic Projections, IPCA & Polytope Centers {#ipca-polytope}
+
+> Fama, E. F., & MacBeth, J. D. (1973). Risk, Return, and Equilibrium: Empirical Tests. *Journal of Political Economy*, 81(3), 607–636.
+>
+> Kelly, B. T., Pruitt, S., & Su, Y. (2019). Characteristics are Covariances: A Unified Model of Risk and Return (IPCA). *Journal of Financial Economics*, 134(3), 501–524.
+>
+> Boyd, S., & Vandenberghe, L. (2004). *Convex Optimization*. Cambridge University Press.
+
+**Contribution:** Projects high-dimensional asset spaces onto pure OLS/GLS characteristic portfolios or dynamic IPCA latent factors \(\beta_{i,t} = \Gamma^\top x_{i,t}\), or replaces return estimation altogether with Chebyshev and Analytic Centers of convex feature-constrained polytopes.
+
+**Implemented in:** `FeatureProjectionAllocator`, `PolytopeCenterAllocator`

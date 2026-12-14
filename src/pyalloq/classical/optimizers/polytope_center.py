@@ -21,7 +21,7 @@ from pyalloq.classical.optimizers._constraints import (
 )
 from pyalloq.classical.optimizers._feature_panel import (
     expand_active_weights,
-    extract_feature_panel,
+    extract_cross_sectional_snapshot,
 )
 
 
@@ -47,8 +47,10 @@ class PolytopeCenterAllocator(BaseAllocator):
         self,
         tickers: list[str] | None = None,
         center_type: Literal["chebyshev", "analytic"] = "chebyshev",
+        feature_bounds: Mapping[str, tuple[float | None, float | None]] | None = None,
         feature_lower_bounds: Mapping[str, float] | None = None,
         feature_upper_bounds: Mapping[str, float] | None = None,
+        feature_directions: Mapping[str, int] | None = None,
         neutralize_features: Sequence[str] | None = None,
         neutrality_tol: float = 0.05,
         default_feature_tilt: float | None = 0.1,
@@ -78,11 +80,22 @@ class PolytopeCenterAllocator(BaseAllocator):
             raise ValueError("`neutrality_tol` must be non-negative.")
 
         self.center_type = center_type
-        self.feature_lower_bounds = (
+        lower_map = (
             dict(feature_lower_bounds) if feature_lower_bounds is not None else {}
         )
-        self.feature_upper_bounds = (
+        upper_map = (
             dict(feature_upper_bounds) if feature_upper_bounds is not None else {}
+        )
+        if feature_bounds is not None:
+            for k, (lo, hi) in feature_bounds.items():
+                if lo is not None:
+                    lower_map[str(k)] = float(lo)
+                if hi is not None:
+                    upper_map[str(k)] = float(hi)
+        self.feature_lower_bounds = lower_map
+        self.feature_upper_bounds = upper_map
+        self.feature_directions = (
+            dict(feature_directions) if feature_directions is not None else None
         )
         self.neutralize_features = (
             list(neutralize_features) if neutralize_features is not None else []
@@ -308,28 +321,29 @@ class PolytopeCenterAllocator(BaseAllocator):
         data: MarketData,
         cov_matrix: pd.DataFrame | None = None,
         expected_returns: pd.Series | None = None,
-        features: Mapping[str, pd.DataFrame] | None = None,
+        features: Mapping[str, pd.DataFrame] | pd.DataFrame | None = None,
         current_weights: pd.Series | None = None,
         **kwargs: Any,
     ) -> OptimizationResult:
-        panel = extract_feature_panel(
+        snap = extract_cross_sectional_snapshot(
             data,
             features=features,
             cov_matrix=cov_matrix,
             tickers=self.tickers,
             feature_keys=self.feature_keys,
             feature_roles=self.feature_roles,
+            feature_directions=self.feature_directions,
             standardize=self.standardize,
             allow_empty=True,
         )
-        active_assets = panel.active_assets
+        active_assets = snap.active_assets
         n_active = len(active_assets)
 
         A_hard, b_hard, A_soft, b_soft, C_mat, d_vec = self._assemble_halfspaces(
             data,
             active_assets=active_assets,
-            feature_names=panel.feature_names,
-            X_decision=panel.X_decision,
+            feature_names=snap.feature_names,
+            X_decision=snap.X_decision,
         )
 
         A_all = np.vstack([A_hard, A_soft]) if len(b_soft) > 0 else A_hard
@@ -404,12 +418,12 @@ class PolytopeCenterAllocator(BaseAllocator):
 
         feat_exposures = (
             pd.Series(
-                panel.X_decision.T @ w_active, index=panel.feature_names, dtype=float
+                snap.X_decision.T @ w_active, index=snap.feature_names, dtype=float
             )
-            if panel.feature_names
+            if snap.feature_names
             else pd.Series(dtype=float)
         )
-        weights = expand_active_weights(w_active, active_assets, panel.assets)
+        weights = expand_active_weights(w_active, active_assets, snap.assets)
         return OptimizationResult(
             weights=weights,
             status=status,
@@ -420,6 +434,7 @@ class PolytopeCenterAllocator(BaseAllocator):
                 "n_halfspaces": int(A_all.shape[0]),
                 "n_feature_halfspaces": int(A_soft.shape[0]),
                 "feature_exposures": feat_exposures,
+                "snapshot_source": snap.source,
                 "relaxed": relaxed,
                 "slack_total": slack_total,
             },

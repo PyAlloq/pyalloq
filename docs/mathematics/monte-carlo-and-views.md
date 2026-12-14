@@ -217,6 +217,8 @@ Because expectation under the scenario measure is a linear inner product \(\math
 \sum_{m=1}^M x_m (R_{m, i} - \bar{\mu}_i)(R_{m, j} - \bar{\mu}_j) \;\bowtie\; \rho_{ij}^{\text{target}} \bar{\sigma}_i \bar{\sigma}_j
 \]
 
+For end-to-end feature-driven allocation over scenario probabilities (`F = R X_t / N` hurdles -> `EntropyPooler` -> weighted CVaR / Mean-Variance) and high-dimensional analytical Gaussian Factor Entropy Pooling (`FactorEntropyPooler` + `FeatureRankingViewBuilder`), see [High-Dimensional, Geometric & Feature-to-Weights Optimization](high-dimensional-and-geometric-allocation.md).
+
 ---
 
 ## 4. Path-Dependent Risk Metrics (`ScenarioEvaluator`)

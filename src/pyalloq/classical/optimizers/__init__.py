@@ -8,6 +8,7 @@ from pyalloq.classical.optimizers.conformal import (
 from pyalloq.classical.optimizers.cvar import CDaRAllocator, MeanCVaRAllocator
 from pyalloq.classical.optimizers.ellipsoidal_robust import EllipsoidalRobustAllocator
 from pyalloq.classical.optimizers.ensemble import EnsembleAllocator
+from pyalloq.classical.optimizers.entropy_pooling import EntropyPoolingAllocator
 from pyalloq.classical.optimizers.factor_entropy import FactorEntropyPoolingAllocator
 from pyalloq.classical.optimizers.feature_projection import FeatureProjectionAllocator
 from pyalloq.classical.optimizers.markowitz import MarkowitzAllocator
@@ -44,6 +45,7 @@ __all__ = [
     "ConformalSafetyGateAllocator",
     "EllipsoidalRobustAllocator",
     "EnsembleAllocator",
+    "EntropyPoolingAllocator",
     "EqualWeightAllocator",
     "FactorEntropyPoolingAllocator",
     "FeatureProjectionAllocator",

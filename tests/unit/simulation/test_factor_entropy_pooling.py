@@ -156,3 +156,29 @@ def test_factor_entropy_validation_errors() -> None:
         RankingView("mom", n_quantiles=1)
     with pytest.raises(ValueError):
         FactorEntropyPooler(prior_mean=np.zeros(3))
+
+
+def test_factor_entropy_pooler_covariance_update_psd_and_variance_reduction() -> None:
+    mu0 = np.array([0.02, 0.04, 0.06, 0.08])
+    B = np.array([[0.8, 0.2], [0.7, -0.1], [0.6, 0.3], [0.9, -0.2]])
+    S_f = np.diag([0.04, 0.02])
+    d = np.full(4, 0.01)
+    pooler = FactorEntropyPooler(
+        prior_mean=mu0, factor_loadings=B, factor_cov=S_f, idiosyncratic_var=d
+    )
+
+    C_eq = np.array([[1.0, -1.0, 0.0, 0.0]])
+    d_eq = np.array([0.05])
+    res_cov = pooler.fit(
+        C_eq=C_eq,
+        d_eq=d_eq,
+        confidence=1.0,
+        update_covariance=True,
+        cov_reduction_strength=0.5,
+    )
+    eigvals = np.linalg.eigvalsh(res_cov.posterior_cov)
+    assert np.all(eigvals > 0.0)
+    # Spread variance C_eq @ Sigma @ C_eq^T strictly shrinks when update_covariance=True
+    prior_spread_var = float((C_eq @ res_cov.prior_cov @ C_eq.T)[0, 0])
+    post_spread_var = float((C_eq @ res_cov.posterior_cov @ C_eq.T)[0, 0])
+    assert post_spread_var < prior_spread_var

@@ -334,6 +334,7 @@ class TestDiscreteShareAllocatorAndExports:
         assert hasattr(pyalloq, "InverseVolatilityAllocator")
         assert hasattr(pyalloq, "MarketCapWeightAllocator")
         assert hasattr(pyalloq, "ParametricPolicyAllocator")
+        assert hasattr(pyalloq, "EntropyPoolingAllocator")
         assert hasattr(pyalloq, "FactorEntropyPoolingAllocator")
         assert hasattr(pyalloq, "MinTorsionENBAllocator")
         assert hasattr(pyalloq, "EllipsoidalRobustAllocator")
@@ -359,6 +360,7 @@ class TestDiscreteShareAllocatorAndExports:
 
             assert hasattr(pyalloq, "WassersteinDROAllocator")
             assert hasattr(pyalloq, "ParametricPolicyAllocator")
+            assert hasattr(pyalloq, "EntropyPoolingAllocator")
             assert hasattr(pyalloq, "FactorEntropyPoolingAllocator")
             assert hasattr(pyalloq, "MinTorsionENBAllocator")
             assert hasattr(pyalloq, "EllipsoidalRobustAllocator")
