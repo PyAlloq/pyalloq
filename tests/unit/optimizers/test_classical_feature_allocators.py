@@ -20,6 +20,7 @@ from pyalloq_features.transformers import (
 
 from pyalloq import (
     EllipsoidalRobustAllocator,
+    EntropyPoolingAllocator,
     FactorEntropyPoolingAllocator,
     FeatureProjectionAllocator,
     MarkowitzAllocator,
@@ -31,7 +32,10 @@ from pyalloq import (
     RiskParityAllocator,
     compute_minimum_torsion,
 )
-from pyalloq.classical.optimizers._feature_panel import extract_feature_panel
+from pyalloq.classical.optimizers._feature_panel import (
+    extract_cross_sectional_snapshot,
+    extract_feature_panel,
+)
 
 
 def _build_factor_market_data(
@@ -154,15 +158,16 @@ def test_parametric_policy_utilities_regularization_constraints_and_mpc() -> Non
             >= abs(res.metadata["theta"]["noise_sig"]) * 0.5
         )
 
-    # 2. High L1 sparsity shrinks noise coefficient to ~0
+    # 2. High L1 sparsity shrinks noise coefficient to ~0 while keeping alpha
     alloc_sparse = ParametricPolicyAllocator(
         tickers=md.assets,
-        l1_reg=0.05,
+        l1_reg=0.5,
         l2_reg=0.0,
         feature_roles=[FeatureRole.ALPHA],
     )
     res_sparse = alloc_sparse.allocate(md)
     assert abs(res_sparse.metadata["theta"]["noise_sig"]) < 1e-3
+    assert abs(res_sparse.metadata["theta"]["alpha_sig"]) > 1e-2
 
     # 3. Turnover cost + market-neutral + market_cap benchmark + sector constraints
     alloc_tc = ParametricPolicyAllocator(
@@ -452,3 +457,244 @@ def test_walk_forward_backtest_with_causal_leakage_auditor() -> None:
         assert bt.returns.notna().all()
         assert np.all(np.isfinite(bt.equity_curve))
         assert not bt.tear_sheet.empty
+
+
+def test_2d_cross_sectional_snapshot_and_return_free_polytope() -> None:
+    assets = [f"S{i}" for i in range(10)]
+    rng = np.random.default_rng(101)
+    x_2d = pd.DataFrame(
+        {
+            "momentum": np.linspace(-1.5, 1.5, 10),
+            "value": rng.normal(0.0, 1.0, 10),
+            "volatility": np.linspace(0.4, 0.1, 10),
+        },
+        index=assets,
+    )
+    # Minimal 1-row MarketData (zero return history!)
+    one_row_prices = pd.DataFrame(
+        [np.full(10, 100.0)],
+        index=pd.date_range("2025-01-02", periods=1, freq="B"),
+        columns=assets,
+    )
+    md_no_hist = MarketData(assets=assets, prices=one_row_prices, cross_sectional=x_2d)
+
+    snap_2d = extract_cross_sectional_snapshot(
+        md_no_hist, features=x_2d, feature_directions={"volatility": -1}
+    )
+    assert snap_2d.source == "2d_dataframe"
+    assert snap_2d.X_decision.shape == (10, 3)
+    # Direction-flipped volatility is now positively aligned with index order
+    assert snap_2d.X_decision[-1, 2] > snap_2d.X_decision[0, 2]
+
+    snap_cs = extract_cross_sectional_snapshot(md_no_hist)
+    assert snap_cs.source == "cross_sectional"
+    assert snap_cs.X_decision.shape == (10, 3)
+
+    poly = PolytopeCenterAllocator(
+        tickers=assets,
+        center_type="analytic",
+        feature_bounds={"momentum": (0.25, None), "volatility": (None, 0.1)},
+    )
+    res_poly = poly.allocate(md_no_hist, features=x_2d)
+    assert res_poly.metadata["snapshot_source"] == "2d_dataframe"
+    assert np.isclose(res_poly.weights.sum(), 1.0, atol=1e-4)
+    assert (res_poly.weights > 0.0).all()
+    assert res_poly.metadata["feature_exposures"]["momentum"] >= 0.25 - 1e-4
+
+
+def test_entropy_pooling_allocator_2d_and_hurdles() -> None:
+    md = _build_factor_market_data(n_days=160, n_assets=10)
+    x_2d = pd.DataFrame(
+        {
+            "momentum": md.features["alpha_sig"].iloc[-1],
+            "risk_pen": md.features["risk_sig"].iloc[-1],
+        },
+        index=md.assets,
+    )
+
+    for solver_mode in ("weighted_cvar", "weighted_mv"):
+        ep = EntropyPoolingAllocator(
+            tickers=md.assets,
+            n_scenarios=400,
+            solver=solver_mode,  # type: ignore[arg-type]
+            scenario_mode="bootstrap" if solver_mode == "weighted_mv" else "generator",
+            feature_directions={"momentum": 1, "risk_pen": -1},
+            feature_hurdles={"momentum": 0.002},
+            confidence=1.0,
+        )
+        res = ep.allocate(md, features=x_2d)
+        assert np.isclose(res.weights.sum(), 1.0, atol=1e-4)
+        assert (res.weights >= -1e-6).all()
+        assert res.metadata["kl_divergence"] >= 0.0
+        assert res.metadata["effective_sample_size"] <= 400.0 + 1e-4
+        assert res.metadata["snapshot_source"] == "2d_dataframe"
+        assert (
+            res.metadata["feature_posterior_means"]["momentum"]
+            >= res.metadata["feature_hurdles"]["momentum"] - 1e-4
+        )
+
+
+def test_factor_entropy_hurdles_and_cov_update() -> None:
+    md = _build_factor_market_data(n_days=140, n_assets=10)
+    fep = FactorEntropyPoolingAllocator(
+        tickers=md.assets,
+        confidence=1.0,
+        feature_directions={"alpha_sig": 1, "risk_sig": -1},
+        feature_hurdles={"alpha_sig": 0.05},
+        update_covariance=True,
+    )
+    res = fep.allocate(md)
+    assert np.isclose(res.weights.sum(), 1.0, atol=1e-4)
+    assert res.metadata["n_views"] >= 9
+
+
+def test_min_torsion_residual_bet_factor_returns_and_tracking_error() -> None:
+    md = _build_factor_market_data(n_days=140, n_assets=10)
+    rets = md.get_returns()
+    # Explicit (T, K) factor returns
+    f_df = pd.DataFrame(
+        {
+            "f1": rets.mean(axis=1),
+            "f2": rets.iloc[:, :5].mean(axis=1) - rets.iloc[:, 5:].mean(axis=1),
+        },
+        index=rets.index,
+    )
+    alloc_res = MinTorsionENBAllocator(
+        tickers=md.assets,
+        factor_returns=f_df,
+        include_residual_bet=True,
+    )
+    res = alloc_res.allocate(md)
+    assert np.isclose(res.weights.sum(), 1.0, atol=1e-4)
+    assert "residual" in res.metadata["bet_contributions"].index
+    assert (
+        res.metadata["torsion_tracking_error"]
+        <= res.metadata["zca_tracking_error"] + 1e-6
+    )
+    assert (
+        res.metadata["torsion_tracking_error"]
+        <= res.metadata["pca_tracking_error"] + 1e-6
+    )
+
+
+def test_ellipsoidal_robust_feature_disagreement_and_residual() -> None:
+    md = _build_factor_market_data(n_days=120, n_assets=4)
+    cov = pd.DataFrame(0.04 * np.eye(4), index=md.assets, columns=md.assets)
+    mu = pd.Series(0.08, index=md.assets)
+
+    # A0 has unanimous bullish features (+1, +1); A1 has conflicting features (+2, -2)
+    x_2d = pd.DataFrame(
+        {
+            "f1": [1.0, 2.0, 0.0, -1.0],
+            "f2": [1.0, -2.0, 0.0, -1.0],
+        },
+        index=md.assets,
+    )
+    alloc_dis = EllipsoidalRobustAllocator(
+        tickers=md.assets,
+        uncertainty_cov_mode="feature_disagreement",
+        kappa_mu=1.0,
+        risk_aversion=2.0,
+    )
+    res_dis = alloc_dis.allocate(md, cov_matrix=cov, expected_returns=mu, features=x_2d)
+    assert res_dis.weights["A1"] < res_dis.weights["A0"]
+    assert (
+        res_dis.metadata["feature_disagreement"]["A1"]
+        > res_dis.metadata["feature_disagreement"]["A0"]
+    )
+
+    alloc_resid = EllipsoidalRobustAllocator(
+        tickers=md.assets,
+        uncertainty_cov_mode="feature_residual",
+        use_features=True,
+    )
+    res_resid = alloc_resid.allocate(md, cov_matrix=cov)
+    assert res_resid.metadata["used_features"] is True
+    assert np.isclose(res_resid.weights.sum(), 1.0, atol=1e-4)
+
+
+def test_ppp_annualized_and_auto_tune_ipca_alpha_and_maxser_simplex() -> None:
+    md = _build_factor_market_data(n_days=180, n_assets=8, include_noise_feature=True)
+
+    # 1. PPP with default l1_reg=1e-3 produces non-zero alpha theta when annualized
+    ppp = ParametricPolicyAllocator(
+        tickers=md.assets,
+        l1_reg=1e-3,
+        l2_reg=1e-2,
+        annualize_objective=True,
+        turnover_cost_bps=10.0,
+        auto_tune_reg=True,
+        l1_grid=(1e-4, 1e-3),
+        l2_grid=(1e-3, 1e-2),
+    )
+    res_ppp = ppp.allocate(md)
+    assert np.max(np.abs(res_ppp.metadata["theta"].to_numpy())) > 1e-3
+
+    # 2. IPCA with include_alpha=True and equal-weight benchmark overlay
+    ipca = FeatureProjectionAllocator(
+        tickers=md.assets,
+        mode="ipca",
+        n_factors=2,
+        include_alpha=True,
+        benchmark="equal",
+        active_scale=0.5,
+        enforce_constraints=True,
+    )
+    res_ipca = ipca.allocate(md)
+    assert "total_r2" in res_ipca.metadata
+    assert "predictive_r2" in res_ipca.metadata
+    assert "gamma_alpha" in res_ipca.metadata
+    assert np.isclose(res_ipca.weights.sum(), 1.0, atol=1e-4)
+
+    # 3. MAXSER-PR constrained simplex active-deviation & factor_augmented mode
+    maxser_simplex = MAXSERAllocator(
+        tickers=md.assets,
+        fully_invested=True,
+        long_only=True,
+        pr_mode="conditional_mean",
+    )
+    res_simp = maxser_simplex.allocate(md)
+    assert res_simp.metadata["simplex_active_regularization"] is True
+    assert np.isclose(res_simp.weights.sum(), 1.0, atol=1e-4)
+    # Weights should not trivially collapse to uniform 1/N
+    assert np.std(res_simp.weights) > 1e-3
+
+    maxser_fa = MAXSERAllocator(
+        tickers=md.assets,
+        use_features=True,
+        pr_mode="factor_augmented",
+    )
+    res_fa = maxser_fa.allocate(md)
+    assert res_fa.metadata["pr_mode"] == "factor_augmented"
+    assert np.all(np.isfinite(res_fa.weights))
+
+
+@pytest.mark.integration
+def test_walk_forward_entropy_pooling_with_causal_auditor() -> None:
+    md_raw = _build_factor_market_data(n_days=120, n_assets=6)
+    base_md = MarketData(
+        assets=md_raw.assets,
+        prices=md_raw.prices,
+        cross_sectional=md_raw.cross_sectional,
+    )
+    feat_pipe = TemporalFeaturePipeline(
+        [
+            IBSAndTSMOMTransformer(horizons=(10,), vol_window=10),
+            RankGaussTransformer(target_features=["tsmom_10d"], suffix="rg"),
+        ]
+    )
+    ep_alloc = EntropyPoolingAllocator(
+        tickers=base_md.assets, n_scenarios=250, scenario_mode="bootstrap"
+    )
+    engine = WalkForwardEngine(
+        pipeline=StrategyPipeline(allocator=ep_alloc),
+        splitter=RollingWindowSplitter(lookback_window=60),
+        cost_model=FlatBpsCostModel(bps=5.0),
+        rebalance_freq="ME",
+        feature_pipeline=feat_pipe,
+        audit_features=True,
+        track_trial=False,
+    )
+    bt = engine.run(base_md)
+    assert len(bt.returns) > 0
+    assert np.all(np.isfinite(bt.equity_curve))

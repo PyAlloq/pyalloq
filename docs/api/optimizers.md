@@ -234,6 +234,12 @@ Documented in [Deep Learning API Reference](dl.md#pyalloq.dl.estimators.e2e.mode
 
 ---
 
+### EntropyPoolingAllocator
+
+::: pyalloq.classical.optimizers.entropy_pooling.EntropyPoolingAllocator
+
+---
+
 ### FactorEntropyPoolingAllocator
 
 ::: pyalloq.classical.optimizers.factor_entropy.FactorEntropyPoolingAllocator

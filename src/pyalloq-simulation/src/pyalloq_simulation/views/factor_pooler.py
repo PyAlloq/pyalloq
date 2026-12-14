@@ -211,6 +211,8 @@ class FactorEntropyPooler:
         d_eq: np.ndarray | None = None,
         confidence: float = 1.0,
         cov_scale_views: Mapping[int, float] | None = None,
+        update_covariance: bool = False,
+        cov_reduction_strength: float = 0.5,
     ) -> FactorEntropyResult:
         """
         Compute KL-minimal posterior Gaussian parameters satisfying C_eq @ mu == d_eq
@@ -277,6 +279,29 @@ class FactorEntropyPooler:
         kl_div = max(0.0, 0.5 * float(gamma_star @ (H @ gamma_star)))
 
         cov_post_full = prior_cov_full.copy()
+        if update_covariance:
+            # Tighten posterior dispersion along active view subspace
+            active_idx = [
+                i for i in range(n_views) if (i < k_eq or gamma_star[i] > 1e-8)
+            ]
+            if active_idx:
+                G_act = G[active_idx]
+                S_Gact = self._cov_matmul(G_act.T)
+                H_act = G_act @ S_Gact
+                H_act = 0.5 * (H_act + H_act.T) + 1e-8 * np.eye(
+                    len(active_idx), dtype=np.float64
+                )
+                strength = float(np.clip(cov_reduction_strength, 0.0, 0.95))
+                reduction = S_Gact @ np.linalg.solve(H_act, S_Gact.T)
+                cov_cand = 0.5 * (
+                    (cov_post_full - strength * reduction)
+                    + (cov_post_full - strength * reduction).T
+                )
+                eigvals, eigvecs = np.linalg.eigh(cov_cand)
+                eigvals = np.maximum(eigvals, 1e-8)
+                cov_post_full = (eigvecs * eigvals) @ eigvecs.T
+                cov_post_full = 0.5 * (cov_post_full + cov_post_full.T)
+
         if cov_scale_views:
             # Diagonal variance view adjustment preserving correlation structure.
             vols = np.sqrt(np.maximum(np.diag(cov_post_full), 1e-12))

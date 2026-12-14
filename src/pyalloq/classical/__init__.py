@@ -25,6 +25,7 @@ from pyalloq.classical.estimators import (
 from pyalloq.classical.optimizers import (
     CDaRAllocator,
     EllipsoidalRobustAllocator,
+    EntropyPoolingAllocator,
     EqualWeightAllocator,
     FactorEntropyPoolingAllocator,
     FeatureProjectionAllocator,
@@ -57,6 +58,7 @@ __all__ = [
     "EWMAReturnEstimator",
     "EllipsoidalRobustAllocator",
     "EmpiricalCovariance",
+    "EntropyPoolingAllocator",
     "EqualWeightAllocator",
     "FactorEntropyPoolingAllocator",
     "FeatureProjectionAllocator",

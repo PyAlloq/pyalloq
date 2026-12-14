@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar, Literal
 
 import cvxpy as cp
 import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData
+from pyalloq_core.features import FeatureRole
 from pyalloq_core.interfaces import BaseAllocator
 from pyalloq_core.results import OptimizationResult
 from scipy.stats import chi2
@@ -18,6 +20,8 @@ from pyalloq.classical.optimizers._constraints import (
 )
 from pyalloq.classical.optimizers._feature_panel import (
     expand_active_weights,
+    extract_cross_sectional_snapshot,
+    extract_feature_panel,
     resolve_active_assets,
 )
 
@@ -32,6 +36,15 @@ class EllipsoidalRobustAllocator(BaseAllocator):
 
         max_w  mu_hat^T w - kappa_mu ||S_mu^{1/2} w||_2
                - 0.5 * gamma * (1 + kappa_sigma) * w^T Sigma_hat w
+
+    Supports 5 uncertainty geometry modes (`uncertainty_cov_mode`):
+    - `"sample"`: Sigma_hat / T
+    - `"diagonal"`: diag(Sigma_hat) / T
+    - `"identity"`: mean(diag(Sigma_hat)) / T * I
+    - `"feature_residual"`: cross-sectional Ridge regression on 3D historical features
+      scaling S_mu diagonal by per-asset prediction residual variance & leverage
+    - `"feature_disagreement"`: cross-feature disagreement across K standardized features
+      scaling S_mu diagonal so stocks with conflicting signals receive smaller weights
     """
 
     requires_cov: ClassVar[bool] = True
@@ -48,7 +61,16 @@ class EllipsoidalRobustAllocator(BaseAllocator):
         confidence_level: float = 0.90,
         ellipsoid_scale: float = 0.25,
         kappa_sigma: float = 0.0,
-        uncertainty_cov_mode: Literal["sample", "diagonal", "identity"] = "sample",
+        uncertainty_cov_mode: Literal[
+            "sample", "diagonal", "identity", "feature_residual", "feature_disagreement"
+        ] = "sample",
+        use_features: bool = False,
+        feature_directions: Mapping[str, int] | None = None,
+        feature_return_scale: float = 0.05,
+        ridge_alpha: float = 10.0,
+        feature_keys: Sequence[str] | None = None,
+        feature_roles: Sequence[FeatureRole | str] | None = None,
+        standardize: Literal["zscore", "rank", "none"] = "zscore",
         l2_gamma: float = 0.0,
         weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (
             0.0,
@@ -72,9 +94,16 @@ class EllipsoidalRobustAllocator(BaseAllocator):
             raise ValueError("`kappa_mu` must be non-negative.")
         if kappa_sigma < 0.0:
             raise ValueError("`kappa_sigma` must be non-negative.")
-        if uncertainty_cov_mode not in ("sample", "diagonal", "identity"):
+        if uncertainty_cov_mode not in (
+            "sample",
+            "diagonal",
+            "identity",
+            "feature_residual",
+            "feature_disagreement",
+        ):
             raise ValueError(
-                "`uncertainty_cov_mode` must be 'sample', 'diagonal', or 'identity'."
+                "`uncertainty_cov_mode` must be 'sample', 'diagonal', 'identity', "
+                "'feature_residual', or 'feature_disagreement'."
             )
 
         self.objective = objective
@@ -84,6 +113,15 @@ class EllipsoidalRobustAllocator(BaseAllocator):
         self.ellipsoid_scale = float(max(0.0, ellipsoid_scale))
         self.kappa_sigma = float(kappa_sigma)
         self.uncertainty_cov_mode = uncertainty_cov_mode
+        self.use_features = bool(use_features)
+        self.feature_directions = (
+            dict(feature_directions) if feature_directions is not None else None
+        )
+        self.feature_return_scale = float(feature_return_scale)
+        self.ridge_alpha = float(max(1e-6, ridge_alpha))
+        self.feature_keys = list(feature_keys) if feature_keys is not None else None
+        self.feature_roles = list(feature_roles) if feature_roles is not None else None
+        self.standardize: Literal["zscore", "rank", "none"] = standardize
         self.l2_gamma = float(max(0.0, l2_gamma))
         self.weight_bounds = weight_bounds
         self.market_neutral = bool(market_neutral)
@@ -93,10 +131,110 @@ class EllipsoidalRobustAllocator(BaseAllocator):
         self.sector_lower = sector_lower
         self.sector_upper = sector_upper
 
-    def _uncertainty_factor(self, sigma: np.ndarray, t_obs: int) -> np.ndarray:
+    def _compute_feature_mean_and_uncertainty(
+        self,
+        data: MarketData,
+        sigma: np.ndarray,
+        t_obs: int,
+        active_assets: list[str],
+        cov_matrix: pd.DataFrame | None,
+        features: Mapping[str, pd.DataFrame] | pd.DataFrame | None,
+    ) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None]:
+        """Return (mu_feat, s_mu_override, disagreement) when feature geometry applies."""
+        n = len(active_assets)
+        denom = float(max(t_obs, 1))
+
+        if self.uncertainty_cov_mode == "feature_residual":
+            try:
+                panel = extract_feature_panel(
+                    data,
+                    features=features,
+                    cov_matrix=cov_matrix,
+                    tickers=self.tickers,
+                    feature_keys=self.feature_keys,
+                    feature_roles=self.feature_roles,
+                    feature_directions=self.feature_directions,
+                    standardize=self.standardize,
+                    allow_empty=True,
+                )
+            except (ValueError, KeyError):
+                panel = None
+
+            if (
+                panel is not None
+                and panel.X_hist.shape[2] > 0
+                and len(panel.returns) >= 3
+            ):
+                R = panel.returns.to_numpy(dtype=np.float64)
+                t_len, n_act, k_feat = panel.X_hist.shape
+                ann_factor = self._resolve_annualization_factor(panel.returns)
+                x_flat = panel.X_hist.reshape(t_len * n_act, k_feat)
+                r_flat = R.reshape(t_len * n_act)
+                gram = x_flat.T @ x_flat + self.ridge_alpha * float(n_act) * np.eye(
+                    k_feat
+                )
+                gamma_hat = np.linalg.solve(gram, x_flat.T @ r_flat)
+                mu_feat = (panel.X_decision @ gamma_hat) * ann_factor
+                resid = R - np.einsum("tnk,k->tn", panel.X_hist, gamma_hat)
+                resid_var = np.var(resid, axis=0, ddof=1) * ann_factor
+                gram_inv = np.linalg.inv(gram)
+                leverage = np.sum(
+                    (panel.X_decision @ gram_inv) * panel.X_decision, axis=1
+                ) * float(t_len)
+                s_mu_diag = np.maximum(resid_var * (1.0 + leverage) / denom, 1e-10)
+                disagree = (
+                    np.std(panel.X_decision, axis=1, ddof=1)
+                    if k_feat >= 2
+                    else np.zeros(n_act, dtype=np.float64)
+                )
+                return mu_feat, np.diag(s_mu_diag), disagree
+
+        # Disagreement or 2D feature-mean fallback
+        try:
+            snap = extract_cross_sectional_snapshot(
+                data,
+                features=features,
+                cov_matrix=cov_matrix,
+                tickers=self.tickers,
+                feature_keys=self.feature_keys,
+                feature_roles=self.feature_roles,
+                feature_directions=self.feature_directions,
+                standardize=self.standardize,
+                allow_empty=True,
+            )
+        except (ValueError, KeyError):
+            return None, None, None
+
+        if not snap.feature_names:
+            return None, None, None
+
+        X_dec = snap.X_decision
+        k_feat = X_dec.shape[1]
+        mu_score = self.feature_return_scale * np.mean(X_dec, axis=1)
+        disagree = (
+            np.std(X_dec, axis=1, ddof=1)
+            if k_feat >= 2
+            else np.zeros(n, dtype=np.float64)
+        )
+        base_diag = np.maximum(np.diag(sigma), 1e-10) / denom
+        s_mu_diag = base_diag * (1.0 + disagree**2)
+        return mu_score, np.diag(s_mu_diag), disagree
+
+    def _uncertainty_factor(
+        self,
+        sigma: np.ndarray,
+        t_obs: int,
+        s_mu_override: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
         n = sigma.shape[0]
         denom = float(max(t_obs, 1))
-        if self.uncertainty_cov_mode == "sample":
+        if s_mu_override is not None:
+            s_mu = s_mu_override
+        elif self.uncertainty_cov_mode in (
+            "sample",
+            "feature_residual",
+            "feature_disagreement",
+        ):
             s_mu = sigma / denom
         elif self.uncertainty_cov_mode == "diagonal":
             s_mu = np.diag(np.maximum(np.diag(sigma), 1e-10)) / denom
@@ -107,37 +245,33 @@ class EllipsoidalRobustAllocator(BaseAllocator):
         s_mu = 0.5 * (s_mu + s_mu.T)
         eigvals, eigvecs = np.linalg.eigh(s_mu)
         eigvals = np.maximum(eigvals, 0.0)
-        return np.asarray(
-            eigvecs * np.sqrt(eigvals), dtype=np.float64
-        )  # L s.t. L L^T = S_mu
+        factor = np.asarray(eigvecs * np.sqrt(eigvals), dtype=np.float64)
+        return factor, np.diag(s_mu)
 
     def allocate(
         self,
         data: MarketData,
         cov_matrix: pd.DataFrame | None = None,
         expected_returns: pd.Series | None = None,
+        features: Mapping[str, pd.DataFrame] | pd.DataFrame | None = None,
         current_weights: pd.Series | None = None,
         **kwargs: Any,
     ) -> OptimizationResult:
-        if cov_matrix is None or expected_returns is None:
+        if cov_matrix is None or (expected_returns is None and not self.use_features):
             prep_mu, prep_cov = self._prepare_inputs(
                 data.prices, expected_returns=expected_returns, cov_matrix=cov_matrix
             )
-            if expected_returns is None:
+            if expected_returns is None and not self.use_features:
                 expected_returns = prep_mu
             if cov_matrix is None:
                 cov_matrix = prep_cov
 
         all_assets, active_assets, _ = resolve_active_assets(
-            data, cov_matrix=cov_matrix, tickers=self.tickers
+            data, cov_matrix=cov_matrix, tickers=self.tickers, features=features
         )
         n = len(active_assets)
 
-        mu = (
-            expected_returns.reindex(active_assets)
-            .fillna(0.0)
-            .to_numpy(dtype=np.float64)
-        )
+        assert cov_matrix is not None
         sigma = (
             cov_matrix.reindex(index=active_assets, columns=active_assets)
             .fillna(0.0)
@@ -152,7 +286,45 @@ class EllipsoidalRobustAllocator(BaseAllocator):
             if data is not None and data.prices is not None
             else 60
         )
-        l_mu = self._uncertainty_factor(sigma, t_obs=t_obs)
+
+        mu_feat: np.ndarray | None = None
+        s_mu_override: np.ndarray | None = None
+        disagree: np.ndarray | None = None
+        need_features = self.use_features or self.uncertainty_cov_mode in (
+            "feature_residual",
+            "feature_disagreement",
+        )
+        if need_features:
+            mu_feat, feat_s_mu, disagree = self._compute_feature_mean_and_uncertainty(
+                data,
+                sigma=sigma,
+                t_obs=t_obs,
+                active_assets=active_assets,
+                cov_matrix=cov_matrix,
+                features=features,
+            )
+            if self.uncertainty_cov_mode in (
+                "feature_residual",
+                "feature_disagreement",
+            ):
+                s_mu_override = feat_s_mu
+
+        if self.use_features and mu_feat is not None:
+            mu = mu_feat
+        elif expected_returns is not None:
+            mu = (
+                expected_returns.reindex(active_assets)
+                .fillna(0.0)
+                .to_numpy(dtype=np.float64)
+            )
+        elif mu_feat is not None:
+            mu = mu_feat
+        else:
+            mu = np.zeros(n, dtype=np.float64)
+
+        l_mu, s_mu_diag = self._uncertainty_factor(
+            sigma, t_obs=t_obs, s_mu_override=s_mu_override
+        )
 
         if self.kappa_mu is not None:
             kappa_mu_val = float(self.kappa_mu)
@@ -273,6 +445,15 @@ class EllipsoidalRobustAllocator(BaseAllocator):
                 "kappa_mu": kappa_mu_val,
                 "kappa_sigma": self.kappa_sigma,
                 "uncertainty_cov_mode": self.uncertainty_cov_mode,
+                "used_features": bool(need_features and mu_feat is not None),
+                "uncertainty_diag": pd.Series(
+                    s_mu_diag, index=active_assets, dtype=float
+                ),
+                "feature_disagreement": (
+                    pd.Series(disagree, index=active_assets, dtype=float)
+                    if disagree is not None
+                    else None
+                ),
                 "nominal_return": nom_ret,
                 "worst_case_return": wc_ret,
                 "ellipsoid_penalty": ell_pen,
