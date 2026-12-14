@@ -1,3 +1,4 @@
+import inspect
 from typing import Any
 
 import pandas as pd
@@ -8,6 +9,24 @@ from pyalloq_core.interfaces import (
     BaseCovarianceEstimator,
     BaseReturnEstimator,
 )
+from pyalloq_core.state import PortfolioState
+
+
+def _accepts_kwarg(fn: Any, param_name: str) -> bool:
+    """Return True if ``fn`` accepts ``param_name`` explicitly or via ``**kwargs``."""
+    try:
+        sig = inspect.signature(fn)
+    except (TypeError, ValueError):
+        return False
+    for param in sig.parameters.values():
+        if param.kind == inspect.Parameter.VAR_KEYWORD:
+            return True
+        if param.name == param_name and param.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            return True
+    return False
 
 
 class StrategyPipeline:
@@ -43,10 +62,15 @@ class StrategyPipeline:
             self.cov_estimator = cov_estimator
         self.allocator_kwargs = allocator_kwargs or {}
 
+    def _supports_portfolio_state(self) -> bool:
+        """Return True if the active allocator's ``allocate`` method accepts ``portfolio_state``."""
+        return _accepts_kwarg(self.allocator.allocate, "portfolio_state")
+
     def generate_weights(
         self,
         data: MarketData,
         current_weights: pd.Series | None = None,
+        portfolio_state: PortfolioState | None = None,
     ) -> pd.Series:
         expected_returns = (
             self.returns_estimator.estimate(data)
@@ -62,6 +86,12 @@ class StrategyPipeline:
         call_kwargs = dict(self.allocator_kwargs)
         if current_weights is not None and "current_weights" not in call_kwargs:
             call_kwargs["current_weights"] = current_weights
+        if (
+            portfolio_state is not None
+            and "portfolio_state" not in call_kwargs
+            and self._supports_portfolio_state()
+        ):
+            call_kwargs["portfolio_state"] = portfolio_state
 
         result = self.allocator.allocate(
             data,

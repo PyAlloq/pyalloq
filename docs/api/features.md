@@ -32,6 +32,8 @@
 
 ::: pyalloq_features.aligners.pit.PointInTimeAligner
 
+::: pyalloq_features.aligners.pit.ExogenousFeatureBridge
+
 ::: pyalloq_features.aligners.pit.EventScheduleAligner
 
 ::: pyalloq_features.transformers.mergers.MultiFrequencyFeatureMerger
@@ -145,6 +147,8 @@
 ## Feature Governance & Pruning
 
 ::: pyalloq_features.governance.selectors.RollingRankICSelector
+
+::: pyalloq_features.governance.causal.RegimeInvariantFeatureSelector
 
 ::: pyalloq_features.governance.selectors.ClusteredMDASelector
 

@@ -27,17 +27,19 @@
 
 - 🧱 **Pluggable by design.** Every component implements a small interface: `BaseAllocator`, `BaseReturnEstimator`, `BaseCovarianceEstimator`, `BaseViewGenerator`, `BaseScenarioGenerator`, or `BaseRegimeDetector`. You can swap any piece without touching the rest of your strategy.
 - ⏱️ **Zero-lookahead backtesting.** The walk-forward engine, purged/CPCV splitters, PBO, Deflated Sharpe, MinTRL, and FDR control are there to guard against overfitting.
-- 📐 **From classical to cutting-edge.** Markowitz and Risk Parity sit next to Wasserstein DRO, conformal risk control, Set Transformers, foundation-model forecasters, and RL agents.
-- 🎲 **Scenario-first.** Use 8 generative scenario engines, Meucci entropy pooling, and path-dependent evaluation.
+- 📐 **From classical to institutional & orthogonal.** Markowitz and Risk Parity sit next to combinatorial MIQP/MISOCP (`CombinatorialConstraintSpec` + Duran–Grossmann OA / Dinkelbach), prime-broker financing & `CentralBookOptimizer`, tax-lot direct indexing & multi-account asset location, multi-currency FX hedging, Wasserstein DRO, Fernholz SPT, OLPS, Signatures, Gârleanu–Pedersen Aim, IRM, Set Transformers, foundation models, and RL agents.
+- 🎲 **Scenario-first & bitemporal exogenous.** Use 8 generative scenario engines, Meucci entropy pooling, and strict `release_timestamp <= decision_timestamp` connectors for NY Fed/OFR repo plumbing, vintage ALFRED credit, FINRA/Databento microstructure (OFI/VPIN), COT, EDGAR shares, and crypto derivatives.
 - 📊 **Ready-made reporting.** Get interactive Plotly charts and 6 standalone HTML tear sheets.
 
 ## Installation
 
 ```bash
-pip install pyalloq            # core SDK
+pip install pyalloq            # core SDK (+ built-in HIGHS/CLARABEL MIQP Outer Approx)
+pip install "pyalloq[mip]"     # + optional native SCIP MIQP/MISOCP backend
 pip install "pyalloq[dl]"      # + deep learning (PyTorch, TimesFM)
 pip install "pyalloq[rl]"      # + reinforcement learning (SB3, Gymnasium)
-pip install "pyalloq[all-ml]"  # everything
+pip install "pyalloq[all-ml]"  # + all DL/RL extras
+pip install "pyalloq-data-connector[all-exogenous]"  # + Databento & CCXT adapters
 ```
 
 > Requires Python ≥ 3.11.
@@ -91,11 +93,11 @@ PyAlloq is a multi-package [`uv`](https://github.com/astral-sh/uv) workspace. In
 
 | Package | What it does | Highlights |
 |---|---|---|
-| [`pyalloq-core`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-core) | Data abstractions and interfaces | `MarketData`, `StrategyPipeline`, `ParallelMonteCarloEngine`, `DiscreteShareAllocator`, conformal risk, online meta-weighting |
-| [`pyalloq-data-connector`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-data-connector) | Vendor-agnostic data adapters | Yahoo Finance, Alpha Vantage, Finnhub, EOD → aligned `MarketData` |
-| [`pyalloq-features`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-features) | Feature engineering | `FeaturePipeline`, PIT option-implied moments, rough vol, log-signatures, statistical jump models |
+| [`pyalloq-core`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-core) | Data abstractions and interfaces | `MarketData` (multi-currency FX), `StrategyPipeline`, `CombinatorialConstraintSpec`, `PortfolioState` / `TaxLotLedger`, `ScheduleFinancingModel`, conformal risk, online meta-weighting |
+| [`pyalloq-data-connector`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-data-connector) | Vendor-agnostic data adapters | Yahoo Finance, Alpha Vantage, Finnhub, EOD, NY Fed/OFR repo, ALFRED vintage credit, FINRA/Databento microstructure, COT, EDGAR shares, DeFiLlama/CCXT + `BaseEntityMapper` |
+| [`pyalloq-features`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-features) | Feature engineering | `TemporalFeaturePipeline`, `PointInTimeAligner`, `ExogenousFeatureBridge`, PIT options MFIV, rough vol, log-signatures, jump models, `RegimeInvariantFeatureSelector` |
 | [`pyalloq-simulation`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-simulation) | Scenario generation | 8 generators (GARCH-EVT copula, diffusion, Neural SDE, …), `EntropyPooler`, `ScenarioEvaluator` |
-| [`pyalloq-backtest`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-backtest) | Robust evaluation | `WalkForwardEngine`, `CPCVSplitter`, `PBOEvaluator`, 4 cost models, DSR/MinTRL/FDR |
+| [`pyalloq-backtest`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-backtest) | Robust evaluation | `WalkForwardEngine` (financing, `MarginDeleveragingHook`, `TaxLotLedger`), `CPCVSplitter`, `PBOEvaluator`, `PerformanceAttributor` (incl. `tax_drag`), DSR/BenchmarkArena |
 | [`pyalloq-viz`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-viz) | Visualization | 6 HTML tear sheets, spectral contagion networks, SetTransformer diagnostics |
 | [`pyalloq-agents`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-agents) | Agentic workflows | Agent tools on top of the PyAlloq SDK |
 | [`pyalloq`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq) | Main SDK | `classical` · `ml` · `dl` · `rl` (see below) |
@@ -114,7 +116,8 @@ PyAlloq is a multi-package [`uv`](https://github.com/astral-sh/uv) workspace. In
 | Meta / regime | `EnsembleAllocator`, `RegimeSwitchingAllocator` |
 | Black-Litterman | `BlackLittermanReturnEstimator`, `BlackLittermanCovarianceEstimator`, `AssetSpecificJumpViewGenerator` |
 | Estimators | `RelevanceConditioned*Estimator`, PIT Buss-Vilkov & Cornish-Fisher `ImpliedCovarianceEstimator`, Graph-Laplacian / Wiener-Hopf Hawkes `ReactionDiffusionCovarianceEstimator`, `AlphaDecayReturnEstimator` |
-| Multi-period | `MultiPeriodMPCAllocator` (CVXPY & ADMM), `StochasticScenarioMPCAllocator` |
+| Multi-period & Orthogonal | `MultiPeriodMPCAllocator`, `StochasticScenarioMPCAllocator`, SPT (`DiversityWeightedAllocator`, `EntropyWeightedAllocator`, `RankBasedFGPAllocator`), `OLPSAllocator`, `FractionalKellyAllocator`, `SignaturePortfolioAllocator`, `GarleanuPedersenAllocator`, `IRMRegularizedAllocator` |
+| Institutional Mandates | `CombinatorialConstraintSpec` (MIQP OA / Dinkelbach on Markowitz, CVaR, CDaR), `CentralBookOptimizer`, `TaxAwareDirectIndexingAllocator`, `MultiAccountAssetLocationAllocator`, `CurrencyHedgedAllocator` |
 
 </details>
 

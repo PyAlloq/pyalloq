@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import datetime as dt
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
 import numpy as np
 import pandas as pd
 from pyalloq_core.clock import DecisionClock
 from pyalloq_core.data import MarketData
+from pyalloq_core.exogenous import ExogenousDataset
 from pyalloq_core.features import FeatureMeta, FeatureRole, FeatureScope
 
 from pyalloq_features.core.base import BaseFeatureTransformer
@@ -91,6 +92,45 @@ class PointInTimeAligner(BaseFeatureTransformer):
             raise ValueError(f"raw_df is missing required columns: {sorted(missing)}")
 
         self.produces = tuple(self._planned_output_keys())
+
+    @classmethod
+    def from_exogenous(
+        cls,
+        dataset: ExogenousDataset,
+        *,
+        clock: DecisionClock | None = None,
+        availability_lag_minutes: int | None = None,
+        prefix: str = "",
+        out_name: str | None = None,
+        emit_age: bool = True,
+        emit_revision_delta: bool = False,
+        max_staleness_days: float | None = None,
+        emit_stale_flag: bool = False,
+    ) -> PointInTimeAligner:
+        """Construct a :class:`PointInTimeAligner` directly from an :class:`ExogenousDataset`."""
+        lag = (
+            dataset.availability_lag_minutes
+            if availability_lag_minutes is None
+            else int(availability_lag_minutes)
+        )
+        return cls(
+            raw_df=dataset.data,
+            value_cols=dataset.value_cols,
+            release_col=dataset.release_col,
+            obs_date_col=dataset.obs_date_col,
+            ticker_col=dataset.ticker_col,
+            clock=clock,
+            availability_lag_minutes=lag,
+            prefix=prefix,
+            out_name=out_name,
+            emit_age=emit_age,
+            emit_revision_delta=emit_revision_delta,
+            max_staleness_days=max_staleness_days,
+            emit_stale_flag=emit_stale_flag,
+            role=dataset.role,
+            source=dataset.source,
+            frequency=dataset.frequency,
+        )
 
     def _macro_base_key(self) -> str:
         if self.out_name is not None:
@@ -579,4 +619,101 @@ class EventScheduleAligner(BaseFeatureTransformer):
         )
 
 
-__all__ = ["EventScheduleAligner", "PointInTimeAligner"]
+class ExogenousFeatureBridge(BaseFeatureTransformer):
+    """Align one or more :class:`ExogenousDataset` objects onto ``MarketData`` in a FeaturePipeline.
+
+    Preserves causal release-lag alignment, ``FeatureMeta`` provenance, and
+    optionally computes point-in-time ``market_cap = shares_outstanding * prices``
+    from aligned shares outstanding.
+    """
+
+    scope = FeatureScope.ASSET
+    role = FeatureRole.CONTEXT
+    requires = ()
+    requires_fit = False
+
+    def __init__(
+        self,
+        datasets: Sequence[ExogenousDataset],
+        *,
+        clock: DecisionClock | None = None,
+        prefixes: Mapping[str, str] | None = None,
+        emit_age: bool = True,
+        emit_revision_delta: bool = False,
+        max_staleness_days: float | None = None,
+        emit_stale_flag: bool = False,
+        compute_market_cap: bool = False,
+        shares_key: str = "shares_outstanding",
+    ) -> None:
+        if not datasets:
+            raise ValueError("ExogenousFeatureBridge requires at least one dataset.")
+        self.datasets = list(datasets)
+        self.clock = clock or DecisionClock()
+        self.prefixes = dict(prefixes) if prefixes is not None else {}
+        self.emit_age = bool(emit_age)
+        self.emit_revision_delta = bool(emit_revision_delta)
+        self.max_staleness_days = max_staleness_days
+        self.emit_stale_flag = bool(emit_stale_flag)
+        self.compute_market_cap = bool(compute_market_cap)
+        self.shares_key = str(shares_key)
+
+        self.aligners: list[PointInTimeAligner] = []
+        produced: list[str] = []
+        for ds in self.datasets:
+            pfx = self.prefixes.get(ds.source, "")
+            macro_out_name = (
+                ds.source
+                if (ds.ticker_col is None and len(ds.value_cols) > 1 and not pfx)
+                else None
+            )
+            aligner = PointInTimeAligner.from_exogenous(
+                ds,
+                clock=self.clock,
+                prefix=pfx,
+                out_name=macro_out_name,
+                emit_age=self.emit_age,
+                emit_revision_delta=self.emit_revision_delta,
+                max_staleness_days=self.max_staleness_days,
+                emit_stale_flag=self.emit_stale_flag,
+            )
+            self.aligners.append(aligner)
+            for key in aligner.produces:
+                if key not in produced:
+                    produced.append(key)
+
+        if self.compute_market_cap and "market_cap" not in produced:
+            produced.append("market_cap")
+
+        self.produces = tuple(produced)
+
+    def transform(self, data: MarketData) -> MarketData:
+        working = data
+        for aligner in self.aligners:
+            working = aligner.transform(working)
+
+        if self.compute_market_cap and self.shares_key in working.features:
+            shares_df = working.features[self.shares_key].reindex(
+                index=working.prices.index, columns=working.prices.columns
+            )
+            mkt_cap_df = shares_df.astype(np.float64) * working.prices.astype(
+                np.float64
+            )
+            meta = FeatureMeta(
+                name="market_cap",
+                scope=FeatureScope.ASSET,
+                role=FeatureRole.CONTEXT,
+                source="computed_pit_market_cap",
+                frequency="daily",
+                is_causal=True,
+                requires_fit=False,
+                dependencies=(self.shares_key,),
+            )
+            working = self._attach(
+                working,
+                features={"market_cap": mkt_cap_df},
+                metadata={"market_cap": meta},
+            )
+        return working
+
+
+__all__ = ["EventScheduleAligner", "ExogenousFeatureBridge", "PointInTimeAligner"]

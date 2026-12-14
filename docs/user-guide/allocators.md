@@ -133,6 +133,32 @@ from pyalloq import MarkowitzAllocator, ObjectiveFunction
     )
     ```
 
+#### Combinatorial Constraints (Cardinality, Buy-In & Trade Deadbands)
+
+`MarkowitzAllocator`, `MeanCVaRAllocator`, and `CDaRAllocator` accept an optional `CombinatorialConstraintSpec` to enforce mixed-integer constraints **jointly inside the optimization** instead of relying on sub-optimal post-hoc rounding:
+
+- **Hard Cardinality (`max_assets`, `min_assets`)**: Enforce \(\sum_i z_i \le K\) directly during optimization.
+- **Semi-Continuous Buy-In Thresholds (`min_position`, `max_position`)**: Require any selected position to satisfy \(|w_i| \ge w_{\min}\) or be exact zero.
+- **Trade Deadbands & Trade Counts (`min_trade`, `max_trades`)**: Skip rebalances smaller than `min_trade` relative to `current_weights` and cap the total number of traded names.
+
+When a native MIQP solver (such as `SCIP` via `pip install pyalloq[mip]`, `GUROBI`, or `MOSEK`) is installed, quadratic combinatorial objectives solve directly in one branch-and-bound call. Without external solvers, PyAlloq automatically falls back to a built-in Duran–Grossmann Outer-Approximation solver (`HIGHS` master MILP + `CLARABEL` subproblems) and Dinkelbach parametric iterations for `MAX_SHARPE`. Discrete share and round-lot sizing stays decoupled in `DiscreteShareAllocator`.
+
+```python
+from pyalloq import CombinatorialConstraintSpec, MarkowitzAllocator, ObjectiveFunction
+
+spec = CombinatorialConstraintSpec(
+    max_assets=15,
+    min_position=0.02,
+    max_position=0.15,
+    min_trade=0.01,
+)
+comb_alloc = MarkowitzAllocator(
+    tickers=data.assets,
+    objective=ObjectiveFunction.MAX_SHARPE,
+    combinatorial_constraints=spec,
+)
+```
+
 ---
 
 ### Conditional Value-at-Risk & Drawdown (`MeanCVaRAllocator` & `CDaRAllocator`)
@@ -605,3 +631,136 @@ class MyCustomAllocator(BaseAllocator):
 # Drop it into any pipeline — no other changes needed
 pipeline = StrategyPipeline(allocator=MyCustomAllocator(tickers=data.assets))
 ```
+
+---
+
+## Orthogonal Model-Free & Log-Growth Paradigms
+
+PyAlloq provides three estimation-free or log-growth alternatives to plug-in Markowitz optimization:
+
+1. **Stochastic Portfolio Theory (SPT) / Functionally Generated Portfolios (`DiversityWeightedAllocator`, `EntropyWeightedAllocator`, `RankBasedFGPAllocator`)**:
+   Requires zero \(\mu\) or \(\Sigma\) estimation—consumes point-in-time `market_cap` weights (e.g. from `EDGARSharesOutstandingClient` + `ExogenousFeatureBridge(compute_market_cap=True)`) to harvest the volatility-pumping excess growth rate:
+
+```python
+from pyalloq import DiversityWeightedAllocator, StrategyPipeline
+
+pipeline = StrategyPipeline(allocator=DiversityWeightedAllocator(p=0.5))
+```
+
+2. **Stateless Online Portfolio Selection (`OLPSAllocator`)**:
+   Replays distribution-free regret-minimizing strategies (`"universal"`, `"eg"`, `"ons"`, `"olmar"`, `"pamr"`) strictly over each lookback window so `CPCVSplitter` fold independence is preserved:
+
+```python
+from pyalloq import OLPSAllocator
+
+pipeline = StrategyPipeline(allocator=OLPSAllocator(strategy="ons", lookback=126))
+```
+
+3. **Empirical & Drawdown-Constrained Fractional Kelly (`FractionalKellyAllocator`)**:
+   Exact concave log-growth maximization with optional Chekhlov–Uryasev drawdown (`max_drawdown`) and CDaR (`max_cdar`) caps—the non-robust baseline alongside `WassersteinDROAllocator(objective=ObjectiveFunction.WASSERSTEIN_KELLY)` and `ConformalKellyOverlay`:
+
+```python
+from pyalloq import FractionalKellyAllocator
+
+pipeline = StrategyPipeline(
+    allocator=FractionalKellyAllocator(kelly_fraction=0.5, max_drawdown=0.10)
+)
+```
+
+4. **Convex Signature Trading (`SignaturePortfolioAllocator`)**:
+   Solves a ridge-regularized QP directly over truncated depth 2–3 path signatures without deep-learning instability:
+
+```python
+from pyalloq import SignaturePortfolioAllocator
+
+pipeline = StrategyPipeline(
+    allocator=SignaturePortfolioAllocator(mode="per_asset", depth=2, window=20)
+)
+```
+
+5. **Multi-Speed Aim Portfolio (`GarleanuPedersenAllocator`)**:
+   Solves the discrete Algebraic Riccati Equation to balance trading friction against heterogeneous signal decay half-lives:
+
+```python
+from pyalloq import GarleanuPedersenAllocator
+
+pipeline = StrategyPipeline(
+    allocator=GarleanuPedersenAllocator(rebalance_dt_days=21.0, impact_lambda=0.02)
+)
+```
+
+6. **Environment-Invariant Optimization (`IRMRegularizedAllocator`)**:
+   Minimizes worst-environment loss (`penalty="group_dro"`, exact convex CVXPY) or cross-regime variance (`penalty="vrex"`):
+
+```python
+from pyalloq import IRMRegularizedAllocator
+
+pipeline = StrategyPipeline(
+    allocator=IRMRegularizedAllocator(penalty="group_dro", loss_type="mean_variance")
+)
+```
+
+7. **Short-Borrow-Aware Markowitz & Multi-Manager Central Book (`CentralBookOptimizer`)**:
+   `MarkowitzAllocator` accepts per-asset annualized `borrow_rates` (or `borrow_rate_feature_key`) as linear short-financing drag inside continuous and combinatorial objectives, while `CentralBookOptimizer` nets pod-shop sleeves, throttles overlapping pods, logs internal crossing savings, and hedges residual book factor exposures via liquid instruments:
+
+```python
+from pyalloq import CentralBookOptimizer, MarkowitzAllocator, ObjectiveFunction
+
+pod1 = MarkowitzAllocator(
+    objective=ObjectiveFunction.MAX_RETURN,
+    market_neutral=True,
+    borrow_rates={"HTB": 0.25, "GC": 0.004},
+)
+pod2 = EqualWeightAllocator()
+
+central = CentralBookOptimizer(
+    pods={"stat_arb": pod1, "beta_anchor": pod2},
+    crowding_penalty=1.5,
+    hedge_instruments=["SPY"],
+    target_factor_exposure=0.0,
+)
+```
+
+8. **Tax-Aware Direct Indexing & Multi-Account Asset Location (`TaxAwareDirectIndexingAllocator`, `MultiAccountAssetLocationAllocator`)**:
+   Track-error optimization with lot-level capital gains tax awareness, 30-day wash-sale locks, and multi-wrapper asset placement:
+
+```python
+from pyalloq import (
+    AccountSpec,
+    MultiAccountAssetLocationAllocator,
+    TaxAwareDirectIndexingAllocator,
+)
+
+di_alloc = TaxAwareDirectIndexingAllocator(
+    tickers=data.assets,
+    tax_aversion=2.0,
+    capital_gains_budget=0.02,
+)
+
+accounts = [
+    AccountSpec("Brokerage", "taxable", balance=400_000.0),
+    AccountSpec("Trad401k", "tax_deferred", balance=400_000.0),
+    AccountSpec("RothIRA", "tax_exempt", balance=200_000.0),
+]
+loc_alloc = MultiAccountAssetLocationAllocator(accounts=accounts)
+```
+
+9. **Joint Multi-Currency & FX Forward Hedging (`CurrencyHedgedAllocator`)**:
+   Jointly solves for asset weights and FX forward hedge ratios using `Cov([r_local, r_fx])` and `CovariateKey.FX_RATE_DIFF`:
+
+```python
+from pyalloq import CurrencyHedgedAllocator, ObjectiveFunction
+
+fx_alloc = CurrencyHedgedAllocator(
+    tickers=data.assets,
+    objective=ObjectiveFunction.MAX_RETURN,
+    hedge_ratio_bounds=(0.0, 1.0),
+)
+```
+
+---
+
+## Further Reading
+
+- **[Institutional & Orthogonal Paradigms Guide](institutional-and-orthogonal.md)** — complete runnable recipes for SPT, OLPS, Kelly, Signature Trading, Gârleanu–Pedersen, IRM, Combinatorial MIQP, Financing/Central Book, Tax-Aware Direct Indexing, Asset Location, and Multi-Currency FX Hedging.
+- **[Orthogonal Paradigms Mathematics](../mathematics/orthogonal-paradigms.md)** & **[Institutional Mandates Mathematics](../mathematics/institutional-mandates.md)** — full proofs, KKT/DARE/OA derivations, and worked numerical examples.

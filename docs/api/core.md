@@ -138,6 +138,34 @@ This page auto-generates documentation from the `pyalloq-core` package docstring
 
 ::: pyalloq_core.features.RelationalTensor
 
+::: pyalloq_core.exogenous.ExogenousDataset
+
+---
+
+## Portfolio State, Tax & Financing Contracts
+
+::: pyalloq_core.state.PortfolioState
+
+::: pyalloq_core.state.TaxLot
+
+::: pyalloq_core.state.RealizedTaxEvent
+
+::: pyalloq_core.state.TaxExecutionSummary
+
+::: pyalloq_core.state.BaseTaxRules
+
+::: pyalloq_core.state.USTaxRules
+
+::: pyalloq_core.state.TaxLotLedger
+
+::: pyalloq_core.financing.FinancingBreakdown
+
+::: pyalloq_core.financing.BaseFinancingModel
+
+::: pyalloq_core.financing.FlatBorrowFinancingModel
+
+::: pyalloq_core.financing.ScheduleFinancingModel
+
 ---
 
 ## Enums & Utilities

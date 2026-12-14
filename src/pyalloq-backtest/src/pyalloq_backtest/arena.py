@@ -16,7 +16,11 @@ from pyalloq_backtest.benchmark import (
     ComparisonResult,
     MultiStrategyComparator,
 )
-from pyalloq_backtest.costs import BaseCostModel, FlatBpsCostModel
+from pyalloq_backtest.costs import (
+    BaseCostModel,
+    BaseFinancingModel,
+    FlatBpsCostModel,
+)
 from pyalloq_backtest.engine import WalkForwardEngine
 from pyalloq_backtest.metrics import (
     SharpeDifferenceResult,
@@ -107,6 +111,8 @@ class BenchmarkArena:
         cpcv_k_test: int = 2,
         cpcv_max_paths: int = 24,
         max_workers: int | None = None,
+        financing_model: BaseFinancingModel | None = None,
+        initial_nav: float = 1.0,
     ) -> None:
         if not entries:
             raise ValueError("BenchmarkArena requires at least one ArenaEntry.")
@@ -130,6 +136,8 @@ class BenchmarkArena:
         self.cpcv_k_test = max(1, int(cpcv_k_test))
         self.cpcv_max_paths = max(2, int(cpcv_max_paths))
         self.max_workers = max_workers
+        self.financing_model = financing_model
+        self.initial_nav = float(initial_nav)
 
     def run(self, data: MarketData) -> ArenaResult:
         """Execute all arena competitors under shared cost and DSR controls."""
@@ -150,6 +158,8 @@ class BenchmarkArena:
                 max_workers=self.max_workers,
                 reset_tracker=False,
                 track_trial=True,
+                financing_model=self.financing_model,
+                initial_nav=self.initial_nav,
             )
             comparison = comparator.run(data)
             n_trials = int(tracker.n_trials)

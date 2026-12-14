@@ -29,9 +29,11 @@ data = MarketData(
 | `future_features` | `dict[str, pd.DataFrame]` | ❌ | Known-in-advance temporal covariates aligned to `prices.index` (optional) |
 | `feature_metadata` | `dict[str, FeatureMeta]` | ❌ | Scope, role, frequency, causality, and dependency metadata per feature key |
 | `relational_features` | `dict[str, RelationalTensor]` | ❌ | Sparse-first pairwise \(T \times N \times N\) network/graph tensors |
-| `cross_sectional` | `pd.DataFrame \| None` | ❌ | Cross-sectional data (e.g., market caps, sector labels). Not time-indexed |
+| `cross_sectional` | `pd.DataFrame \| None` | ❌ | Cross-sectional data (e.g., market caps, sector labels, `currency`). Not time-indexed |
 | `risk_free_rate` | `pd.Series \| float` | ❌ | Annual risk-free rate. Defaults to `0.0` |
 | `risk_aversion` | `pd.Series \| float` | ❌ | Used by `MarkowitzAllocator` for MAX_RETURN utility. Defaults to `1.0` |
+| `base_currency` | `str` | ❌ | Reporting numéraire currency (default `"USD"`). Used by `CurrencyHedgedAllocator` |
+| `prices_in_local_currency` | `bool` | ❌ | If `True`, `prices` are denominated in each asset's local currency (`cross_sectional["currency"]`) rather than `base_currency` |
 
 ---
 
@@ -56,6 +58,15 @@ data = MarketData(
 
 !!! tip "Almgren-Chriss Cost Model"
     `AlmgrenChrissCostModel` requires `data.features["volume"]` to be set for calculating market impact costs.
+
+### Multi-Currency FX Contract
+
+For international portfolios using `CurrencyHedgedAllocator`, set:
+
+- `cross_sectional["currency"]`: maps each ticker to its ISO currency code (e.g., `"USD"`, `"EUR"`, `"JPY"`). Unmapped assets default to `base_currency`.
+- `features[CovariateKey.FX_SPOT.value]` (`"fx_spot"`): spot FX rates quoted as **`base_currency` units per 1 unit of foreign currency** (e.g., `~1.10` USD per 1 EUR, `~0.0067` USD per 1 JPY).
+- `features[CovariateKey.FX_RATE_DIFF.value]` (`"fx_rate_diff"`): optional annualized Covered Interest Parity (CIP) carry `r_base - r_foreign` earned when hedging foreign exposure back to `base_currency`.
+- `base_currency` and `prices_in_local_currency`: declare the portfolio numéraire and whether `prices` are already translated into `base_currency` (default `False`) or denominated in local currency (use `data.to_base_currency_prices()` to translate on demand).
 
 ---
 

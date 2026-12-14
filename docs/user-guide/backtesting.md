@@ -27,6 +27,10 @@ results = engine.run(data)
 | `rebalance_freq` | `str` | `"ME"` | Pandas offset alias: `"ME"` (monthly), `"W"` (weekly), `"QE"` (quarterly) |
 | `splitter` | `BaseWindowSplitter` | `RollingWindowSplitter(252)` | Controls how historical windows are sliced |
 | `cost_model` | `BaseCostModel` | `FlatBpsCostModel(10.0)` | Transaction cost model applied at each rebalance |
+| `financing_model` | `BaseFinancingModel \| None` | `None` | Optional daily financing model (borrow fees, short rebates, margin interest); overrides scalar `short_borrow_bps` |
+| `risk_hooks` | `Sequence[BaseRiskHook] \| None` | `None` | Optional forced risk-overlay hooks (e.g. `MarginDeleveragingHook`) evaluated against `PortfolioState` and `peak_nav` |
+| `tax_ledger` | `TaxLotLedger \| None` | `None` | Optional lot-level after-tax ledger (FIFO/LIFO/HIFO/MIN_TAX + 30-day IRS wash-sale tracking) |
+| `initial_nav` | `float` | `1.0` | Initial portfolio NAV passed into `PortfolioState` snapshots at each rebalance |
 | `feature_pipeline` | `TemporalFeaturePipeline \| None` | `None` | Optional fold-aware feature pipeline fit strictly on each training slice before inference |
 | `audit_features` | `bool` | `False` | Opt-in runtime check running `CausalLeakageAuditor` on the online pipeline before backtesting |
 
@@ -263,7 +267,7 @@ To prove whether an allocator's outperformance stems from genuine skill, passive
 2. **Factor-Implied Attribution (`compute_factor_attribution`)**:
    - Regresses active returns against systematic risk premia (`Market`, `Momentum`, `LowVolatility`, plus `Size` and `Value` when available, or custom `factor_returns`) using OLS with **Newey-West HAC** \(t\)-statistics.
 3. **Frictional Drag Accounting (`compute_frictional_drag`, Ma & Smith, 2025)**:
-   - Bridges **Theoretical Paper Return** (un-drifted target weights) \(\rightarrow\) **Alpha Decay & Drift Drag** \(\rightarrow\) **Gross Executed Return** \(\rightarrow\) **Proportional Spread/Commission Drag** \(\rightarrow\) **Almgren-Chriss Square-Root Market Impact Drag** \(\rightarrow\) **Short Borrow Drag** \(\rightarrow\) **Net Realized Return**.
+   - Bridges **Theoretical Paper Return** (un-drifted target weights) \(\rightarrow\) **Alpha Decay & Drift Drag** \(\rightarrow\) **Gross Executed Return** \(\rightarrow\) **Proportional Spread/Commission Drag** \(\rightarrow\) **Almgren-Chriss Square-Root Market Impact Drag** \(\rightarrow\) **Short Borrow / Financing Drag** \(\rightarrow\) **Realized Tax Drag** (`tax_drag`, when `tax_ledger` is attached) \(\rightarrow\) **Net Realized Return**.
 
 ```python
 from pyalloq_backtest import PerformanceAttributor
@@ -312,4 +316,63 @@ engine = WalkForwardEngine(
 
 results = engine.run(data)
 print(results["tear_sheet"])
+```
+
+---
+
+## Prime-Broker Financing Schedules & Margin Risk Hooks
+
+Use `ScheduleFinancingModel` for costs-only per-asset HTB/GC borrow schedules, SOFR-linked short rebates, and margin interest, and pair `WalkForwardEngine` with `MarginDeleveragingHook` for forced intramonth margin calls:
+
+```python
+from pyalloq_backtest import (
+    FlatBpsCostModel,
+    MarginDeleveragingHook,
+    RollingWindowSplitter,
+    ScheduleFinancingModel,
+    WalkForwardEngine,
+)
+
+financing = ScheduleFinancingModel(
+    borrow_rates={"HTB": 0.15},
+    default_borrow_rate=0.004,
+    short_rebate_haircut=0.005,
+    margin_spread=0.015,
+    margin_mode="gross_long",
+)
+margin_hook = MarginDeleveragingHook(
+    maintenance_margin=0.25,
+    target_gross_leverage=3.2,
+    liquidation_cost_multiplier=1.5,
+)
+
+engine = WalkForwardEngine(
+    pipeline=pipeline,
+    splitter=RollingWindowSplitter(lookback_window=126),
+    cost_model=FlatBpsCostModel(bps=5.0),
+    financing_model=financing,
+    risk_hooks=[margin_hook],
+    initial_nav=1_000_000.0,
+)
+bt = engine.run(data)
+print(bt.metadata["risk_events"])
+```
+
+### After-Tax Walk-Forward Accounting (`TaxLotLedger`)
+
+Pass a `TaxLotLedger` directly into `WalkForwardEngine` to record HIFO/FIFO/LIFO/MIN_TAX lot reliefs, 30-day IRS wash-sale adjustments, after-tax net returns, and the `tax_drag` line item inside `PerformanceAttributor`:
+
+```python
+from pyalloq_core import TaxLotLedger, USTaxRules
+
+ledger = TaxLotLedger(rules=USTaxRules(), lot_relief="hifo")
+tax_engine = WalkForwardEngine(
+    pipeline=pipeline,
+    splitter=RollingWindowSplitter(lookback_window=126),
+    cost_model=FlatBpsCostModel(bps=5.0),
+    tax_ledger=ledger,
+    initial_nav=1_000_000.0,
+)
+after_tax_bt = tax_engine.run(data)
+print(after_tax_bt.metadata["tax_summary"])
 ```

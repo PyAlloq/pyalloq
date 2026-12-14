@@ -65,6 +65,54 @@ This glossary standardizes mathematical notation across all PyAlloq documentatio
 
 ---
 
+## Bitemporal Exogenous & Microstructure Symbols
+
+| Symbol | Domain / Shape | Meaning |
+|--------|----------------|---------|
+| \(t_{\text{obs}}, \, t_{\text{rel}}\) | Timestamp | Observation period end date and public availability / release timestamp |
+| \(\Delta_{\text{lag}}, \, t_{\text{dec}}\) | Duration, Timestamp | Statutory availability lag (`availability_lag_minutes`) and causal decision cutoff |
+| \(\text{age}_t, \, \Delta v_{\text{rev}}\) | \(\mathbb{R}_+, \, \mathbb{R}\) | Feature staleness \((t_{\text{dec}} - t_{\text{rel}}) / 1\,\text{day}\) and vintage revision delta |
+| \(\text{OFI}_t, \, \text{BI}_t\) | \([-1, 1]^N\) | Daily normalized Cont–Kukanov–Stoikov Order Flow Imbalance and top-of-book imbalance |
+| \(\text{VPIN}_t, \, V_b\) | \([0, 1]^N, \, \mathbb{R}_{++}\) | Volume-Synchronized Probability of Informed Trading and volume-clock bucket size |
+| \(\text{SV}_t, \, \text{ATS}_t\) | \([0, 1]^N\) | Off-exchange FINRA Reg SHO short-volume ratio and ATS dark-pool share |
+
+---
+
+## Orthogonal Paradigm Symbols
+
+| Symbol | Dimension / Domain | Meaning |
+|--------|--------------------|---------|
+| \(\mu_i(t)\) | \(\Delta^N\) | Point-in-time market capitalization weight \(C_i(t) / \sum_j C_j(t)\) in SPT |
+| \(G(\mu), \, D_p(\mu), \, S(\mu)\) | \(\mathbb{R}_{++}, \, \mathbb{R}_+\) | Generating function, diversity function \((\sum \mu_i^p)^{1/p}\), and Shannon entropy \(-\sum \mu_i \ln \mu_i\) |
+| \(\gamma^*_w(t), \, \Theta_t\) | \(\mathbb{R}_+, \, \mathbb{R}\) | Portfolio excess growth rate \(\frac{1}{2}(\sum_i w_i \sigma_i^2 - w^\top \Sigma w)\) and cumulative drift process |
+| \(x_t\) | \(\mathbb{R}_{++}^N\) | Vector of gross price relatives \(P_t \oslash P_{t-1}\) in OLPS |
+| \(\Pi_{\Delta^N}^{A_t}(q)\) | \(\Delta^N\) | Generalized Mahalanobis projection onto \(\Delta^N\) in Online Newton Step |
+| \(f_K, \, D_t, \, \text{CDaR}_\alpha\) | \((0, 2], \, [0, 1]\) | Kelly scaling fraction, path drawdown, and \(\alpha\)-Conditional Drawdown-at-Risk |
+| \(\hat{X}, \, S^{\le M}(\hat{X})_{t-W,t}\) | \(\mathbb{R}^{(2W-1)\times 2C}, \, \mathbb{R}^{d_{\text{sig}}}\) | Hoff lead-lag augmented trajectory and truncated Chen path signature up to depth \(M\) |
+| \(\ell_i, \, \Sigma_{\text{sig}}, \, \mu_{\text{sig}}\) | \(\mathbb{R}^{d_{\text{sig}}}\) | Linear signature trading functional and signature-PnL covariance / mean |
+| \(\rho, \, \phi_k^{\text{daily}}, \, \phi_k\) | \((0, 1)\) | Infinite-horizon discount factor, daily AR(1) factor persistence, and step persistence \((\phi_k^{\text{daily}})^{\Delta t}\) |
+| \(\Lambda, \, \tilde{P}, \, M, \, \text{aim}_t\) | \(\mathbb{S}_{++}^{N\times N}, \, \mathbb{R}^N\) | Quadratic impact matrix, DARE Riccati solution, trading-speed matrix, and Gârleanu–Pedersen aim portfolio |
+| \(e \in \{1,\dots,E\}, \, \mathcal{L}_e(w), \, \lambda_{\text{inv}}\) | Discrete, \(\mathbb{R}, \, \mathbb{R}_+\) | Macro environment index, per-environment loss, and IRM / V-REx variance penalty |
+
+---
+
+## Institutional Mandate Symbols (MIQP, Financing, Tax & FX)
+
+| Symbol | Dimension / Domain | Meaning |
+|--------|--------------------|---------|
+| \(z_i, z_i^+, z_i^- \in \{0,1\}\) | \(\{0, 1\}^N\) | Binary active-holding indicators (general / split long–short) |
+| \(t_i^+, t_i^- \in \{0, 1\}\) | \(\{0, 1\}^N\) | Binary buy/sell trade indicators for deadband (`min_trade`) and `max_trades` |
+| \(w_{\min}, \, \delta, \, K_{\min}, K_{\max}, T_{\max}\) | \(\mathbb{R}_+, \, \mathbb{N}\) | Buy-in threshold, minimum trade deadband, cardinality bounds, and trade-count cap |
+| \(\eta, \, \theta^{(t)}\) | \(\mathbb{R}\) | Outer-Approximation epigraph variable and Dinkelbach fractional Sharpe iterate |
+| \(b_i, \, h_{\text{rebate}}, \, \phi_{\text{rebate}}, \, s_{\text{margin}}\) | \(\mathbb{R}_+^N, \, \mathbb{R}_+\) | Annualized asset short-borrow rates, rebate haircut, proceeds fraction, and margin spread |
+| \(L_t, \, L_{\max}, \, L_{\text{target}}\) | \(\mathbb{R}_+\) | Realized gross leverage \(\|w\|_1\), maintenance cap, and forced deleveraging target |
+| \(W, \, c_k, \, m_k, \, E_H, \, h_H\) | \(\mathbb{R}^{K \times N}, \, \mathbb{R}^{|H|}\) | Pod allocation matrix, cosine crowding score, throttle, ETF hedge map, and hedge trades |
+| \(\ell \in \mathcal{L}_i, \, B_{i,\ell}, \, g_{i,\ell}, \, \tau_{i,\ell}, \, G_{\max}\) | Lot-indexed | Open tax lot, cost basis, embedded gain fraction \((P_i - B_{i,\ell})/P_i\), unit tax cost, and gain budget |
+| \(c_a, \, X_{a,i}, \, M^{\text{AT}}_{a,i}\) | \(\Delta^A, \, \mathbb{R}^{A \times N}\) | Account wealth share, household allocation matrix, and after-tax return matrix |
+| \(C, \, h, \, e, \, \text{carry}, \, \Sigma_{\text{joint}}\) | \(\{0,1\}^{M\times N}, \, \mathbb{R}^M\) | Currency membership matrix, FX forward hedges, net exposure \(Cw-h\), CIP carry, and joint \((N+M)\) covariance |
+
+---
+
 ## Operators & Conventions
 
 - \(\mathbf{1}\): all-ones column vector of conformal dimension.

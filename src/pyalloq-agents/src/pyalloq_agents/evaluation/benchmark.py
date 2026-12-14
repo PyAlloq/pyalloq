@@ -15,6 +15,7 @@ from pyalloq_backtest.costs import BaseCostModel, FlatBpsCostModel
 from pyalloq_backtest.engine import WalkForwardEngine
 from pyalloq_backtest.splitters import BaseWindowSplitter, RollingWindowSplitter
 from pyalloq_core.data import MarketData
+from pyalloq_core.financing import BaseFinancingModel
 from pyalloq_core.interfaces import BaseAllocator
 from pyalloq_core.pipeline import StrategyPipeline
 from pyalloq_core.results import BacktestResult
@@ -69,6 +70,8 @@ def run_agent_backtest(
     track_trial: bool = True,
     temporal_mode: TemporalValidityMode | None = None,
     warn_on_daily_cadence: bool = True,
+    financing_model: BaseFinancingModel | None = None,
+    initial_nav: float = 1.0,
 ) -> BacktestResult:
     """Execute a leakage-audited walk-forward backtest and attach ``agent_audit`` metadata.
 
@@ -108,6 +111,8 @@ def run_agent_backtest(
         max_gross_leverage=max_gross_leverage,
         benchmark_returns=benchmark_returns,
         track_trial=track_trial,
+        financing_model=financing_model,
+        initial_nav=initial_nav,
     )
     res = engine.run(data)
     if name:

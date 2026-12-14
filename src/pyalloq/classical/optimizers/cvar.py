@@ -1,12 +1,23 @@
+from collections.abc import Mapping
 from typing import Any
 
 import cvxpy as cp
 import numpy as np
 import pandas as pd
+from pyalloq_core.constraints import CombinatorialConstraintSpec
 from pyalloq_core.data import MarketData
 from pyalloq_core.enums import ObjectiveFunction
 from pyalloq_core.interfaces import BaseAllocator
 from pyalloq_core.results import OptimizationResult
+
+from pyalloq.classical.optimizers._constraints import resolve_weight_bounds
+from pyalloq.classical.optimizers._miqp_solver import (
+    build_combinatorial_portfolio_constraints,
+    clean_combinatorial_weights,
+    solve_combinatorial_convex,
+    solve_milp_problem,
+    tighten_bounds_for_spec,
+)
 
 
 class MeanCVaRAllocator(BaseAllocator):
@@ -39,6 +50,7 @@ class MeanCVaRAllocator(BaseAllocator):
         risk_aversion: float | None = None,
         l2_gamma: float = 0.0,
         max_turnover: float | None = None,
+        combinatorial_constraints: CombinatorialConstraintSpec | None = None,
     ) -> None:
         super().__init__(tickers or [])
         if not (0.0 < beta < 1.0):
@@ -52,6 +64,7 @@ class MeanCVaRAllocator(BaseAllocator):
         self.risk_aversion = risk_aversion
         self.l2_gamma = float(l2_gamma)
         self.max_turnover = max_turnover
+        self.combinatorial_constraints = combinatorial_constraints
 
     def _resolve_bounds(self, assets: list[str]) -> tuple[np.ndarray, np.ndarray]:
         n = len(assets)
@@ -93,12 +106,46 @@ class MeanCVaRAllocator(BaseAllocator):
         R = returns_df.to_numpy(dtype=float)
         t_obs = len(R)
 
+        comb_spec: CombinatorialConstraintSpec | None = kwargs.get(
+            "combinatorial_constraints", self.combinatorial_constraints
+        )
         lb, ub = self._resolve_bounds(assets)
+        lb, ub = tighten_bounds_for_spec(lb, ub, comb_spec)
+
+        target_ret = kwargs.get("target_return", self.target_return)
+        scale_factor = self._resolve_annualization_factor(returns_df)
+        mu_series = (
+            expected_returns.reindex(assets)
+            if expected_returns is not None
+            else returns_df.mean() * scale_factor
+        )
+        mu_vals = np.asarray(mu_series.values, dtype=float)
+        tail_denom = max((1.0 - self.beta) * t_obs, 1e-8)
+
+        if comb_spec is not None and comb_spec.is_active_for(
+            current_weights is not None
+        ):
+            return self._allocate_combinatorial(
+                data=data,
+                cov_matrix=cov_matrix,
+                assets=assets,
+                R=R,
+                t_obs=t_obs,
+                tail_denom=tail_denom,
+                scale_factor=scale_factor,
+                mu_vals=mu_vals,
+                lb=lb,
+                ub=ub,
+                comb_spec=comb_spec,
+                current_weights=current_weights,
+                target_ret=target_ret,
+                returns_df=returns_df,
+            )
+
         w = cp.Variable(n_assets)
         alpha_var = cp.Variable()
         u = cp.Variable(t_obs, nonneg=True)
 
-        tail_denom = max((1.0 - self.beta) * t_obs, 1e-8)
         cvar_expr = alpha_var + cp.sum(u) / tail_denom
 
         constraints: list[Any] = [
@@ -119,15 +166,6 @@ class MeanCVaRAllocator(BaseAllocator):
         if self.max_turnover is not None and current_weights is not None:
             w_prev = current_weights.reindex(assets).fillna(0.0).to_numpy(dtype=float)
             constraints.append(cp.norm1(w - w_prev) <= float(self.max_turnover))
-
-        target_ret = kwargs.get("target_return", self.target_return)
-        scale_factor = self._resolve_annualization_factor(returns_df)
-        mu_series = (
-            expected_returns.reindex(assets)
-            if expected_returns is not None
-            else returns_df.mean() * scale_factor
-        )
-        mu_vals = np.asarray(mu_series.values, dtype=float)
 
         if self.objective in (
             ObjectiveFunction.MIN_CVAR,
@@ -212,6 +250,169 @@ class MeanCVaRAllocator(BaseAllocator):
             },
         )
 
+    def _allocate_combinatorial(
+        self,
+        *,
+        data: MarketData,
+        cov_matrix: pd.DataFrame | None,
+        assets: list[str],
+        R: np.ndarray,
+        t_obs: int,
+        tail_denom: float,
+        scale_factor: float,
+        mu_vals: np.ndarray,
+        lb: np.ndarray,
+        ub: np.ndarray,
+        comb_spec: CombinatorialConstraintSpec,
+        current_weights: pd.Series | None,
+        target_ret: float | None,
+        returns_df: pd.DataFrame,
+    ) -> OptimizationResult:
+        n_assets = len(assets)
+        w_prev = (
+            current_weights.reindex(assets).fillna(0.0).to_numpy(dtype=np.float64)
+            if current_weights is not None
+            else None
+        )
+
+        gamma = 1.0
+        daily_mu = mu_vals / scale_factor
+        if self.objective == ObjectiveFunction.MAX_RETURN:
+            if self.risk_aversion is not None:
+                gamma = float(self.risk_aversion)
+            elif isinstance(data.risk_aversion, pd.Series):
+                gamma = float(data.risk_aversion.iloc[-1])
+            else:
+                gamma = float(data.risk_aversion)
+        elif self.objective not in (
+            ObjectiveFunction.MIN_CVAR,
+            ObjectiveFunction.MIN_VOLATILITY,
+            ObjectiveFunction.EFFICIENT_RETURN,
+        ):
+            raise NotImplementedError(
+                f"Objective {self.objective} is not supported by MeanCVaRAllocator."
+            )
+
+        if (
+            self.objective == ObjectiveFunction.EFFICIENT_RETURN
+            or (
+                self.objective != ObjectiveFunction.MAX_RETURN
+                and target_ret is not None
+            )
+        ) and target_ret is None:
+            raise ValueError(
+                "target_return must be provided for EFFICIENT_RETURN objective."
+            )
+
+        def _build_cvar_core(
+            w_var: cp.Variable,
+            fixed_binaries: Mapping[str, np.ndarray] | None,
+            relax_binaries: bool,
+        ) -> tuple[list[Any], dict[str, cp.Variable], Any]:
+            cons, bin_vars = build_combinatorial_portfolio_constraints(
+                w_var,
+                assets,
+                data,
+                lb,
+                ub,
+                comb_spec,
+                market_neutral=self.market_neutral,
+                fully_invested=True,
+                max_leverage=self.max_leverage,
+                max_turnover=self.max_turnover,
+                current_weights=current_weights,
+                fixed_binaries=fixed_binaries,
+                relax_binaries=relax_binaries,
+            )
+            alpha_var = cp.Variable()
+            u = cp.Variable(t_obs, nonneg=True)
+            cons.append(u >= -(R @ w_var) - alpha_var)
+            cvar_expr = alpha_var + cp.sum(u) / tail_denom
+
+            if self.objective == ObjectiveFunction.MAX_RETURN:
+                return cons, bin_vars, gamma * cvar_expr
+            if (
+                self.objective == ObjectiveFunction.EFFICIENT_RETURN
+                or target_ret is not None
+            ):
+                assert target_ret is not None
+                cons.append(mu_vals @ w_var >= float(target_ret))
+            return cons, bin_vars, cvar_expr
+
+        quad_Q = 2.0 * self.l2_gamma * np.eye(n_assets) if self.l2_gamma > 0.0 else None
+        linear_c = -daily_mu if self.objective == ObjectiveFunction.MAX_RETURN else None
+        solve_res = solve_combinatorial_convex(
+            n_assets=n_assets,
+            spec=comb_spec,
+            build_linear_core=_build_cvar_core,
+            quad_Q=quad_Q,
+            linear_c=linear_c,
+            backend_prefix="cvar_mip",
+        )
+
+        if (
+            solve_res.status not in ("OPTIMAL", "OPTIMAL_INACCURATE")
+            or solve_res.weights is None
+        ):
+            return OptimizationResult(
+                name="MeanCVaR",
+                weights=pd.Series(0.0, index=assets),
+                status=solve_res.status,
+                metadata={
+                    "backend": solve_res.backend,
+                    "solver_used": solve_res.solver_used,
+                    "iterations": solve_res.iterations,
+                },
+            )
+
+        weights = clean_combinatorial_weights(
+            solve_res.weights,
+            lb,
+            ub,
+            comb_spec,
+            market_neutral=self.market_neutral,
+            fully_invested=True,
+            active_mask=solve_res.active_mask,
+            w_prev=w_prev,
+        )
+        cov_np = (
+            np.asarray(
+                cov_matrix.reindex(index=assets, columns=assets).values, dtype=float
+            )
+            if cov_matrix is not None
+            else np.asarray(returns_df.cov().values * scale_factor, dtype=float)
+        )
+        exp_ret = float(mu_vals @ weights)
+        vol = float(np.sqrt(max(float(weights.T @ cov_np @ weights), 0.0)))
+        realized_losses = -(R @ weights)
+        var_val = float(np.quantile(realized_losses, self.beta))
+        tail_losses = realized_losses[realized_losses >= var_val]
+        cvar_val = float(np.mean(tail_losses)) if len(tail_losses) > 0 else var_val
+        obj_sign = -1.0 if self.objective == ObjectiveFunction.MAX_RETURN else 1.0
+        obj_val = (
+            obj_sign * float(solve_res.objective_value)
+            if solve_res.objective_value is not None
+            else 0.0
+        )
+
+        return OptimizationResult(
+            name="MeanCVaR",
+            weights=pd.Series(weights, index=assets),
+            status="OPTIMAL_CVAR",
+            expected_return=exp_ret,
+            volatility=vol,
+            sharpe_ratio=exp_ret / vol if vol > 1e-12 else 0.0,
+            metadata={
+                "beta": self.beta,
+                "daily_var": var_val,
+                "daily_cvar": cvar_val,
+                "objective_value": obj_val,
+                "backend": solve_res.backend,
+                "solver_used": solve_res.solver_used,
+                "iterations": solve_res.iterations,
+            },
+        )
+
 
 class CDaRAllocator(BaseAllocator):
     """
@@ -224,8 +425,12 @@ class CDaRAllocator(BaseAllocator):
         self,
         tickers: list[str] | None = None,
         beta: float = 0.95,
-        weight_bounds: tuple[float, float] = (0.0, 1.0),
+        weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (
+            0.0,
+            1.0,
+        ),
         target_return: float | None = None,
+        combinatorial_constraints: CombinatorialConstraintSpec | None = None,
     ) -> None:
         super().__init__(tickers or [])
         if not (0.0 < beta < 1.0):
@@ -233,12 +438,14 @@ class CDaRAllocator(BaseAllocator):
         self.beta = float(beta)
         self.weight_bounds = weight_bounds
         self.target_return = target_return
+        self.combinatorial_constraints = combinatorial_constraints
 
     def allocate(
         self,
         data: MarketData,
         cov_matrix: pd.DataFrame | None = None,
         expected_returns: pd.Series | None = None,
+        current_weights: pd.Series | None = None,
         **kwargs: Any,
     ) -> OptimizationResult:
         assets = (
@@ -252,7 +459,11 @@ class CDaRAllocator(BaseAllocator):
         t_obs = len(R)
 
         cum_R = np.cumsum(R, axis=0)
-        low, high = float(self.weight_bounds[0]), float(self.weight_bounds[1])
+        comb_spec: CombinatorialConstraintSpec | None = kwargs.get(
+            "combinatorial_constraints", self.combinatorial_constraints
+        )
+        lb, ub = resolve_weight_bounds(assets, weight_bounds=self.weight_bounds)
+        lb, ub = tighten_bounds_for_spec(lb, ub, comb_spec)
 
         w = cp.Variable(n_assets)
         peak = cp.Variable(t_obs)
@@ -261,15 +472,37 @@ class CDaRAllocator(BaseAllocator):
         u = cp.Variable(t_obs, nonneg=True)
 
         cum_port = cum_R @ w
-        constraints: list[Any] = [
-            cp.sum(w) == 1.0,
-            w >= low,
-            w <= high,
-            peak >= cum_port,
-            peak[0] >= 0.0,
-            dd >= peak - cum_port,
-            u >= dd - alpha_var,
-        ]
+        is_comb = comb_spec is not None and comb_spec.is_active_for(
+            current_weights is not None
+        )
+        active_bins: dict[str, cp.Variable] = {}
+        if is_comb:
+            assert comb_spec is not None
+            constraints, active_bins = build_combinatorial_portfolio_constraints(
+                w,
+                assets,
+                data,
+                lb,
+                ub,
+                comb_spec,
+                fully_invested=True,
+                current_weights=current_weights,
+            )
+        else:
+            constraints = [
+                cp.sum(w) == 1.0,
+                w >= lb,
+                w <= ub,
+            ]
+
+        constraints.extend(
+            [
+                peak >= cum_port,
+                peak[0] >= 0.0,
+                dd >= peak - cum_port,
+                u >= dd - alpha_var,
+            ]
+        )
         if t_obs > 1:
             constraints.append(peak[1:] >= peak[:-1])
 
@@ -287,21 +520,56 @@ class CDaRAllocator(BaseAllocator):
         tail_denom = max((1.0 - self.beta) * t_obs, 1e-8)
         cdar_expr = alpha_var + cp.sum(u) / tail_denom
         prob = cp.Problem(cp.Minimize(cdar_expr), constraints)
-        try:
-            prob.solve()
-        except cp.SolverError:
-            prob.solve(solver=cp.SCS)
 
-        if prob.status not in ("optimal", "optimal_inaccurate") or w.value is None:
+        solver_used: str | None = None
+        if is_comb:
+            assert comb_spec is not None
+            status_str, solver_used = solve_milp_problem(prob, comb_spec)
+            ok = status_str in ("OPTIMAL", "OPTIMAL_INACCURATE")
+        else:
+            try:
+                prob.solve()
+            except cp.SolverError:
+                prob.solve(solver=cp.SCS)
+            status_str = str(prob.status).upper()
+            ok = status_str in ("OPTIMAL", "OPTIMAL_INACCURATE")
+
+        if not ok or w.value is None:
             return OptimizationResult(
                 name="CDaR",
                 weights=pd.Series(0.0, index=assets),
-                status=str(prob.status).upper(),
+                status=status_str,
+                metadata={"solver_used": solver_used} if is_comb else {},
             )
 
-        weights = np.clip(np.asarray(w.value, dtype=float), low, high)
-        if abs(float(np.sum(weights))) > 1e-12:
-            weights = weights / float(np.sum(weights))
+        if is_comb:
+            assert comb_spec is not None
+            from pyalloq.classical.optimizers._miqp_solver import (
+                _extract_active_mask,
+                _extract_binary_dict,
+            )
+
+            w_raw = np.asarray(w.value, dtype=float)
+            b_hat = _extract_binary_dict(active_bins)
+            w_prev = (
+                current_weights.reindex(assets).fillna(0.0).to_numpy(dtype=np.float64)
+                if current_weights is not None
+                else None
+            )
+            weights = clean_combinatorial_weights(
+                w_raw,
+                lb,
+                ub,
+                comb_spec,
+                market_neutral=False,
+                fully_invested=True,
+                active_mask=_extract_active_mask(w_raw, b_hat, comb_spec),
+                w_prev=w_prev,
+            )
+        else:
+            weights = np.clip(np.asarray(w.value, dtype=float), lb, ub)
+            if abs(float(np.sum(weights))) > 1e-12:
+                weights = weights / float(np.sum(weights))
 
         cov_np = (
             np.asarray(
@@ -313,6 +581,14 @@ class CDaRAllocator(BaseAllocator):
         exp_ret = float(mu_vals @ weights)
         vol = float(np.sqrt(max(float(weights.T @ cov_np @ weights), 0.0)))
 
+        meta: dict[str, Any] = {
+            "beta": self.beta,
+            "cdar": float(prob.value or 0.0),
+        }
+        if is_comb:
+            meta["backend"] = "cdar_milp"
+            meta["solver_used"] = solver_used
+
         return OptimizationResult(
             name="CDaR",
             weights=pd.Series(weights, index=assets),
@@ -320,8 +596,5 @@ class CDaRAllocator(BaseAllocator):
             expected_return=exp_ret,
             volatility=vol,
             sharpe_ratio=exp_ret / vol if vol > 1e-12 else 0.0,
-            metadata={
-                "beta": self.beta,
-                "cdar": float(prob.value or 0.0),
-            },
+            metadata=meta,
         )

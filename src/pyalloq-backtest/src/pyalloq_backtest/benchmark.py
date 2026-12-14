@@ -15,7 +15,11 @@ from pyalloq_core.pipeline import StrategyPipeline
 from pyalloq_core.results import BacktestResult, MonteCarloResult
 
 from pyalloq_backtest.attribution import AttributionResult, PerformanceAttributor
-from pyalloq_backtest.costs import BaseCostModel, FlatBpsCostModel
+from pyalloq_backtest.costs import (
+    BaseCostModel,
+    BaseFinancingModel,
+    FlatBpsCostModel,
+)
 from pyalloq_backtest.metrics import (
     MetricsTearSheet,
     compute_deflated_sharpe_ratio,
@@ -323,6 +327,8 @@ class MultiStrategyComparator:
         max_workers: int | None = None,
         reset_tracker: bool = False,
         track_trial: bool = True,
+        financing_model: BaseFinancingModel | None = None,
+        initial_nav: float = 1.0,
     ) -> None:
         if not pipelines:
             raise ValueError(
@@ -342,6 +348,8 @@ class MultiStrategyComparator:
         self.max_workers = max_workers
         self.reset_tracker = reset_tracker
         self.track_trial = track_trial
+        self.financing_model = financing_model
+        self.initial_nav = float(initial_nav)
         self.last_result: ComparisonResult | None = None
 
     def _build_engine(
@@ -361,6 +369,8 @@ class MultiStrategyComparator:
             short_borrow_bps=self.short_borrow_bps,
             max_gross_leverage=self.max_gross_leverage,
             track_trial=self.track_trial,
+            financing_model=self.financing_model,
+            initial_nav=self.initial_nav,
             benchmark_returns=self.benchmark
             if isinstance(self.benchmark, pd.Series)
             else (

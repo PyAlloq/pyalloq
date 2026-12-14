@@ -275,3 +275,87 @@ Documented in [Deep Learning API Reference](dl.md#pyalloq.dl.estimators.e2e.mode
 ### PolytopeCenterAllocator
 
 ::: pyalloq.classical.optimizers.polytope_center.PolytopeCenterAllocator
+
+---
+
+## Orthogonal Model-Free & Log-Growth Allocators
+
+### DiversityWeightedAllocator (SPT)
+
+::: pyalloq.classical.optimizers.spt.DiversityWeightedAllocator
+
+### EntropyWeightedAllocator (SPT)
+
+::: pyalloq.classical.optimizers.spt.EntropyWeightedAllocator
+
+### RankBasedFGPAllocator (SPT)
+
+::: pyalloq.classical.optimizers.spt.RankBasedFGPAllocator
+
+### MarketDiversityDiagnostic
+
+::: pyalloq.classical.optimizers.spt.MarketDiversityDiagnostic
+
+### OLPSAllocator
+
+::: pyalloq.classical.optimizers.olps.OLPSAllocator
+
+### FractionalKellyAllocator
+
+::: pyalloq.classical.optimizers.kelly.FractionalKellyAllocator
+
+---
+
+## Path, Multi-Speed & Invariant Allocators
+
+### SignaturePortfolioAllocator
+
+::: pyalloq.classical.optimizers.signature_trading.SignaturePortfolioAllocator
+
+### GarleanuPedersenAllocator
+
+::: pyalloq.classical.optimizers.aim_portfolio.GarleanuPedersenAllocator
+
+### IRMRegularizedAllocator
+
+::: pyalloq.classical.optimizers.irm.IRMRegularizedAllocator
+
+---
+
+## Institutional Constraints
+
+### CombinatorialConstraintSpec
+
+::: pyalloq_core.constraints.CombinatorialConstraintSpec
+
+### CentralBookOptimizer
+
+::: pyalloq.classical.optimizers.central_book.CentralBookOptimizer
+
+---
+
+## Tax-Aware Direct Indexing & Asset Location
+
+### TaxAwareDirectIndexingAllocator
+
+::: pyalloq.classical.optimizers.tax_aware.TaxAwareDirectIndexingAllocator
+
+### AccountSpec
+
+::: pyalloq.classical.optimizers.asset_location.AccountSpec
+
+### MultiAccountAllocationResult
+
+::: pyalloq.classical.optimizers.asset_location.MultiAccountAllocationResult
+
+### MultiAccountAssetLocationAllocator
+
+::: pyalloq.classical.optimizers.asset_location.MultiAccountAssetLocationAllocator
+
+---
+
+## Multi-Currency FX Hedging
+
+### CurrencyHedgedAllocator
+
+::: pyalloq.classical.optimizers.currency_hedged.CurrencyHedgedAllocator

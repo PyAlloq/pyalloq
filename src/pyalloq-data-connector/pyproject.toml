@@ -33,7 +33,10 @@ dependencies = [
 [project.optional-dependencies]
 edgar = ["edgartools>=3.0"]
 parquet = ["pyarrow>=14.0"]
+microstructure = ["databento>=0.40"]
+crypto = ["ccxt>=4.0"]
 all-documents = ["edgartools>=3.0", "pyarrow>=14.0"]
+all-exogenous = ["databento>=0.40", "ccxt>=4.0", "pyarrow>=14.0"]
 
 [dependency-groups]
 dev = [

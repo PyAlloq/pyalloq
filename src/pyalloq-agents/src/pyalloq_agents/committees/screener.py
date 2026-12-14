@@ -13,6 +13,7 @@ from pyalloq_core.interfaces import (
     BaseReturnEstimator,
 )
 from pyalloq_core.pipeline import StrategyPipeline
+from pyalloq_core.state import PortfolioState
 
 from pyalloq_agents.context import AgentRunContext
 from pyalloq_agents.errors import FallbackReason
@@ -395,6 +396,7 @@ class ScreenedPipeline(StrategyPipeline):
         data: MarketData,
         selected: list[str],
         current_weights: pd.Series | None,
+        portfolio_state: PortfolioState | None = None,
     ) -> pd.Series:
         full_assets = list(data.prices.columns)
         sub_data = (
@@ -418,6 +420,12 @@ class ScreenedPipeline(StrategyPipeline):
             call_kwargs["current_weights"] = current_weights.reindex(selected).fillna(
                 0.0
             )
+        if (
+            portfolio_state is not None
+            and "portfolio_state" not in call_kwargs
+            and self._supports_portfolio_state()
+        ):
+            call_kwargs["portfolio_state"] = portfolio_state
 
         result = self.allocator.allocate(
             sub_data,
@@ -436,19 +444,25 @@ class ScreenedPipeline(StrategyPipeline):
         self,
         data: MarketData,
         current_weights: pd.Series | None = None,
+        portfolio_state: PortfolioState | None = None,
     ) -> pd.Series:
         """Screen universe first, optimize over screened subset, and reindex."""
         selected = self.screener.screen(data)
-        return self._allocate_subset(data, selected, current_weights)
+        return self._allocate_subset(
+            data, selected, current_weights, portfolio_state=portfolio_state
+        )
 
     async def agenerate_weights(
         self,
         data: MarketData,
         current_weights: pd.Series | None = None,
+        portfolio_state: PortfolioState | None = None,
     ) -> pd.Series:
         """Async counterpart to :meth:`generate_weights`."""
         selected = await self.screener.ascreen(data)
-        return self._allocate_subset(data, selected, current_weights)
+        return self._allocate_subset(
+            data, selected, current_weights, portfolio_state=portfolio_state
+        )
 
 
 __all__ = [

@@ -5,6 +5,7 @@ from .conformal import (
     ConformalPIDCalibrator,
     ConformalRiskController,
 )
+from .constraints import CombinatorialConstraintSpec
 from .data import MarketData, ScenarioMarketData
 from .discrete import DiscreteAllocationResult, DiscreteShareAllocator
 from .documents import CausalityClock, DocumentCorpus, TextDocument
@@ -16,7 +17,14 @@ from .enums import (
     DataFrequency,
     ObjectiveFunction,
 )
+from .exogenous import ExogenousDataset
 from .features import FeatureMeta, FeatureRole, FeatureScope, RelationalTensor
+from .financing import (
+    BaseFinancingModel,
+    FinancingBreakdown,
+    FlatBorrowFinancingModel,
+    ScheduleFinancingModel,
+)
 from .interfaces import (
     BaseAllocator,
     BaseCovarianceEstimator,
@@ -50,6 +58,15 @@ from .results import (
     OptimizationResult,
     RegimeState,
 )
+from .state import (
+    BaseTaxRules,
+    PortfolioState,
+    RealizedTaxEvent,
+    TaxExecutionSummary,
+    TaxLot,
+    TaxLotLedger,
+    USTaxRules,
+)
 from .telemetry import (
     AgentTrace,
     AuditBurnEntry,
@@ -69,15 +86,18 @@ __all__ = [
     "BacktestResult",
     "BaseAllocator",
     "BaseCovarianceEstimator",
+    "BaseFinancingModel",
     "BaseMetaWeightingStrategy",
     "BaseRegimeDetector",
     "BaseReturnEstimator",
     "BaseScenarioEstimator",
     "BaseScenarioGenerator",
+    "BaseTaxRules",
     "BaseViewGenerator",
     "CADTSBanditStrategy",
     "CBCEStrategy",
     "CausalityClock",
+    "CombinatorialConstraintSpec",
     "ConformalIntervalResult",
     "ConformalMethod",
     "ConformalPIDCalibrator",
@@ -93,24 +113,34 @@ __all__ = [
     "DocumentCorpus",
     "DualScaledSwitchingCostStrategy",
     "EllipticalShrinkageStrategy",
+    "ExogenousDataset",
     "FeatureMeta",
     "FeatureRole",
     "FeatureScope",
+    "FinancingBreakdown",
     "FixedShareStrategy",
+    "FlatBorrowFinancingModel",
     "MarketData",
     "MonteCarloResult",
     "MultiPeriodOptimizationResult",
     "ObjectiveFunction",
     "OptimizationResult",
     "ParallelMonteCarloEngine",
+    "PortfolioState",
+    "RealizedTaxEvent",
     "RegimeState",
     "RegimeTraceEntry",
     "RelationalTensor",
     "SafetyInterventionEntry",
     "ScenarioMarketData",
+    "ScheduleFinancingModel",
     "StrategyPipeline",
     "SwitchingCostOLOStrategy",
+    "TaxExecutionSummary",
+    "TaxLot",
+    "TaxLotLedger",
     "TextDocument",
+    "USTaxRules",
     "WeightedFractionalStrategy",
     "compute_optimal_universe_size",
     "cov_to_corr",

@@ -65,7 +65,11 @@ This installs `pyalloq`, `pyalloq-core`, `pyalloq-backtest`, `pyalloq-data-conne
 |-------|-------------|----------|
 | `[dl]` | `torch>=2.0`, `timesfm==3.0.1` | Deep learning & foundation model estimators |
 | `[rl]` | `stable-baselines3`, `gymnasium` | Reinforcement learning allocators |
-| `[all-ml]` | All of the above | Full ML stack |
+| `[mip]` | `pyscipopt>=5.0` | Optional native MIQP/MISOCP branch-and-bound solver (default built-in `HIGHS` + `CLARABEL` Outer Approximation requires no extra install) |
+| `[all-ml]` | `torch`, `timesfm`, `stable-baselines3`, `gymnasium` | Full ML/DL/RL stack |
+| `pyalloq-data-connector[microstructure]` | `databento>=0.40` | Databento L1/L2/tick microstructure reductions |
+| `pyalloq-data-connector[crypto]` | `ccxt>=4.0` | Perpetual swap funding & live orderbook snapshots |
+| `pyalloq-data-connector[all-exogenous]` | `databento`, `ccxt` | All exogenous microstructure & crypto adapters |
 | `pyalloq-agents[openai]` | `openai>=1.40` | Native OpenAI SDK adapter |
 | `pyalloq-agents[gemini]` | `google-genai>=1.0` | Native Google Gemini SDK adapter |
 | `pyalloq-agents[mistral]` | `mistralai>=1.0` | Native Mistral SDK adapter |

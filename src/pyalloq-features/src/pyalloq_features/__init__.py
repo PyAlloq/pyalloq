@@ -1,4 +1,8 @@
-from pyalloq_features.aligners import EventScheduleAligner, PointInTimeAligner
+from pyalloq_features.aligners import (
+    EventScheduleAligner,
+    ExogenousFeatureBridge,
+    PointInTimeAligner,
+)
 from pyalloq_features.core import (
     BaseFeatureTransformer,
     CausalityViolationError,
@@ -23,6 +27,7 @@ from pyalloq_features.governance import (
     CausalOrthogonalizer,
     ClusteredMDASelector,
     RedundancyPruner,
+    RegimeInvariantFeatureSelector,
     RollingRankICSelector,
 )
 from pyalloq_features.presets import (
@@ -104,6 +109,7 @@ __all__ = [
     "EntropyTransformer",
     "EventDecayKernelTransformer",
     "EventScheduleAligner",
+    "ExogenousFeatureBridge",
     "ExpandingZScoreScaler",
     "FeatureDiagnostics",
     "FeatureDiagnosticsReport",
@@ -132,6 +138,7 @@ __all__ = [
     "RankGaussTransformer",
     "RealizedVolatilityAndSemivarianceTransformer",
     "RedundancyPruner",
+    "RegimeInvariantFeatureSelector",
     "RollingRankICSelector",
     "RollingRobustScaler",
     "RollingZScoreScaler",
