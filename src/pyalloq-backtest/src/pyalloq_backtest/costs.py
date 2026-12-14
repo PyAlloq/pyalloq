@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, TypeAlias, cast
 
 import pandas as pd
 from pyalloq_core.financing import (
@@ -13,9 +13,9 @@ from pyalloq_core.financing import (
 if TYPE_CHECKING:
     import torch
 
-    CostData = pd.Series | pd.DataFrame | torch.Tensor
+    CostData: TypeAlias = pd.Series | pd.DataFrame | torch.Tensor
 else:
-    CostData = pd.Series | pd.DataFrame | Any
+    CostData: TypeAlias = pd.Series | pd.DataFrame | Any
 
 
 class BaseCostModel(ABC):
