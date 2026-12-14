@@ -319,3 +319,11 @@ Documented in [Deep Learning API Reference](dl.md#pyalloq.dl.estimators.e2e.mode
 ### IRMRegularizedAllocator
 
 ::: pyalloq.classical.optimizers.irm.IRMRegularizedAllocator
+
+---
+
+## Institutional Constraints
+
+### CombinatorialConstraintSpec
+
+::: pyalloq_core.constraints.CombinatorialConstraintSpec

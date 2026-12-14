@@ -133,6 +133,32 @@ from pyalloq import MarkowitzAllocator, ObjectiveFunction
     )
     ```
 
+#### Combinatorial Constraints (Cardinality, Buy-In & Trade Deadbands)
+
+`MarkowitzAllocator`, `MeanCVaRAllocator`, and `CDaRAllocator` accept an optional `CombinatorialConstraintSpec` to enforce mixed-integer constraints **jointly inside the optimization** instead of relying on sub-optimal post-hoc rounding:
+
+- **Hard Cardinality (`max_assets`, `min_assets`)**: Enforce \(\sum_i z_i \le K\) directly during optimization.
+- **Semi-Continuous Buy-In Thresholds (`min_position`, `max_position`)**: Require any selected position to satisfy \(|w_i| \ge w_{\min}\) or be exact zero.
+- **Trade Deadbands & Trade Counts (`min_trade`, `max_trades`)**: Skip rebalances smaller than `min_trade` relative to `current_weights` and cap the total number of traded names.
+
+When a native MIQP solver (such as `SCIP` via `pip install pyalloq[mip]`, `GUROBI`, or `MOSEK`) is installed, quadratic combinatorial objectives solve directly in one branch-and-bound call. Without external solvers, PyAlloq automatically falls back to a built-in Duran–Grossmann Outer-Approximation solver (`HIGHS` master MILP + `CLARABEL` subproblems) and Dinkelbach parametric iterations for `MAX_SHARPE`. Discrete share and round-lot sizing stays decoupled in `DiscreteShareAllocator`.
+
+```python
+from pyalloq import CombinatorialConstraintSpec, MarkowitzAllocator, ObjectiveFunction
+
+spec = CombinatorialConstraintSpec(
+    max_assets=15,
+    min_position=0.02,
+    max_position=0.15,
+    min_trade=0.01,
+)
+comb_alloc = MarkowitzAllocator(
+    tickers=data.assets,
+    objective=ObjectiveFunction.MAX_SHARPE,
+    combinatorial_constraints=spec,
+)
+```
+
 ---
 
 ### Conditional Value-at-Risk & Drawdown (`MeanCVaRAllocator` & `CDaRAllocator`)

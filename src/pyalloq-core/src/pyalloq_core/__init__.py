@@ -5,6 +5,7 @@ from .conformal import (
     ConformalPIDCalibrator,
     ConformalRiskController,
 )
+from .constraints import CombinatorialConstraintSpec
 from .data import MarketData, ScenarioMarketData
 from .discrete import DiscreteAllocationResult, DiscreteShareAllocator
 from .documents import CausalityClock, DocumentCorpus, TextDocument
@@ -89,6 +90,7 @@ __all__ = [
     "CADTSBanditStrategy",
     "CBCEStrategy",
     "CausalityClock",
+    "CombinatorialConstraintSpec",
     "ConformalIntervalResult",
     "ConformalMethod",
     "ConformalPIDCalibrator",

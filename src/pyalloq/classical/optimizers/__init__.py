@@ -1,3 +1,5 @@
+from pyalloq_core.constraints import CombinatorialConstraintSpec
+
 from pyalloq.classical.optimizers.aim_portfolio import GarleanuPedersenAllocator
 from pyalloq.classical.optimizers.conformal import (
     ConformalKellyOverlay,
@@ -59,6 +61,7 @@ from pyalloq.classical.optimizers.wasserstein_dro import WassersteinDROAllocator
 __all__ = [
     "CDaRAllocator",
     "CPPSAllocator",
+    "CombinatorialConstraintSpec",
     "ConformalKellyOverlay",
     "ConformalSafetyGateAllocator",
     "DiversityWeightedAllocator",

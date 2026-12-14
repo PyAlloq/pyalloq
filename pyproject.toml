@@ -65,6 +65,7 @@ dev = [
 [project.optional-dependencies]
 dl = ["torch>=2.0", "timesfm==3.0.1"]
 rl = ["stable-baselines3>=2.0", "gymnasium>=0.29"]
+mip = ["pyscipopt>=5.0"]
 all-ml = ["pyalloq[dl,rl]"]
 dev = [
   "pytest>=8",
@@ -128,6 +129,7 @@ module = [
     "databento.*",
     "ccxt.*",
     "pyarrow.*",
+    "pyscipopt.*",
 ]
 ignore_missing_imports = true
 

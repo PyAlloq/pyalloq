@@ -1,12 +1,23 @@
+from collections.abc import Mapping
 from typing import Any
 
 import cvxpy as cp
 import numpy as np
 import pandas as pd
+from pyalloq_core.constraints import CombinatorialConstraintSpec
 from pyalloq_core.data import MarketData
 from pyalloq_core.enums import ObjectiveFunction
 from pyalloq_core.interfaces import BaseAllocator
 from pyalloq_core.results import OptimizationResult
+
+from pyalloq.classical.optimizers._miqp_solver import (
+    build_combinatorial_portfolio_constraints,
+    clean_combinatorial_weights,
+    solve_combinatorial_convex,
+    solve_dinkelbach_max_sharpe,
+    solve_milp_problem,
+    tighten_bounds_for_spec,
+)
 
 
 class MarkowitzAllocator(BaseAllocator):
@@ -37,6 +48,7 @@ class MarkowitzAllocator(BaseAllocator):
         sector_mapper: dict[str, str] | pd.Series | None = None,
         sector_lower: dict[str, float] | None = None,
         sector_upper: dict[str, float] | None = None,
+        combinatorial_constraints: CombinatorialConstraintSpec | None = None,
     ) -> None:
         super().__init__(tickers or [])
         self.objective = objective
@@ -50,14 +62,21 @@ class MarkowitzAllocator(BaseAllocator):
         self.sector_mapper = sector_mapper
         self.sector_lower = sector_lower
         self.sector_upper = sector_upper
+        self.combinatorial_constraints = combinatorial_constraints
 
-    def _resolve_bounds(self, assets: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    def _resolve_bounds(
+        self,
+        assets: list[str],
+        comb_spec: CombinatorialConstraintSpec | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
         n = len(assets)
         if isinstance(self.weight_bounds, tuple):
             low, high = float(self.weight_bounds[0]), float(self.weight_bounds[1])
             if self.market_neutral and low >= 0.0:
                 low = -high
-            return np.full(n, low, dtype=float), np.full(n, high, dtype=float)
+            lb = np.full(n, low, dtype=float)
+            ub = np.full(n, high, dtype=float)
+            return tighten_bounds_for_spec(lb, ub, comb_spec)
 
         lb = np.zeros(n, dtype=float)
         ub = np.ones(n, dtype=float)
@@ -66,7 +85,7 @@ class MarkowitzAllocator(BaseAllocator):
             b = self.weight_bounds.get(asset, (default_low, 1.0))
             lb[idx] = float(b[0])
             ub[idx] = float(b[1])
-        return lb, ub
+        return tighten_bounds_for_spec(lb, ub, comb_spec)
 
     def _resolve_sector_constraints(
         self,
@@ -217,8 +236,29 @@ class MarkowitzAllocator(BaseAllocator):
 
         target_ret = kwargs.get("target_return", self.target_return)
         target_vol = kwargs.get("target_volatility", self.target_volatility)
+        comb_spec: CombinatorialConstraintSpec | None = kwargs.get(
+            "combinatorial_constraints", self.combinatorial_constraints
+        )
 
-        lb, ub = self._resolve_bounds(assets)
+        lb, ub = self._resolve_bounds(assets, comb_spec=comb_spec)
+        if comb_spec is not None and comb_spec.is_active_for(
+            current_weights is not None
+        ):
+            return self._allocate_combinatorial(
+                data=data,
+                cov_matrix=cov_matrix,
+                assets=assets,
+                sigma_vals_np=sigma_vals_np,
+                expected_returns=expected_returns,
+                rf=rf,
+                lb=lb,
+                ub=ub,
+                comb_spec=comb_spec,
+                current_weights=current_weights,
+                target_ret=target_ret,
+                target_vol=target_vol,
+            )
+
         has_custom_sharpe_constraints = (
             self.market_neutral
             or self.max_leverage is not None
@@ -466,6 +506,7 @@ class MarkowitzAllocator(BaseAllocator):
             sector_mapper=self.sector_mapper,
             sector_lower=self.sector_lower,
             sector_upper=self.sector_upper,
+            combinatorial_constraints=self.combinatorial_constraints,
         )
         res_min = min_vol_alloc.allocate(
             data, cov_matrix=cov_matrix, expected_returns=expected_returns
@@ -476,20 +517,49 @@ class MarkowitzAllocator(BaseAllocator):
             else float(np.min(mu_vals))
         )
 
-        _lb, _ub = self._resolve_bounds(assets)
-        w_max = cp.Variable(len(assets))
-        c_max = self._build_standard_constraints(w_max, assets, data)
-        prob_max = cp.Problem(cp.Maximize(mu_vals @ w_max), c_max)
-        try:
-            prob_max.solve()
-        except cp.SolverError:
-            prob_max.solve(solver=cp.SCS)
-        max_ret = (
-            float(prob_max.value)
-            if prob_max.status in ("optimal", "optimal_inaccurate")
-            and prob_max.value is not None
-            else float(np.max(mu_vals))
+        lb_ef, ub_ef = self._resolve_bounds(
+            assets, comb_spec=self.combinatorial_constraints
         )
+        w_max = cp.Variable(len(assets))
+        if (
+            self.combinatorial_constraints is not None
+            and self.combinatorial_constraints.has_active_position_binaries
+        ):
+            c_max, _ = build_combinatorial_portfolio_constraints(
+                w_max,
+                assets,
+                data,
+                lb_ef,
+                ub_ef,
+                self.combinatorial_constraints,
+                market_neutral=self.market_neutral,
+                fully_invested=True,
+                max_leverage=self.max_leverage,
+                sector_mapper=self.sector_mapper,
+                sector_lower=self.sector_lower,
+                sector_upper=self.sector_upper,
+            )
+            prob_max = cp.Problem(cp.Maximize(mu_vals @ w_max), c_max)
+            max_status, _ = solve_milp_problem(prob_max, self.combinatorial_constraints)
+            max_ret = (
+                float(prob_max.value)
+                if max_status in ("OPTIMAL", "OPTIMAL_INACCURATE")
+                and prob_max.value is not None
+                else float(np.max(mu_vals))
+            )
+        else:
+            c_max = self._build_standard_constraints(w_max, assets, data)
+            prob_max = cp.Problem(cp.Maximize(mu_vals @ w_max), c_max)
+            try:
+                prob_max.solve()
+            except cp.SolverError:
+                prob_max.solve(solver=cp.SCS)
+            max_ret = (
+                float(prob_max.value)
+                if prob_max.status in ("optimal", "optimal_inaccurate")
+                and prob_max.value is not None
+                else float(np.max(mu_vals))
+            )
 
         target_grid = np.linspace(min_ret, max_ret - 1e-6, n_points)
         frontier: list[OptimizationResult] = []
@@ -505,6 +575,7 @@ class MarkowitzAllocator(BaseAllocator):
                 sector_mapper=self.sector_mapper,
                 sector_lower=self.sector_lower,
                 sector_upper=self.sector_upper,
+                combinatorial_constraints=self.combinatorial_constraints,
             )
             res = ef_alloc.allocate(
                 data, cov_matrix=cov_matrix, expected_returns=expected_returns
@@ -512,3 +583,219 @@ class MarkowitzAllocator(BaseAllocator):
             if "OPTIMAL" in res.status:
                 frontier.append(res)
         return frontier
+
+    def _allocate_combinatorial(
+        self,
+        *,
+        data: MarketData,
+        cov_matrix: pd.DataFrame,
+        assets: list[str],
+        sigma_vals_np: np.ndarray,
+        expected_returns: pd.Series | None,
+        rf: float,
+        lb: np.ndarray,
+        ub: np.ndarray,
+        comb_spec: CombinatorialConstraintSpec,
+        current_weights: pd.Series | None,
+        target_ret: float | None,
+        target_vol: float | None,
+    ) -> OptimizationResult:
+        n_assets = len(assets)
+        w_prev = (
+            current_weights.reindex(assets).fillna(0.0).to_numpy(dtype=np.float64)
+            if current_weights is not None
+            else None
+        )
+
+        def _base_core(
+            w_var: cp.Variable,
+            fixed_binaries: Mapping[str, np.ndarray] | None,
+            relax_binaries: bool,
+        ) -> tuple[list[Any], dict[str, cp.Variable], float]:
+            cons, bin_vars = build_combinatorial_portfolio_constraints(
+                w_var,
+                assets,
+                data,
+                lb,
+                ub,
+                comb_spec,
+                market_neutral=self.market_neutral,
+                fully_invested=True,
+                max_leverage=self.max_leverage,
+                max_turnover=self.max_turnover,
+                current_weights=current_weights,
+                sector_mapper=self.sector_mapper,
+                sector_lower=self.sector_lower,
+                sector_upper=self.sector_upper,
+                fixed_binaries=fixed_binaries,
+                relax_binaries=relax_binaries,
+            )
+            return cons, bin_vars, 0.0
+
+        obj_sign = 1.0
+        if self.objective in (
+            ObjectiveFunction.MIN_VOLATILITY,
+            ObjectiveFunction.EFFICIENT_RETURN,
+        ):
+            mu_ret_vec: np.ndarray | None = None
+            if (
+                self.objective == ObjectiveFunction.EFFICIENT_RETURN
+                or target_ret is not None
+            ):
+                if expected_returns is None:
+                    raise ValueError(
+                        "expected_returns must be provided when using EFFICIENT_RETURN or target_return."
+                    )
+                if target_ret is None:
+                    raise ValueError(
+                        "target_return must be provided for EFFICIENT_RETURN objective."
+                    )
+                mu_ret_vec = np.asarray(
+                    expected_returns.reindex(assets).values, dtype=float
+                )
+
+            def _ret_core(
+                w_var: cp.Variable,
+                fixed_binaries: Mapping[str, np.ndarray] | None,
+                relax_binaries: bool,
+            ) -> tuple[list[Any], dict[str, cp.Variable], float]:
+                cons, bin_vars, extra = _base_core(
+                    w_var, fixed_binaries, relax_binaries
+                )
+                if mu_ret_vec is not None and target_ret is not None:
+                    cons.append(mu_ret_vec @ w_var >= float(target_ret))
+                return cons, bin_vars, extra
+
+            quad_Q = 2.0 * (sigma_vals_np + self.l2_gamma * np.eye(n_assets))
+            solve_res = solve_combinatorial_convex(
+                n_assets=n_assets,
+                spec=comb_spec,
+                build_linear_core=_ret_core,
+                quad_Q=quad_Q,
+                backend_prefix="miqp",
+            )
+        elif self.objective == ObjectiveFunction.EFFICIENT_RISK:
+            if expected_returns is None:
+                raise ValueError(
+                    "expected_returns need to be provided for EFFICIENT_RISK objective."
+                )
+            if target_vol is None:
+                raise ValueError(
+                    "target_volatility must be provided for EFFICIENT_RISK objective."
+                )
+            mu_vals = np.asarray(expected_returns.reindex(assets).values, dtype=float)
+            quad_Q_eff = (
+                2.0 * self.l2_gamma * np.eye(n_assets) if self.l2_gamma > 0.0 else None
+            )
+            solve_res = solve_combinatorial_convex(
+                n_assets=n_assets,
+                spec=comb_spec,
+                build_linear_core=_base_core,
+                quad_Q=quad_Q_eff,
+                linear_c=-mu_vals,
+                quad_constraint_G=sigma_vals_np,
+                quad_constraint_rhs=float(target_vol) ** 2,
+                backend_prefix="miqcp",
+            )
+            obj_sign = -1.0
+        elif self.objective == ObjectiveFunction.MAX_RETURN:
+            if expected_returns is None:
+                raise ValueError(
+                    "expected_returns need to be provided for using MAX_RETURN objective."
+                )
+            mu_vals = np.asarray(expected_returns.reindex(assets).values, dtype=float)
+            if isinstance(data.risk_aversion, pd.Series):
+                risk_aversion = float(data.risk_aversion.iloc[-1])
+            else:
+                risk_aversion = float(data.risk_aversion)
+            quad_Q_util = 2.0 * (
+                risk_aversion * sigma_vals_np + self.l2_gamma * np.eye(n_assets)
+            )
+            solve_res = solve_combinatorial_convex(
+                n_assets=n_assets,
+                spec=comb_spec,
+                build_linear_core=_base_core,
+                quad_Q=quad_Q_util,
+                linear_c=-mu_vals,
+                backend_prefix="miqp",
+            )
+            obj_sign = -1.0
+        elif self.objective == ObjectiveFunction.MAX_SHARPE:
+            if expected_returns is None:
+                raise ValueError(
+                    "expected_returns need to be provided for using MAX_SHARPE objective."
+                )
+            mu_vals = np.asarray(expected_returns.reindex(assets).values, dtype=float)
+            mu_excess = mu_vals - (0.0 if self.market_neutral else rf)
+            solve_res = solve_dinkelbach_max_sharpe(
+                n_assets=n_assets,
+                mu_excess=mu_excess,
+                sigma_vals=sigma_vals_np,
+                l2_gamma=self.l2_gamma,
+                spec=comb_spec,
+                build_linear_core=_base_core,
+            )
+        else:
+            raise NotImplementedError(
+                f"Objective: {self.objective} is not implemented."
+            )
+
+        if (
+            solve_res.status not in ("OPTIMAL", "OPTIMAL_INACCURATE")
+            or solve_res.weights is None
+        ):
+            fallback_idx = self.tickers if self.tickers else assets
+            return OptimizationResult(
+                name=f"Markowitz_{self.objective.name}",
+                weights=pd.Series(0.0, index=fallback_idx),
+                status=solve_res.status,
+                metadata={
+                    "backend": solve_res.backend,
+                    "solver_used": solve_res.solver_used,
+                    "iterations": solve_res.iterations,
+                    "gap": solve_res.gap,
+                },
+            )
+
+        weights = clean_combinatorial_weights(
+            solve_res.weights,
+            lb,
+            ub,
+            comb_spec,
+            market_neutral=self.market_neutral,
+            fully_invested=True,
+            active_mask=solve_res.active_mask,
+            w_prev=w_prev,
+        )
+        vol = float(np.sqrt(max(float(weights.T @ sigma_vals_np @ weights), 0.0)))
+        exp_ret: float | None = None
+        sharpe: float | None = None
+        if expected_returns is not None:
+            mu_arr = np.asarray(expected_returns.reindex(assets).values, dtype=float)
+            exp_ret = float(mu_arr @ weights)
+            sharpe = (
+                (exp_ret - (0.0 if self.market_neutral else rf)) / vol
+                if vol > 1e-12
+                else 0.0
+            )
+
+        obj_val = (
+            obj_sign * float(solve_res.objective_value)
+            if solve_res.objective_value is not None
+            else None
+        )
+        return OptimizationResult(
+            name=f"Markowitz_{self.objective.name}",
+            weights=pd.Series(weights, index=cov_matrix.index),
+            status=solve_res.status,
+            expected_return=exp_ret,
+            volatility=vol,
+            sharpe_ratio=sharpe,
+            metadata={
+                "objective_value": obj_val,
+                "solver_used": solve_res.solver_used,
+                "backend": solve_res.backend,
+                "iterations": solve_res.iterations,
+                "gap": solve_res.gap,
+            },
+        )
