@@ -3,8 +3,10 @@ from typing import Any, cast
 import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData
+from pyalloq_core.financing import BaseFinancingModel
 from pyalloq_core.pipeline import StrategyPipeline
 from pyalloq_core.results import BacktestResult
+from pyalloq_core.state import PortfolioState
 
 from pyalloq_backtest.benchmark import BacktestTracker
 from pyalloq_backtest.costs import BaseCostModel, CostData, FlatBpsCostModel
@@ -27,7 +29,12 @@ class WalkForwardEngine:
         track_trial: bool = True,
         feature_pipeline: Any | None = None,
         audit_features: bool = False,
+        financing_model: BaseFinancingModel | None = None,
+        initial_nav: float = 1.0,
     ) -> None:
+        nav_val = float(initial_nav)
+        if not np.isfinite(nav_val) or nav_val <= 0.0:
+            raise ValueError("initial_nav must be finite and strictly positive.")
         self.pipeline = pipeline
         self.rebalance_freq = rebalance_freq
         self.drift_weights = drift_weights
@@ -38,6 +45,8 @@ class WalkForwardEngine:
         self.track_trial = track_trial
         self.feature_pipeline = feature_pipeline
         self.audit_features = bool(audit_features)
+        self.financing_model = financing_model
+        self.initial_nav = nav_val
 
         self.splitter = splitter or RollingWindowSplitter(lookback_window=252)
         self.cost_model = cost_model or FlatBpsCostModel(bps=10.0)
@@ -144,16 +153,22 @@ class WalkForwardEngine:
         spread_costs_arr = np.zeros(n_dates, dtype=np.float64)
         impact_costs_arr = np.zeros(n_dates, dtype=np.float64)
         borrow_costs_arr = np.zeros(n_dates, dtype=np.float64)
+        short_rebates_arr = np.zeros(n_dates, dtype=np.float64)
+        margin_interest_arr = np.zeros(n_dates, dtype=np.float64)
+        financing_drag_arr = np.zeros(n_dates, dtype=np.float64)
         gross_port_ret_arr = np.full(n_dates, np.nan, dtype=np.float64)
         paper_port_ret_arr = np.full(n_dates, np.nan, dtype=np.float64)
 
         active = False
+        nav = float(self.initial_nav)
         current_post_rebalance_w = np.zeros(n_assets, dtype=np.float64)
         current_target_w = np.zeros(n_assets, dtype=np.float64)
         daily_borrow_rate = (self.short_borrow_bps / 10000.0) / 252.0
 
         for t_idx, raw_dt in enumerate(all_dates):
             dt = pd.Timestamp(raw_dt)
+            gross_r = 0.0
+            fin_drag = 0.0
             if active:
                 # 1. Hold `current_post_rebalance_w` entering day t_idx
                 held_w = current_post_rebalance_w.copy()
@@ -162,7 +177,30 @@ class WalkForwardEngine:
                 asset_r = rets_aligned[t_idx]
                 cash_w = max(0.0, 1.0 - float(np.sum(held_w)))
                 short_exposure = float(np.sum(np.maximum(0.0, -held_w)))
-                borrow_cost = short_exposure * daily_borrow_rate
+                if self.financing_model is not None:
+                    held_w_series = pd.Series(held_w, index=assets)
+                    fin_feats = self._extract_features_slice(working_data, dt)
+                    entering_state = PortfolioState(
+                        as_of=dt,
+                        nav=nav,
+                        cash=float(nav * (1.0 - float(np.sum(held_w)))),
+                        weights=held_w_series,
+                    )
+                    fin = self.financing_model.calculate_daily_financing(
+                        held_w_series,
+                        risk_free_rate=float(rf_daily[t_idx] * 252.0),
+                        features_slice=fin_feats,
+                        portfolio_state=entering_state,
+                    )
+                    borrow_cost = fin.borrow_cost
+                    short_rebate = fin.short_rebate
+                    margin_interest = fin.margin_interest
+                    fin_drag = fin.net_drag
+                else:
+                    borrow_cost = short_exposure * daily_borrow_rate
+                    short_rebate = 0.0
+                    margin_interest = 0.0
+                    fin_drag = borrow_cost
 
                 gross_r = float(np.dot(held_w, asset_r)) + cash_w * float(
                     rf_daily[t_idx]
@@ -176,7 +214,10 @@ class WalkForwardEngine:
                 paper_port_ret_arr[t_idx] = paper_r
 
                 borrow_costs_arr[t_idx] += borrow_cost
-                costs_arr[t_idx] += borrow_cost
+                short_rebates_arr[t_idx] += short_rebate
+                margin_interest_arr[t_idx] += margin_interest
+                financing_drag_arr[t_idx] += fin_drag
+                costs_arr[t_idx] += fin_drag
 
                 # 2. Drift weights to end of day t_idx (pre-rebalance w_t^-)
                 if self.drift_weights:
@@ -194,6 +235,9 @@ class WalkForwardEngine:
             else:
                 pre_reb_w = np.zeros(n_assets, dtype=np.float64)
 
+            day_rebalance_cost = 0.0
+            was_active = active
+
             # 3. Check if dt is a scheduled rebalance date
             if dt in split_windows:
                 data_window = split_windows[dt]
@@ -203,8 +247,42 @@ class WalkForwardEngine:
                 current_w_series = (
                     pd.Series(pre_reb_w, index=assets) if active else None
                 )
+                nav_pre_reb = (
+                    max(1e-12, nav * (1.0 + gross_r - fin_drag)) if active else nav
+                )
+                pre_reb_w_series = pd.Series(pre_reb_w, index=assets)
+                shares_series: pd.Series | None = None
+                if len(data_window.prices) > 0:
+                    latest_px = (
+                        data_window.prices.iloc[-1]
+                        .reindex(assets)
+                        .to_numpy(dtype=np.float64)
+                    )
+                    valid_px = np.isfinite(latest_px) & (latest_px > 0.0)
+                    if np.any(valid_px):
+                        shares_vals = np.where(
+                            valid_px,
+                            (pre_reb_w * nav_pre_reb)
+                            / np.where(valid_px, latest_px, 1.0),
+                            0.0,
+                        )
+                        shares_series = pd.Series(shares_vals, index=assets)
+                cash_pre_reb = (
+                    float(nav_pre_reb * (1.0 - float(np.sum(pre_reb_w))))
+                    if active
+                    else float(nav_pre_reb)
+                )
+                portfolio_state = PortfolioState(
+                    as_of=dt,
+                    nav=nav_pre_reb,
+                    cash=cash_pre_reb,
+                    weights=pre_reb_w_series,
+                    shares=shares_series,
+                )
                 weights = self.pipeline.generate_weights(
-                    data_window, current_weights=current_w_series
+                    data_window,
+                    current_weights=current_w_series,
+                    portfolio_state=portfolio_state,
                 ).copy()
                 weights = weights.reindex(assets, fill_value=0.0)
                 if self.max_gross_leverage is not None:
@@ -241,12 +319,18 @@ class WalkForwardEngine:
                     spread_costs_arr[t_idx] += spread_val
                     impact_costs_arr[t_idx] += impact_val
                     costs_arr[t_idx] += cost_val
+                    day_rebalance_cost = cost_val
                     current_post_rebalance_w = target_w.copy()
                     active = True
                 else:
                     current_post_rebalance_w = pre_reb_w.copy()
             elif active:
                 current_post_rebalance_w = pre_reb_w.copy()
+
+            if was_active:
+                nav = max(1e-12, nav * (1.0 + gross_r - fin_drag - day_rebalance_cost))
+            elif active and day_rebalance_cost != 0.0:
+                nav = max(1e-12, nav * (1.0 - day_rebalance_cost))
 
         df_rebalance_targets = pd.DataFrame(weights_history).reindex(
             columns=data.prices.columns, fill_value=0.0
@@ -265,6 +349,9 @@ class WalkForwardEngine:
                 "spread_cost": spread_costs_arr,
                 "impact_cost": impact_costs_arr,
                 "borrow_cost": borrow_costs_arr,
+                "short_rebate": short_rebates_arr,
+                "margin_interest": margin_interest_arr,
+                "net_financing_cost": financing_drag_arr,
                 "total_cost": costs_arr,
             },
             index=all_dates,
@@ -317,4 +404,14 @@ class WalkForwardEngine:
             gross_returns=gross_returns_series,
             paper_returns=paper_returns_series,
             cost_breakdown=cost_breakdown_df,
+            metadata={
+                "financing_breakdown": {
+                    "initial_nav": float(self.initial_nav),
+                    "terminal_nav": float(nav),
+                    "total_borrow_cost": float(np.sum(borrow_costs_arr)),
+                    "total_short_rebate": float(np.sum(short_rebates_arr)),
+                    "total_margin_interest": float(np.sum(margin_interest_arr)),
+                    "total_financing_drag": float(np.sum(financing_drag_arr)),
+                }
+            },
         )

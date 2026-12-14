@@ -3,6 +3,11 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Union, cast
 
 import pandas as pd
+from pyalloq_core.financing import (
+    BaseFinancingModel,
+    FinancingBreakdown,
+    FlatBorrowFinancingModel,
+)
 
 if TYPE_CHECKING:
     import torch
@@ -194,3 +199,16 @@ class CompositeCostModel(BaseCostModel):
             spread_total = spread_total + s_part
             impact_total = impact_total + i_part
         return spread_total, impact_total
+
+
+__all__ = [
+    "AlmgrenChrissCostModel",
+    "BaseCostModel",
+    "BaseFinancingModel",
+    "CompositeCostModel",
+    "CostData",
+    "FinancingBreakdown",
+    "FlatBorrowFinancingModel",
+    "FlatBpsCostModel",
+    "ProportionalSpreadCostModel",
+]

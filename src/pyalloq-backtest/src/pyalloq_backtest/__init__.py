@@ -21,7 +21,10 @@ from pyalloq_backtest.benchmark import (
 from pyalloq_backtest.costs import (
     AlmgrenChrissCostModel,
     BaseCostModel,
+    BaseFinancingModel,
     CompositeCostModel,
+    FinancingBreakdown,
+    FlatBorrowFinancingModel,
     FlatBpsCostModel,
     ProportionalSpreadCostModel,
 )
@@ -60,6 +63,7 @@ __all__ = [
     "BacktestTracker",
     "BacktestTrialRecord",
     "BaseCostModel",
+    "BaseFinancingModel",
     "BaseWindowSplitter",
     "BenchmarkArena",
     "BenchmarkSuite",
@@ -70,6 +74,8 @@ __all__ = [
     "CompositeCostModel",
     "ExpandingWindowSplitter",
     "FactorAttributionResult",
+    "FinancingBreakdown",
+    "FlatBorrowFinancingModel",
     "FlatBpsCostModel",
     "FrictionalDragResult",
     "MetricsTearSheet",

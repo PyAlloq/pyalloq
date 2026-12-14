@@ -140,6 +140,26 @@ This page auto-generates documentation from the `pyalloq-core` package docstring
 
 ---
 
+## Portfolio State, Tax & Financing Contracts
+
+::: pyalloq_core.state.PortfolioState
+
+::: pyalloq_core.state.TaxLot
+
+::: pyalloq_core.state.BaseTaxRules
+
+::: pyalloq_core.state.USTaxRules
+
+::: pyalloq_core.state.TaxLotLedger
+
+::: pyalloq_core.financing.FinancingBreakdown
+
+::: pyalloq_core.financing.BaseFinancingModel
+
+::: pyalloq_core.financing.FlatBorrowFinancingModel
+
+---
+
 ## Enums & Utilities
 
 ::: pyalloq_core.enums

@@ -17,6 +17,7 @@ from .enums import (
     ObjectiveFunction,
 )
 from .features import FeatureMeta, FeatureRole, FeatureScope, RelationalTensor
+from .financing import BaseFinancingModel, FinancingBreakdown, FlatBorrowFinancingModel
 from .interfaces import (
     BaseAllocator,
     BaseCovarianceEstimator,
@@ -50,6 +51,13 @@ from .results import (
     OptimizationResult,
     RegimeState,
 )
+from .state import (
+    BaseTaxRules,
+    PortfolioState,
+    TaxLot,
+    TaxLotLedger,
+    USTaxRules,
+)
 from .telemetry import (
     AgentTrace,
     AuditBurnEntry,
@@ -69,11 +77,13 @@ __all__ = [
     "BacktestResult",
     "BaseAllocator",
     "BaseCovarianceEstimator",
+    "BaseFinancingModel",
     "BaseMetaWeightingStrategy",
     "BaseRegimeDetector",
     "BaseReturnEstimator",
     "BaseScenarioEstimator",
     "BaseScenarioGenerator",
+    "BaseTaxRules",
     "BaseViewGenerator",
     "CADTSBanditStrategy",
     "CBCEStrategy",
@@ -96,13 +106,16 @@ __all__ = [
     "FeatureMeta",
     "FeatureRole",
     "FeatureScope",
+    "FinancingBreakdown",
     "FixedShareStrategy",
+    "FlatBorrowFinancingModel",
     "MarketData",
     "MonteCarloResult",
     "MultiPeriodOptimizationResult",
     "ObjectiveFunction",
     "OptimizationResult",
     "ParallelMonteCarloEngine",
+    "PortfolioState",
     "RegimeState",
     "RegimeTraceEntry",
     "RelationalTensor",
@@ -110,7 +123,10 @@ __all__ = [
     "ScenarioMarketData",
     "StrategyPipeline",
     "SwitchingCostOLOStrategy",
+    "TaxLot",
+    "TaxLotLedger",
     "TextDocument",
+    "USTaxRules",
     "WeightedFractionalStrategy",
     "compute_optimal_universe_size",
     "cov_to_corr",

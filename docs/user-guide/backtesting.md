@@ -27,6 +27,8 @@ results = engine.run(data)
 | `rebalance_freq` | `str` | `"ME"` | Pandas offset alias: `"ME"` (monthly), `"W"` (weekly), `"QE"` (quarterly) |
 | `splitter` | `BaseWindowSplitter` | `RollingWindowSplitter(252)` | Controls how historical windows are sliced |
 | `cost_model` | `BaseCostModel` | `FlatBpsCostModel(10.0)` | Transaction cost model applied at each rebalance |
+| `financing_model` | `BaseFinancingModel \| None` | `None` | Optional daily financing model (borrow fees, short rebates, margin interest); overrides scalar `short_borrow_bps` |
+| `initial_nav` | `float` | `1.0` | Initial portfolio NAV passed into `PortfolioState` snapshots at each rebalance |
 | `feature_pipeline` | `TemporalFeaturePipeline \| None` | `None` | Optional fold-aware feature pipeline fit strictly on each training slice before inference |
 | `audit_features` | `bool` | `False` | Opt-in runtime check running `CausalLeakageAuditor` on the online pipeline before backtesting |
 

@@ -857,7 +857,11 @@ class PerformanceAttributor:
             cb = backtest_result.cost_breakdown.reindex(idx).fillna(0.0)
             spread_s = cb.get("spread_cost", costs_aligned)
             impact_s = cb.get("impact_cost", pd.Series(0.0, index=idx))
-            borrow_s = cb.get("borrow_cost", pd.Series(0.0, index=idx))
+            borrow_s = (
+                cb["net_financing_cost"]
+                if "net_financing_cost" in cb.columns
+                else cb.get("borrow_cost", pd.Series(0.0, index=idx))
+            )
         else:
             spread_s = costs_aligned.copy()
             impact_s = pd.Series(0.0, index=idx)
