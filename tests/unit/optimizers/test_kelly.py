@@ -14,11 +14,11 @@ from pyalloq import FractionalKellyAllocator, StrategyPipeline
 def _make_kelly_data(n_days: int = 120) -> MarketData:
     rng = np.random.default_rng(42)
     dates = pd.bdate_range("2024-01-02", periods=n_days)
-    r_high = rng.normal(0.0025, 0.015, size=n_days)
-    r_low = rng.normal(0.0001, 0.025, size=n_days)
+    r_high = rng.normal(0.0045, 0.012, size=n_days)
+    r_low = rng.normal(0.0002, 0.020, size=n_days)
     r_neg = rng.normal(-0.0015, 0.018, size=n_days)
     # Inject a drawdown dip mid-sample so drawdown/CDaR constraints are binding
-    r_high[40:46] -= 0.035
+    r_high[40:46] -= 0.022
     prices = pd.DataFrame(
         {
             "HIGH_EDGE": 100.0 * np.cumprod(1.0 + r_high),
@@ -39,6 +39,7 @@ def test_fractional_kelly_cash_scaling_and_edge_tilt() -> None:
         data
     )
 
+    assert full.weights["HIGH_EDGE"] > 0.5
     assert full.weights["HIGH_EDGE"] > full.weights["LOW_EDGE"]
     assert full.weights["HIGH_EDGE"] > full.weights["NEG_EDGE"]
     assert half.weights["HIGH_EDGE"] == pytest.approx(
@@ -63,18 +64,18 @@ def test_drawdown_and_cdar_constrained_kelly() -> None:
     cdar_capped = FractionalKellyAllocator(
         kelly_fraction=1.0,
         fully_invested=False,
-        max_cdar=0.06,
+        max_cdar=0.04,
         cdar_alpha=0.90,
     ).allocate(data)
 
     assert dd_capped.metadata["in_sample_max_drawdown"] <= 0.05 + 1e-4
     assert (
         dd_capped.metadata["in_sample_max_drawdown"]
-        <= unconstrained.metadata["in_sample_max_drawdown"] + 1e-6
+        < unconstrained.metadata["in_sample_max_drawdown"]
     )
     assert (
         cdar_capped.metadata["in_sample_max_drawdown"]
-        <= unconstrained.metadata["in_sample_max_drawdown"] + 1e-6
+        < unconstrained.metadata["in_sample_max_drawdown"]
     )
 
 
