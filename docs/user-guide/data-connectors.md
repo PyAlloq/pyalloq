@@ -108,3 +108,33 @@ class MyDataConnector(BaseDataConnector):
         prices = pd.DataFrame(...)
         return MarketData(prices=prices)
 ```
+
+---
+
+## Exogenous & Alternative Data Connectors
+
+Zero-key bitemporal feeds return an `ExogenousDataset` stamped with both
+`observation_date` and UTC `release_timestamp`, then align strictly into
+`MarketData` via `ExogenousFeatureBridge`:
+
+```python
+from pyalloq_data_connector import (
+    CFTCCOTClient,
+    EDGARSharesOutstandingClient,
+    NYFedPlumbingClient,
+    OFRFundingClient,
+)
+from pyalloq_features import ExogenousFeatureBridge
+
+nyfed_ds = NYFedPlumbingClient().fetch("2023-01-01", "2024-01-01")
+ofr_ds = OFRFundingClient().fetch("2023-01-01", "2024-01-01")
+shares_ds = EDGARSharesOutstandingClient().fetch(
+    "2023-01-01", "2024-01-01", tickers=data.assets
+)
+
+bridge = ExogenousFeatureBridge(
+    [nyfed_ds, ofr_ds, shares_ds],
+    compute_market_cap=True,
+)
+enriched = bridge.transform(data)
+```

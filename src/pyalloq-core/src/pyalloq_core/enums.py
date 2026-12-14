@@ -60,6 +60,18 @@ class CovariateKey(str, Enum):
     SENTIMENT_DISAGREEMENT = "sentiment_disagreement"
     LIQUIDITY_AMIHUD = "liquidity_amihud"
     SPREAD_CORWIN_SCHULTZ = "spread_corwin_schultz"
+    SOFR_RATE = "sofr_rate"
+    REPO_SPREAD = "repo_spread"
+    FUNDING_STRESS = "funding_stress"
+    DARK_POOL_RATIO = "dark_pool_ratio"
+    SHORT_VOLUME_RATIO = "short_volume_ratio"
+    ORDER_FLOW_IMBALANCE = "order_flow_imbalance"
+    VPIN = "vpin"
+    PERP_FUNDING_RATE = "perp_funding_rate"
+    OPEN_INTEREST = "open_interest"
+    STABLECOIN_SUPPLY = "stablecoin_supply"
+    SHARES_OUTSTANDING = "shares_outstanding"
+    MARKET_CAP = "market_cap"
 
 
 class CovariateMode(Enum):

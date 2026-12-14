@@ -16,6 +16,7 @@ from .enums import (
     DataFrequency,
     ObjectiveFunction,
 )
+from .exogenous import ExogenousDataset
 from .features import FeatureMeta, FeatureRole, FeatureScope, RelationalTensor
 from .financing import BaseFinancingModel, FinancingBreakdown, FlatBorrowFinancingModel
 from .interfaces import (
@@ -103,6 +104,7 @@ __all__ = [
     "DocumentCorpus",
     "DualScaledSwitchingCostStrategy",
     "EllipticalShrinkageStrategy",
+    "ExogenousDataset",
     "FeatureMeta",
     "FeatureRole",
     "FeatureScope",

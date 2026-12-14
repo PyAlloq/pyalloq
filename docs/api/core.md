@@ -138,6 +138,8 @@ This page auto-generates documentation from the `pyalloq-core` package docstring
 
 ::: pyalloq_core.features.RelationalTensor
 
+::: pyalloq_core.exogenous.ExogenousDataset
+
 ---
 
 ## Portfolio State, Tax & Financing Contracts

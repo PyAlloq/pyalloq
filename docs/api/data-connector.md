@@ -49,3 +49,23 @@
 ::: pyalloq_data_connector.documents.RSSDocumentClient
 
 ::: pyalloq_data_connector.documents.CompositeDocumentClient
+
+---
+
+## Bitemporal Exogenous Connectors & Entity Mappers
+
+::: pyalloq_data_connector.exogenous_base.BaseExogenousClient
+
+::: pyalloq_data_connector.mappers.BaseEntityMapper
+
+::: pyalloq_data_connector.mappers.TabularSecurityMasterMapper
+
+::: pyalloq_data_connector.mappers.SectorETFProxyMapper
+
+::: pyalloq_data_connector.credit_plumbing.NYFedPlumbingClient
+
+::: pyalloq_data_connector.credit_plumbing.OFRFundingClient
+
+::: pyalloq_data_connector.positioning.CFTCCOTClient
+
+::: pyalloq_data_connector.fundamentals.EDGARSharesOutstandingClient
