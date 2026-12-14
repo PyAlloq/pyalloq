@@ -331,3 +331,23 @@ Documented in [Deep Learning API Reference](dl.md#pyalloq.dl.estimators.e2e.mode
 ### CentralBookOptimizer
 
 ::: pyalloq.classical.optimizers.central_book.CentralBookOptimizer
+
+---
+
+## Tax-Aware Direct Indexing & Asset Location
+
+### TaxAwareDirectIndexingAllocator
+
+::: pyalloq.classical.optimizers.tax_aware.TaxAwareDirectIndexingAllocator
+
+### AccountSpec
+
+::: pyalloq.classical.optimizers.asset_location.AccountSpec
+
+### MultiAccountAllocationResult
+
+::: pyalloq.classical.optimizers.asset_location.MultiAccountAllocationResult
+
+### MultiAccountAssetLocationAllocator
+
+::: pyalloq.classical.optimizers.asset_location.MultiAccountAssetLocationAllocator

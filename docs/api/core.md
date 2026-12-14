@@ -148,6 +148,10 @@ This page auto-generates documentation from the `pyalloq-core` package docstring
 
 ::: pyalloq_core.state.TaxLot
 
+::: pyalloq_core.state.RealizedTaxEvent
+
+::: pyalloq_core.state.TaxExecutionSummary
+
 ::: pyalloq_core.state.BaseTaxRules
 
 ::: pyalloq_core.state.USTaxRules

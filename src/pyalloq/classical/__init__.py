@@ -23,6 +23,7 @@ from pyalloq.classical.estimators import (
     VolatilityScaledMultiHorizonEstimator,
 )
 from pyalloq.classical.optimizers import (
+    AccountSpec,
     CDaRAllocator,
     CentralBookOptimizer,
     CombinatorialConstraintSpec,
@@ -44,6 +45,8 @@ from pyalloq.classical.optimizers import (
     MAXSERAllocator,
     MeanCVaRAllocator,
     MinTorsionENBAllocator,
+    MultiAccountAllocationResult,
+    MultiAccountAssetLocationAllocator,
     MultiPeriodMPCAllocator,
     OLPSAllocator,
     ParametricPolicyAllocator,
@@ -54,11 +57,13 @@ from pyalloq.classical.optimizers import (
     RiskParityAllocator,
     SignaturePortfolioAllocator,
     StochasticScenarioMPCAllocator,
+    TaxAwareDirectIndexingAllocator,
     WassersteinDROAllocator,
     compute_minimum_torsion,
 )
 
 __all__ = [
+    "AccountSpec",
     "AlphaDecayReturnEstimator",
     "BlackLittermanCovarianceEstimator",
     "BlackLittermanEstimator",
@@ -93,6 +98,8 @@ __all__ = [
     "MeanCVaRAllocator",
     "MeanHistoricalReturnEstimator",
     "MinTorsionENBAllocator",
+    "MultiAccountAllocationResult",
+    "MultiAccountAssetLocationAllocator",
     "MultiFactorReturnEstimator",
     "MultiPeriodMPCAllocator",
     "OLPSAllocator",
@@ -108,6 +115,7 @@ __all__ = [
     "SemiCovariance",
     "SignaturePortfolioAllocator",
     "StochasticScenarioMPCAllocator",
+    "TaxAwareDirectIndexingAllocator",
     "VarianceRiskPremiumEstimator",
     "VolatilityScaledMultiHorizonEstimator",
     "WassersteinDROAllocator",

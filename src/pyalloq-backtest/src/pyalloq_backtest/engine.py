@@ -7,7 +7,7 @@ from pyalloq_core.data import MarketData
 from pyalloq_core.financing import BaseFinancingModel
 from pyalloq_core.pipeline import StrategyPipeline
 from pyalloq_core.results import BacktestResult
-from pyalloq_core.state import PortfolioState
+from pyalloq_core.state import PortfolioState, TaxLotLedger
 
 from pyalloq_backtest.benchmark import BacktestTracker
 from pyalloq_backtest.costs import BaseCostModel, CostData, FlatBpsCostModel
@@ -34,6 +34,9 @@ class WalkForwardEngine:
         financing_model: BaseFinancingModel | None = None,
         initial_nav: float = 1.0,
         risk_hooks: BaseRiskHook | Sequence[BaseRiskHook] | None = None,
+        tax_ledger: TaxLotLedger | None = None,
+        deduct_taxes_from_returns: bool = True,
+        allow_tax_loss_credit: bool = True,
     ) -> None:
         nav_val = float(initial_nav)
         if not np.isfinite(nav_val) or nav_val <= 0.0:
@@ -50,6 +53,9 @@ class WalkForwardEngine:
         self.audit_features = bool(audit_features)
         self.financing_model = financing_model
         self.initial_nav = nav_val
+        self.tax_ledger = tax_ledger
+        self.deduct_taxes_from_returns = bool(deduct_taxes_from_returns)
+        self.allow_tax_loss_credit = bool(allow_tax_loss_credit)
         if risk_hooks is None:
             self.risk_hooks: tuple[BaseRiskHook, ...] = ()
         elif isinstance(risk_hooks, BaseRiskHook):
@@ -165,6 +171,7 @@ class WalkForwardEngine:
         short_rebates_arr = np.zeros(n_dates, dtype=np.float64)
         margin_interest_arr = np.zeros(n_dates, dtype=np.float64)
         financing_drag_arr = np.zeros(n_dates, dtype=np.float64)
+        tax_costs_arr = np.zeros(n_dates, dtype=np.float64)
         gross_port_ret_arr = np.full(n_dates, np.nan, dtype=np.float64)
         paper_port_ret_arr = np.full(n_dates, np.nan, dtype=np.float64)
 
@@ -172,9 +179,71 @@ class WalkForwardEngine:
         nav = float(self.initial_nav)
         peak_nav = float(self.initial_nav)
         risk_events: list[dict[str, Any]] = []
+        active_ledger = self.tax_ledger.clone() if self.tax_ledger is not None else None
+        tot_st_gain = 0.0
+        tot_lt_gain = 0.0
+        tot_wash_disallowed = 0.0
+        tot_net_tax_dollars = 0.0
+        loss_carryforward_pool = 0.0
         current_post_rebalance_w = np.zeros(n_assets, dtype=np.float64)
         current_target_w = np.zeros(n_assets, dtype=np.float64)
         daily_borrow_rate = (self.short_borrow_bps / 10000.0) / 252.0
+
+        def _apply_tax_rebalance(
+            t_idx_step: int,
+            dt_step: pd.Timestamp,
+            post_w: np.ndarray,
+            nav_basis: float,
+            px_row: pd.Series,
+        ) -> float:
+            nonlocal \
+                tot_st_gain, \
+                tot_lt_gain, \
+                tot_wash_disallowed, \
+                tot_net_tax_dollars, \
+                loss_carryforward_pool
+            if active_ledger is None or px_row.empty:
+                return 0.0
+            aligned_px = px_row.reindex(assets).to_numpy(dtype=np.float64)
+            target_shares: dict[str, float] = {}
+            valid_px_map: dict[str, float] = {}
+            for a_idx, asset_name in enumerate(assets):
+                px_val = float(aligned_px[a_idx])
+                if np.isfinite(px_val) and px_val > 0.0:
+                    valid_px_map[asset_name] = px_val
+                    target_shares[asset_name] = max(
+                        0.0, (float(post_w[a_idx]) * nav_basis) / px_val
+                    )
+            if not valid_px_map:
+                return 0.0
+            summary = active_ledger.execute_rebalance(
+                target_shares=target_shares,
+                prices=valid_px_map,
+                as_of=dt_step,
+            )
+            tot_st_gain += summary.realized_short_term_gain
+            tot_lt_gain += summary.realized_long_term_gain
+            tot_wash_disallowed += summary.wash_sale_disallowed_loss
+
+            net_imp = float(summary.net_tax_impact)
+            if self.allow_tax_loss_credit:
+                tax_cashflow = net_imp
+            else:
+                if net_imp < 0.0:
+                    loss_carryforward_pool += -net_imp
+                    tax_cashflow = 0.0
+                else:
+                    offset = min(loss_carryforward_pool, net_imp)
+                    loss_carryforward_pool -= offset
+                    tax_cashflow = net_imp - offset
+
+            tot_net_tax_dollars += tax_cashflow
+            tax_drag_frac = tax_cashflow / max(nav_basis, 1e-12)
+            tax_costs_arr[t_idx_step] += tax_drag_frac
+            if self.deduct_taxes_from_returns:
+                costs_arr[t_idx_step] += tax_drag_frac
+                return tax_drag_frac
+            return 0.0
 
         for t_idx, raw_dt in enumerate(all_dates):
             dt = pd.Timestamp(raw_dt)
@@ -284,12 +353,26 @@ class WalkForwardEngine:
                     if active
                     else float(nav_pre_reb)
                 )
+                lots_snap: tuple[Any, ...] = ()
+                wash_locked: frozenset[str] = frozenset()
+                if active_ledger is not None:
+                    lots_snap = active_ledger.snapshot()
+                    wash_locked = frozenset(
+                        a for a in assets if active_ledger.is_wash_sale_locked(a, dt)
+                    )
+                    if lots_snap:
+                        shares_series = pd.Series(
+                            {a: active_ledger.total_shares(a) for a in assets},
+                            dtype=np.float64,
+                        )
                 portfolio_state = PortfolioState(
                     as_of=dt,
                     nav=nav_pre_reb,
                     cash=cash_pre_reb,
                     weights=pre_reb_w_series,
                     shares=shares_series,
+                    lots=lots_snap,
+                    wash_sale_locked=wash_locked,
                 )
                 weights = self.pipeline.generate_weights(
                     data_window,
@@ -364,6 +447,15 @@ class WalkForwardEngine:
                     impact_costs_arr[t_idx] += impact_val
                     costs_arr[t_idx] += cost_val
                     day_rebalance_cost = cost_val
+                    if active_ledger is not None and len(data_window.prices) > 0:
+                        nav_after_tc = max(1e-12, nav_pre_reb * (1.0 - cost_val))
+                        day_rebalance_cost += _apply_tax_rebalance(
+                            t_idx,
+                            dt,
+                            target_w,
+                            nav_after_tc,
+                            data_window.prices.iloc[-1],
+                        )
                     current_post_rebalance_w = target_w.copy()
                     active = True
                 else:
@@ -373,11 +465,25 @@ class WalkForwardEngine:
                     nav_eod = max(1e-12, nav * (1.0 + gross_r - fin_drag))
                     peak_nav = max(peak_nav, nav_eod)
                     hook_w = pd.Series(pre_reb_w, index=assets)
+                    eod_lots = (
+                        active_ledger.snapshot() if active_ledger is not None else ()
+                    )
+                    eod_wash = (
+                        frozenset(
+                            a
+                            for a in assets
+                            if active_ledger.is_wash_sale_locked(a, dt)
+                        )
+                        if active_ledger is not None
+                        else frozenset()
+                    )
                     eod_state = PortfolioState(
                         as_of=dt,
                         nav=nav_eod,
                         cash=float(nav_eod * (1.0 - float(np.sum(pre_reb_w)))),
                         weights=hook_w,
+                        lots=eod_lots,
+                        wash_sale_locked=eod_wash,
                     )
                     eod_feats = self._extract_features_slice(working_data, dt)
                     eod_mult = 1.0
@@ -425,6 +531,16 @@ class WalkForwardEngine:
                             impact_costs_arr[t_idx] += impact_val
                             costs_arr[t_idx] += cost_val
                             day_rebalance_cost += cost_val
+                            if active_ledger is not None and t_idx < len(
+                                working_data.prices
+                            ):
+                                day_rebalance_cost += _apply_tax_rebalance(
+                                    t_idx,
+                                    dt,
+                                    adj_w,
+                                    max(1e-12, nav_eod * (1.0 - cost_val)),
+                                    working_data.prices.iloc[t_idx],
+                                )
                         current_post_rebalance_w = adj_w.copy()
                     else:
                         current_post_rebalance_w = pre_reb_w.copy()
@@ -457,6 +573,7 @@ class WalkForwardEngine:
                 "short_rebate": short_rebates_arr,
                 "margin_interest": margin_interest_arr,
                 "net_financing_cost": financing_drag_arr,
+                "tax_cost": tax_costs_arr,
                 "total_cost": costs_arr,
             },
             index=all_dates,
@@ -498,6 +615,59 @@ class WalkForwardEngine:
             trial_sharpes=tracker.trial_sharpes if tracker.n_trials >= 2 else None,
         )
 
+        metadata_out: dict[str, Any] = {
+            "financing_breakdown": {
+                "initial_nav": float(self.initial_nav),
+                "terminal_nav": float(nav),
+                "total_borrow_cost": float(np.sum(borrow_costs_arr)),
+                "total_short_rebate": float(np.sum(short_rebates_arr)),
+                "total_margin_interest": float(np.sum(margin_interest_arr)),
+                "total_financing_drag": float(np.sum(financing_drag_arr)),
+            },
+            "risk_events": risk_events,
+        }
+        if active_ledger is not None:
+            tax_aligned = (
+                pd.Series(tax_costs_arr, index=all_dates)
+                .reindex(portfolio_returns.index)
+                .fillna(0.0)
+            )
+            if self.deduct_taxes_from_returns:
+                after_tax_ret = portfolio_returns
+                pre_tax_ret = portfolio_returns + tax_aligned
+            else:
+                pre_tax_ret = portfolio_returns
+                after_tax_ret = portfolio_returns - tax_aligned
+            pre_tax_cum = float(
+                np.prod(1.0 + pre_tax_ret.to_numpy(dtype=np.float64)) - 1.0
+            )
+            after_tax_cum = float(
+                np.prod(1.0 + after_tax_ret.to_numpy(dtype=np.float64)) - 1.0
+            )
+            final_px = (
+                working_data.prices.iloc[-1].reindex(assets).dropna()
+                if not working_data.prices.empty
+                else pd.Series(dtype=np.float64)
+            )
+            final_unreal = (
+                active_ledger.unrealized_pnl(final_px)
+                if not final_px.empty
+                else pd.Series(dtype=np.float64)
+            )
+            metadata_out["tax_summary"] = {
+                "total_realized_short_term_gain": float(tot_st_gain),
+                "total_realized_long_term_gain": float(tot_lt_gain),
+                "total_realized_gain": float(tot_st_gain + tot_lt_gain),
+                "total_wash_sale_disallowed_loss": float(tot_wash_disallowed),
+                "total_net_tax_impact": float(tot_net_tax_dollars),
+                "total_tax_drag": float(np.sum(tax_costs_arr)),
+                "pre_tax_cumulative_return": pre_tax_cum,
+                "after_tax_cumulative_return": after_tax_cum,
+                "tax_alpha": float(after_tax_cum - pre_tax_cum),
+                "terminal_lots_count": len(active_ledger.lots),
+                "final_unrealized_pnl": float(final_unreal.sum()),
+            }
+
         return BacktestResult(
             name=strat_name,
             returns=portfolio_returns,
@@ -509,15 +679,5 @@ class WalkForwardEngine:
             gross_returns=gross_returns_series,
             paper_returns=paper_returns_series,
             cost_breakdown=cost_breakdown_df,
-            metadata={
-                "financing_breakdown": {
-                    "initial_nav": float(self.initial_nav),
-                    "terminal_nav": float(nav),
-                    "total_borrow_cost": float(np.sum(borrow_costs_arr)),
-                    "total_short_rebate": float(np.sum(short_rebates_arr)),
-                    "total_margin_interest": float(np.sum(margin_interest_arr)),
-                    "total_financing_drag": float(np.sum(financing_drag_arr)),
-                },
-                "risk_events": risk_events,
-            },
+            metadata=metadata_out,
         )

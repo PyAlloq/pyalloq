@@ -720,3 +720,27 @@ central = CentralBookOptimizer(
     target_factor_exposure=0.0,
 )
 ```
+
+8. **Tax-Aware Direct Indexing & Multi-Account Asset Location (`TaxAwareDirectIndexingAllocator`, `MultiAccountAssetLocationAllocator`)**:
+   Track-error optimization with lot-level capital gains tax awareness, 30-day wash-sale locks, and multi-wrapper asset placement:
+
+```python
+from pyalloq import (
+    AccountSpec,
+    MultiAccountAssetLocationAllocator,
+    TaxAwareDirectIndexingAllocator,
+)
+
+di_alloc = TaxAwareDirectIndexingAllocator(
+    tickers=data.assets,
+    tax_aversion=2.0,
+    capital_gains_budget=0.02,
+)
+
+accounts = [
+    AccountSpec("Brokerage", "taxable", balance=400_000.0),
+    AccountSpec("Trad401k", "tax_deferred", balance=400_000.0),
+    AccountSpec("RothIRA", "tax_exempt", balance=200_000.0),
+]
+loc_alloc = MultiAccountAssetLocationAllocator(accounts=accounts)
+```

@@ -101,6 +101,7 @@ class AttributionResult:
             "short_borrow_drag": float(
                 self.frictional.waterfall_summary["short_borrow_drag"]
             ),
+            "tax_drag": float(self.frictional.waterfall_summary.get("tax_drag", 0.0)),
             "net_realized_return": float(
                 self.frictional.waterfall_summary["net_realized_return"]
             ),
@@ -862,10 +863,12 @@ class PerformanceAttributor:
                 if "net_financing_cost" in cb.columns
                 else cb.get("borrow_cost", pd.Series(0.0, index=idx))
             )
+            tax_s = cb.get("tax_cost", pd.Series(0.0, index=idx))
         else:
             spread_s = costs_aligned.copy()
             impact_s = pd.Series(0.0, index=idx)
             borrow_s = pd.Series(0.0, index=idx)
+            tax_s = pd.Series(0.0, index=idx)
 
         drift_drag_daily = gross_ret - paper_ret
         daily_df = pd.DataFrame(
@@ -877,20 +880,22 @@ class PerformanceAttributor:
                 "spread_cost": spread_s,
                 "impact_cost": impact_s,
                 "borrow_cost": borrow_s,
+                "tax_cost": tax_s,
                 "total_cost": costs_aligned,
             },
             index=idx,
         )
 
         # Arithmetic cumulative totals so the waterfall sums identically:
-        # paper + drift_drag - spread - impact - borrow == net
+        # paper + drift_drag - spread - impact - borrow - tax == net
         tot_paper = float(paper_ret.sum())
         tot_drift = float(drift_drag_daily.sum())
         tot_gross = float(gross_ret.sum())
         tot_spread = float(spread_s.sum())
         tot_impact = float(impact_s.sum())
         tot_borrow = float(borrow_s.sum())
-        tot_cost = tot_spread + tot_impact + tot_borrow
+        tot_tax = float(tax_s.sum())
+        tot_cost = tot_spread + tot_impact + tot_borrow + tot_tax
         tot_net = float(net_ret.sum())
 
         n_years = max(len(idx) / self.ann_factor, 1e-4)
@@ -916,6 +921,7 @@ class PerformanceAttributor:
                 "spread_and_commission_drag": -tot_spread,
                 "market_impact_drag": -tot_impact,
                 "short_borrow_drag": -tot_borrow,
+                "tax_drag": -tot_tax,
                 "total_explicit_cost_drag": -tot_cost,
                 "net_realized_return": tot_net,
                 "annualized_paper_return": ann_paper,

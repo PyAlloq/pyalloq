@@ -355,3 +355,22 @@ engine = WalkForwardEngine(
 bt = engine.run(data)
 print(bt.metadata["risk_events"])
 ```
+
+### After-Tax Walk-Forward Accounting (`TaxLotLedger`)
+
+Pass a `TaxLotLedger` directly into `WalkForwardEngine` to record HIFO/FIFO/LIFO/MIN_TAX lot reliefs, 30-day IRS wash-sale adjustments, after-tax net returns, and the `tax_drag` line item inside `PerformanceAttributor`:
+
+```python
+from pyalloq_core import TaxLotLedger, USTaxRules
+
+ledger = TaxLotLedger(rules=USTaxRules(), lot_relief="hifo")
+tax_engine = WalkForwardEngine(
+    pipeline=pipeline,
+    splitter=RollingWindowSplitter(lookback_window=126),
+    cost_model=FlatBpsCostModel(bps=5.0),
+    tax_ledger=ledger,
+    initial_nav=1_000_000.0,
+)
+after_tax_bt = tax_engine.run(data)
+print(after_tax_bt.metadata["tax_summary"])
+```

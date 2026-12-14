@@ -1,6 +1,11 @@
 from pyalloq_core.constraints import CombinatorialConstraintSpec
 
 from pyalloq.classical.optimizers.aim_portfolio import GarleanuPedersenAllocator
+from pyalloq.classical.optimizers.asset_location import (
+    AccountSpec,
+    MultiAccountAllocationResult,
+    MultiAccountAssetLocationAllocator,
+)
 from pyalloq.classical.optimizers.central_book import CentralBookOptimizer
 from pyalloq.classical.optimizers.conformal import (
     ConformalKellyOverlay,
@@ -57,9 +62,11 @@ from pyalloq.classical.optimizers.spt import (
     RankBasedFGPAllocator,
 )
 from pyalloq.classical.optimizers.stochastic_mpc import StochasticScenarioMPCAllocator
+from pyalloq.classical.optimizers.tax_aware import TaxAwareDirectIndexingAllocator
 from pyalloq.classical.optimizers.wasserstein_dro import WassersteinDROAllocator
 
 __all__ = [
+    "AccountSpec",
     "CDaRAllocator",
     "CPPSAllocator",
     "CentralBookOptimizer",
@@ -87,6 +94,8 @@ __all__ = [
     "MaxDiversificationAllocator",
     "MeanCVaRAllocator",
     "MinTorsionENBAllocator",
+    "MultiAccountAllocationResult",
+    "MultiAccountAssetLocationAllocator",
     "MultiPeriodMPCAllocator",
     "OLPSAllocator",
     "OLPSStrategy",
@@ -103,6 +112,7 @@ __all__ = [
     "SignatureMode",
     "SignaturePortfolioAllocator",
     "StochasticScenarioMPCAllocator",
+    "TaxAwareDirectIndexingAllocator",
     "WassersteinDROAllocator",
     "compute_minimum_torsion",
 ]
