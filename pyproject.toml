@@ -125,6 +125,9 @@ module = [
     "mistralai.*",
     "transformers.*",
     "edgar.*",
+    "databento.*",
+    "ccxt.*",
+    "pyarrow.*",
 ]
 ignore_missing_imports = true
 

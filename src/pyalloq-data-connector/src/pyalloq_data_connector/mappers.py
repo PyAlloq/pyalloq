@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import pandas as pd
+import requests
 
 
 def _to_utc_ts_series(series: pd.Series) -> pd.Series:
@@ -223,9 +224,189 @@ class SectorETFProxyMapper(BaseEntityMapper):
         return df
 
 
+_OPENFIGI_MAPPING_URL = "https://api.openfigi.com/v3/mapping"
+_SEC_COMPANY_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
+_DEFAULT_SEC_USER_AGENT = "PyAlloqResearch contact@alloq-alpha.com"
+
+
+class OpenFIGIMapper(BaseEntityMapper):
+    """Resolve CUSIP, ISIN, or FIGI identifiers to equity tickers via OpenFIGI v3.
+
+    Batches unique identifiers per request, caches resolved symbols in memory,
+    and optionally authenticates via ``X-OPENFIGI-APIKEY`` for higher rate limits.
+    """
+
+    def __init__(
+        self,
+        *,
+        id_type: str = "ID_CUSIP",
+        api_key: str | None = None,
+        session: requests.Session | None = None,
+        batch_size: int = 100,
+        drop_unmapped: bool = True,
+        timeout: float = 30.0,
+    ) -> None:
+        if batch_size < 1:
+            raise ValueError("batch_size must be >= 1.")
+        self.id_type = str(id_type).strip()
+        self.api_key = api_key
+        self.session = session
+        self.batch_size = int(batch_size)
+        self.drop_unmapped = bool(drop_unmapped)
+        self.timeout = float(timeout)
+        self._cache: dict[tuple[str, str], str | None] = {}
+
+    def _lookup_batch(self, values: list[str]) -> None:
+        headers: dict[str, str] = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["X-OPENFIGI-APIKEY"] = self.api_key
+        requester = self.session if self.session is not None else requests
+
+        for i in range(0, len(values), self.batch_size):
+            chunk = values[i : i + self.batch_size]
+            body = [{"idType": self.id_type, "idValue": v} for v in chunk]
+            resp = requester.post(
+                _OPENFIGI_MAPPING_URL,
+                json=body,
+                headers=headers,
+                timeout=self.timeout,
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+            if not isinstance(payload, list):
+                continue
+            for req_val, item in zip(chunk, payload, strict=False):
+                ticker_val: str | None = None
+                if isinstance(item, dict) and isinstance(item.get("data"), list):
+                    for candidate in item["data"]:
+                        if not isinstance(candidate, dict):
+                            continue
+                        raw_tkr = candidate.get("ticker")
+                        if raw_tkr:
+                            ticker_val = str(raw_tkr).strip().upper()
+                            break
+                self._cache[(self.id_type, req_val)] = ticker_val
+
+    def resolve(
+        self,
+        raw_df: pd.DataFrame,
+        *,
+        id_col: str,
+        as_of_col: str | None = None,
+        out_col: str = "ticker",
+    ) -> pd.DataFrame:
+        if id_col not in raw_df.columns:
+            raise ValueError(f"raw_df is missing id_col '{id_col}'.")
+        df = raw_df.copy()
+        if df.empty:
+            df[out_col] = pd.Series(dtype=object)
+            return df
+
+        vals = df[id_col].astype(str).str.strip().tolist()
+        missing = sorted(
+            {v for v in vals if v and (self.id_type, v) not in self._cache}
+        )
+        if missing:
+            self._lookup_batch(missing)
+
+        df[out_col] = [self._cache.get((self.id_type, v)) for v in vals]
+        if self.drop_unmapped:
+            df = df.dropna(subset=[out_col]).reset_index(drop=True)
+        return df
+
+
+class EDGARCIKMapper(BaseEntityMapper):
+    """Resolve SEC 10-digit CIKs to equity tickers using ``company_tickers.json``.
+
+    .. warning::
+        SEC ``company_tickers.json`` reflects **current** active ticker-to-CIK
+        assignments only and carries survivorship and ticker-rename bias (e.g.,
+        ``FB`` -> ``META``). For true historical point-in-time backtesting, use
+        :class:`TabularSecurityMasterMapper`.
+    """
+
+    def __init__(
+        self,
+        *,
+        user_agent: str = _DEFAULT_SEC_USER_AGENT,
+        session: requests.Session | None = None,
+        cik_to_ticker: Mapping[str, str] | None = None,
+        drop_unmapped: bool = True,
+        timeout: float = 30.0,
+    ) -> None:
+        if not user_agent or not user_agent.strip():
+            raise ValueError("SEC EDGAR requires a non-empty User-Agent header.")
+        self.user_agent = user_agent.strip()
+        self.session = session
+        self.drop_unmapped = bool(drop_unmapped)
+        self.timeout = float(timeout)
+        self._cik_to_ticker: dict[str, str] = {}
+        if cik_to_ticker is not None:
+            for k, v in cik_to_ticker.items():
+                digits = "".join(ch for ch in str(k) if ch.isdigit())
+                if digits:
+                    self._cik_to_ticker[digits.zfill(10)] = str(v).strip().upper()
+        self._loaded = False
+
+    @staticmethod
+    def _norm_cik(raw_cik: object) -> str | None:
+        digits = "".join(ch for ch in str(raw_cik) if ch.isdigit())
+        return digits.zfill(10) if digits else None
+
+    def _ensure_loaded(self, needed: list[str]) -> None:
+        if self._loaded or all(c in self._cik_to_ticker for c in needed):
+            return
+        requester = self.session if self.session is not None else requests
+        resp = requester.get(
+            _SEC_COMPANY_TICKERS_URL,
+            headers={"User-Agent": self.user_agent},
+            timeout=self.timeout,
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+        if isinstance(payload, dict):
+            for entry in payload.values():
+                if not isinstance(entry, dict):
+                    continue
+                cik_norm = self._norm_cik(entry.get("cik_str", ""))
+                tkr = str(entry.get("ticker", "")).strip().upper()
+                if cik_norm and tkr and cik_norm not in self._cik_to_ticker:
+                    self._cik_to_ticker[cik_norm] = tkr
+        self._loaded = True
+
+    def resolve(
+        self,
+        raw_df: pd.DataFrame,
+        *,
+        id_col: str,
+        as_of_col: str | None = None,
+        out_col: str = "ticker",
+    ) -> pd.DataFrame:
+        if id_col not in raw_df.columns:
+            raise ValueError(f"raw_df is missing id_col '{id_col}'.")
+        df = raw_df.copy()
+        if df.empty:
+            df[out_col] = pd.Series(dtype=object)
+            return df
+
+        norm_ciks = [self._norm_cik(v) for v in df[id_col].tolist()]
+        needed = [c for c in norm_ciks if c is not None]
+        if needed:
+            self._ensure_loaded(needed)
+
+        df[out_col] = [
+            self._cik_to_ticker.get(c) if c is not None else None for c in norm_ciks
+        ]
+        if self.drop_unmapped:
+            df = df.dropna(subset=[out_col]).reset_index(drop=True)
+        return df
+
+
 __all__ = [
     "DEFAULT_SECTOR_ETF_PROXIES",
     "BaseEntityMapper",
+    "EDGARCIKMapper",
+    "OpenFIGIMapper",
     "SectorETFProxyMapper",
     "TabularSecurityMasterMapper",
 ]

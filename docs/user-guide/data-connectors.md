@@ -138,3 +138,18 @@ bridge = ExogenousFeatureBridge(
 )
 enriched = bridge.transform(data)
 ```
+
+### Authenticated, Paid-Tier & Crypto/Options Feeds
+
+Install optional vendor extras only when needed:
+
+```bash
+pip install "pyalloq-data-connector[microstructure]"  # Databento
+pip install "pyalloq-data-connector[crypto]"          # CCXT
+```
+
+- **True Vintage Credit (`ALFREDCreditClient`)**: Requires a free FRED API key (`FRED_API_KEY`); preserves ALFRED `realtime_start` vintages rather than revised latest values.
+- **FINRA Short & Dark Pools (`FINRARegSHOClient`, `FINRAATSClient`)**: Reg SHO daily short volume is zero-auth; weekly ATS dark-pool summaries require free FINRA Developer OAuth credentials (`FINRA_CLIENT_ID` / `FINRA_CLIENT_SECRET`) and enforce statutory 14-day (Tier 1) / 28-day (Tier 2) publication lags.
+- **Microstructure (`DatabentoMicrostructureClient`)**: Defaults to `dataset="DBEQ.BASIC"`, `schema="tbbo"`, reduces ticks/quotes to daily OFI, book imbalance, VPIN, and (when SIP TRF codes exist) dark-pool ratio, with local CSV caching via `cache_dir`.
+- **Entity Resolution (`OpenFIGIMapper`, `EDGARCIKMapper`, `TabularSecurityMasterMapper`)**: `EDGARCIKMapper` maps *current* active SEC CIKs only (carries survivorship/rename bias); use `TabularSecurityMasterMapper` for strict historical point-in-time mapping.
+- **Live-Only Snapshots**: `CCXTDerivativesClient.fetch()` returns backtestable historical perpetual funding rates, whereas `CCXTDerivativesClient.fetch_live_snapshot()` (OI + L2 imbalance) and `OptionChainClient(mode="yahoo")` return live snapshots only (use `OptionChainClient(mode="local")` for historical `DealerGEXAndOITransformer` archives).

@@ -7,7 +7,9 @@ import datetime as dt
 import pytest
 from pyalloq_data_connector import (
     CFTCCOTClient,
+    DeFiLlamaClient,
     EDGARSharesOutstandingClient,
+    FINRARegSHOClient,
     NYFedPlumbingClient,
     OFRFundingClient,
 )
@@ -38,4 +40,18 @@ def test_live_edgar_shares_smoke() -> None:
     ds = EDGARSharesOutstandingClient().fetch(
         "2023-01-01", "2025-01-01", tickers=["AAPL"]
     )
+    assert not ds.data.empty
+
+
+def test_live_defillama_smoke() -> None:
+    end = dt.datetime.now(tz=dt.UTC).date()
+    start = end - dt.timedelta(days=14)
+    ds = DeFiLlamaClient().fetch(start.isoformat(), end.isoformat())
+    assert not ds.data.empty
+
+
+def test_live_finra_regsho_smoke() -> None:
+    end = dt.datetime.now(tz=dt.UTC).date()
+    start = end - dt.timedelta(days=10)
+    ds = FINRARegSHOClient().fetch(start.isoformat(), end.isoformat(), tickers=["AAPL"])
     assert not ds.data.empty
