@@ -980,6 +980,8 @@
       
         
       
+        
+      
     
     
     
@@ -1126,6 +1128,34 @@
     
   
     Allocators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/institutional-and-orthogonal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates &amp; Orthogonal Paradigms
   
 
     
@@ -1629,6 +1659,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1783,6 +1819,39 @@
     <span class="md-ellipsis">
       
         Graph, Spectral &amp; Regime Symbols
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bitemporal-exogenous-microstructure-symbols" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bitemporal Exogenous &amp; Microstructure Symbols
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orthogonal-paradigm-symbols" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orthogonal Paradigm Symbols
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#institutional-mandate-symbols-miqp-financing-tax-fx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Institutional Mandate Symbols (MIQP, Financing, Tax &amp; FX)
       
     </span>
   </a>
@@ -2048,6 +2117,90 @@
     
   
     Conformal Risk, Online Meta-Weighting, Jump Regimes &amp; Spectral Fragility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exogenous-and-microstructure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exogenous Data, Bitemporal Alignment &amp; Microstructure Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../orthogonal-paradigms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../institutional-mandates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
   
 
     
@@ -2683,6 +2836,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#bitemporal-exogenous-microstructure-symbols" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bitemporal Exogenous &amp; Microstructure Symbols
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orthogonal-paradigm-symbols" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orthogonal Paradigm Symbols
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#institutional-mandate-symbols-miqp-financing-tax-fx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Institutional Mandate Symbols (MIQP, Financing, Tax &amp; FX)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#operators-conventions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2910,6 +3096,180 @@
 <tr>
 <td><span class="arithmatex">\(\mathcal{S}_{\text{vN}}(\Sigma)\)</span></td>
 <td>Normalized Von Neumann covariance entropy <span class="arithmatex">\(-\frac{1}{\ln N} \sum_i p_i \ln p_i\)</span></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="bitemporal-exogenous-microstructure-symbols">Bitemporal Exogenous &amp; Microstructure Symbols<a class="headerlink" href="#bitemporal-exogenous-microstructure-symbols" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Domain / Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(t_{\text{obs}}, \, t_{\text{rel}}\)</span></td>
+<td>Timestamp</td>
+<td>Observation period end date and public availability / release timestamp</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\Delta_{\text{lag}}, \, t_{\text{dec}}\)</span></td>
+<td>Duration, Timestamp</td>
+<td>Statutory availability lag (<code>availability_lag_minutes</code>) and causal decision cutoff</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\text{age}_t, \, \Delta v_{\text{rev}}\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}_+, \, \mathbb{R}\)</span></td>
+<td>Feature staleness <span class="arithmatex">\((t_{\text{dec}} - t_{\text{rel}}) / 1\,\text{day}\)</span> and vintage revision delta</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\text{OFI}_t, \, \text{BI}_t\)</span></td>
+<td><span class="arithmatex">\([-1, 1]^N\)</span></td>
+<td>Daily normalized Cont–Kukanov–Stoikov Order Flow Imbalance and top-of-book imbalance</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\text{VPIN}_t, \, V_b\)</span></td>
+<td><span class="arithmatex">\([0, 1]^N, \, \mathbb{R}_{++}\)</span></td>
+<td>Volume-Synchronized Probability of Informed Trading and volume-clock bucket size</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\text{SV}_t, \, \text{ATS}_t\)</span></td>
+<td><span class="arithmatex">\([0, 1]^N\)</span></td>
+<td>Off-exchange FINRA Reg SHO short-volume ratio and ATS dark-pool share</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="orthogonal-paradigm-symbols">Orthogonal Paradigm Symbols<a class="headerlink" href="#orthogonal-paradigm-symbols" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Dimension / Domain</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\mu_i(t)\)</span></td>
+<td><span class="arithmatex">\(\Delta^N\)</span></td>
+<td>Point-in-time market capitalization weight <span class="arithmatex">\(C_i(t) / \sum_j C_j(t)\)</span> in SPT</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(G(\mu), \, D_p(\mu), \, S(\mu)\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}_{++}, \, \mathbb{R}_+\)</span></td>
+<td>Generating function, diversity function <span class="arithmatex">\((\sum \mu_i^p)^{1/p}\)</span>, and Shannon entropy <span class="arithmatex">\(-\sum \mu_i \ln \mu_i\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\gamma^*_w(t), \, \Theta_t\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}_+, \, \mathbb{R}\)</span></td>
+<td>Portfolio excess growth rate <span class="arithmatex">\(\frac{1}{2}(\sum_i w_i \sigma_i^2 - w^\top \Sigma w)\)</span> and cumulative drift process</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x_t\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}_{++}^N\)</span></td>
+<td>Vector of gross price relatives <span class="arithmatex">\(P_t \oslash P_{t-1}\)</span> in OLPS</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\Pi_{\Delta^N}^{A_t}(q)\)</span></td>
+<td><span class="arithmatex">\(\Delta^N\)</span></td>
+<td>Generalized Mahalanobis projection onto <span class="arithmatex">\(\Delta^N\)</span> in Online Newton Step</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(f_K, \, D_t, \, \text{CDaR}_\alpha\)</span></td>
+<td><span class="arithmatex">\((0, 2], \, [0, 1]\)</span></td>
+<td>Kelly scaling fraction, path drawdown, and <span class="arithmatex">\(\alpha\)</span>-Conditional Drawdown-at-Risk</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\hat{X}, \, S^{\le M}(\hat{X})_{t-W,t}\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}^{(2W-1)\times 2C}, \, \mathbb{R}^{d_{\text{sig}}}\)</span></td>
+<td>Hoff lead-lag augmented trajectory and truncated Chen path signature up to depth <span class="arithmatex">\(M\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\ell_i, \, \Sigma_{\text{sig}}, \, \mu_{\text{sig}}\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}^{d_{\text{sig}}}\)</span></td>
+<td>Linear signature trading functional and signature-PnL covariance / mean</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\rho, \, \phi_k^{\text{daily}}, \, \phi_k\)</span></td>
+<td><span class="arithmatex">\((0, 1)\)</span></td>
+<td>Infinite-horizon discount factor, daily AR(1) factor persistence, and step persistence <span class="arithmatex">\((\phi_k^{\text{daily}})^{\Delta t}\)</span></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\Lambda, \, \tilde{P}, \, M, \, \text{aim}_t\)</span></td>
+<td><span class="arithmatex">\(\mathbb{S}_{++}^{N\times N}, \, \mathbb{R}^N\)</span></td>
+<td>Quadratic impact matrix, DARE Riccati solution, trading-speed matrix, and Gârleanu–Pedersen aim portfolio</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(e \in \{1,\dots,E\}, \, \mathcal{L}_e(w), \, \lambda_{\text{inv}}\)</span></td>
+<td>Discrete, <span class="arithmatex">\(\mathbb{R}, \, \mathbb{R}_+\)</span></td>
+<td>Macro environment index, per-environment loss, and IRM / V-REx variance penalty</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="institutional-mandate-symbols-miqp-financing-tax-fx">Institutional Mandate Symbols (MIQP, Financing, Tax &amp; FX)<a class="headerlink" href="#institutional-mandate-symbols-miqp-financing-tax-fx" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Dimension / Domain</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(z_i, z_i^+, z_i^- \in \{0,1\}\)</span></td>
+<td><span class="arithmatex">\(\{0, 1\}^N\)</span></td>
+<td>Binary active-holding indicators (general / split long–short)</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(t_i^+, t_i^- \in \{0, 1\}\)</span></td>
+<td><span class="arithmatex">\(\{0, 1\}^N\)</span></td>
+<td>Binary buy/sell trade indicators for deadband (<code>min_trade</code>) and <code>max_trades</code></td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(w_{\min}, \, \delta, \, K_{\min}, K_{\max}, T_{\max}\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}_+, \, \mathbb{N}\)</span></td>
+<td>Buy-in threshold, minimum trade deadband, cardinality bounds, and trade-count cap</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\eta, \, \theta^{(t)}\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}\)</span></td>
+<td>Outer-Approximation epigraph variable and Dinkelbach fractional Sharpe iterate</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(b_i, \, h_{\text{rebate}}, \, \phi_{\text{rebate}}, \, s_{\text{margin}}\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}_+^N, \, \mathbb{R}_+\)</span></td>
+<td>Annualized asset short-borrow rates, rebate haircut, proceeds fraction, and margin spread</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(L_t, \, L_{\max}, \, L_{\text{target}}\)</span></td>
+<td><span class="arithmatex">\(\mathbb{R}_+\)</span></td>
+<td>Realized gross leverage <span class="arithmatex">\(\|w\|_1\)</span>, maintenance cap, and forced deleveraging target</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(W, \, c_k, \, m_k, \, E_H, \, h_H\)</span></td>
+<td>(\mathbb{R}^{K \times N}, \, \mathbb{R}^{</td>
+<td>H</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\ell \in \mathcal{L}_i, \, B_{i,\ell}, \, g_{i,\ell}, \, \tau_{i,\ell}, \, G_{\max}\)</span></td>
+<td>Lot-indexed</td>
+<td>Open tax lot, cost basis, embedded gain fraction <span class="arithmatex">\((P_i - B_{i,\ell})/P_i\)</span>, unit tax cost, and gain budget</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(c_a, \, X_{a,i}, \, M^{\text{AT}}_{a,i}\)</span></td>
+<td><span class="arithmatex">\(\Delta^A, \, \mathbb{R}^{A \times N}\)</span></td>
+<td>Account wealth share, household allocation matrix, and after-tax return matrix</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(C, \, h, \, e, \, \text{carry}, \, \Sigma_{\text{joint}}\)</span></td>
+<td><span class="arithmatex">\(\{0,1\}^{M\times N}, \, \mathbb{R}^M\)</span></td>
+<td>Currency membership matrix, FX forward hedges, net exposure <span class="arithmatex">\(Cw-h\)</span>, CIP carry, and joint <span class="arithmatex">\((N+M)\)</span> covariance</td>
 </tr>
 </tbody>
 </table>

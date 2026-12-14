@@ -982,6 +982,8 @@
       
         
       
+        
+      
     
     
     
@@ -1129,6 +1131,34 @@
     
   
     Allocators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../institutional-and-orthogonal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates &amp; Orthogonal Paradigms
   
 
     
@@ -1516,6 +1546,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#prime-broker-financing-schedules-margin-risk-hooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prime-Broker Financing Schedules &amp; Margin Risk Hooks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Prime-Broker Financing Schedules &amp; Margin Risk Hooks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#after-tax-walk-forward-accounting-taxlotledger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After-Tax Walk-Forward Accounting (TaxLotLedger)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1873,6 +1931,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -2187,6 +2251,90 @@
     
   
     Conformal Risk, Online Meta-Weighting, Jump Regimes &amp; Spectral Fragility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/exogenous-and-microstructure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exogenous Data, Bitemporal Alignment &amp; Microstructure Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/orthogonal-paradigms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/institutional-mandates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
   
 
     
@@ -2971,6 +3119,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#prime-broker-financing-schedules-margin-risk-hooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prime-Broker Financing Schedules &amp; Margin Risk Hooks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Prime-Broker Financing Schedules &amp; Margin Risk Hooks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#after-tax-walk-forward-accounting-taxlotledger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After-Tax Walk-Forward Accounting (TaxLotLedger)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3040,6 +3216,30 @@
 <td><code>BaseCostModel</code></td>
 <td><code>FlatBpsCostModel(10.0)</code></td>
 <td>Transaction cost model applied at each rebalance</td>
+</tr>
+<tr>
+<td><code>financing_model</code></td>
+<td><code>BaseFinancingModel \| None</code></td>
+<td><code>None</code></td>
+<td>Optional daily financing model (borrow fees, short rebates, margin interest); overrides scalar <code>short_borrow_bps</code></td>
+</tr>
+<tr>
+<td><code>risk_hooks</code></td>
+<td><code>Sequence[BaseRiskHook] \| None</code></td>
+<td><code>None</code></td>
+<td>Optional forced risk-overlay hooks (e.g. <code>MarginDeleveragingHook</code>) evaluated against <code>PortfolioState</code> and <code>peak_nav</code></td>
+</tr>
+<tr>
+<td><code>tax_ledger</code></td>
+<td><code>TaxLotLedger \| None</code></td>
+<td><code>None</code></td>
+<td>Optional lot-level after-tax ledger (FIFO/LIFO/HIFO/MIN_TAX + 30-day IRS wash-sale tracking)</td>
+</tr>
+<tr>
+<td><code>initial_nav</code></td>
+<td><code>float</code></td>
+<td><code>1.0</code></td>
+<td>Initial portfolio NAV passed into <code>PortfolioState</code> snapshots at each rebalance</td>
 </tr>
 <tr>
 <td><code>feature_pipeline</code></td>
@@ -3278,7 +3478,7 @@
 <li><strong>Factor-Implied Attribution (<code>compute_factor_attribution</code>)</strong>:</li>
 <li>Regresses active returns against systematic risk premia (<code>Market</code>, <code>Momentum</code>, <code>LowVolatility</code>, plus <code>Size</code> and <code>Value</code> when available, or custom <code>factor_returns</code>) using OLS with <strong>Newey-West HAC</strong> <span class="arithmatex">\(t\)</span>-statistics.</li>
 <li><strong>Frictional Drag Accounting (<code>compute_frictional_drag</code>, Ma &amp; Smith, 2025)</strong>:</li>
-<li>Bridges <strong>Theoretical Paper Return</strong> (un-drifted target weights) <span class="arithmatex">\(\rightarrow\)</span> <strong>Alpha Decay &amp; Drift Drag</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Gross Executed Return</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Proportional Spread/Commission Drag</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Almgren-Chriss Square-Root Market Impact Drag</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Short Borrow Drag</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Net Realized Return</strong>.</li>
+<li>Bridges <strong>Theoretical Paper Return</strong> (un-drifted target weights) <span class="arithmatex">\(\rightarrow\)</span> <strong>Alpha Decay &amp; Drift Drag</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Gross Executed Return</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Proportional Spread/Commission Drag</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Almgren-Chriss Square-Root Market Impact Drag</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Short Borrow / Financing Drag</strong> <span class="arithmatex">\(\rightarrow\)</span> <strong>Realized Tax Drag</strong> (<code>tax_drag</code>, when <code>tax_ledger</code> is attached) <span class="arithmatex">\(\rightarrow\)</span> <strong>Net Realized Return</strong>.</li>
 </ol>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_backtest</span><span class="w"> </span><span class="kn">import</span> <span class="n">PerformanceAttributor</span>
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
@@ -3322,6 +3522,56 @@
 </span><span id="__span-13-25"><a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a>
 </span><span id="__span-13-26"><a id="__codelineno-13-26" name="__codelineno-13-26" href="#__codelineno-13-26"></a><span class="n">results</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 </span><span id="__span-13-27"><a id="__codelineno-13-27" name="__codelineno-13-27" href="#__codelineno-13-27"></a><span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="p">[</span><span class="s2">&quot;tear_sheet&quot;</span><span class="p">])</span>
+</span></code></pre></div>
+<hr />
+<h2 id="prime-broker-financing-schedules-margin-risk-hooks">Prime-Broker Financing Schedules &amp; Margin Risk Hooks<a class="headerlink" href="#prime-broker-financing-schedules-margin-risk-hooks" title="Permanent link">&para;</a></h2>
+<p>Use <code>ScheduleFinancingModel</code> for costs-only per-asset HTB/GC borrow schedules, SOFR-linked short rebates, and margin interest, and pair <code>WalkForwardEngine</code> with <code>MarginDeleveragingHook</code> for forced intramonth margin calls:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_backtest</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="n">FlatBpsCostModel</span><span class="p">,</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="n">MarginDeleveragingHook</span><span class="p">,</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    <span class="n">RollingWindowSplitter</span><span class="p">,</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="n">ScheduleFinancingModel</span><span class="p">,</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>    <span class="n">WalkForwardEngine</span><span class="p">,</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="p">)</span>
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="n">financing</span> <span class="o">=</span> <span class="n">ScheduleFinancingModel</span><span class="p">(</span>
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>    <span class="n">borrow_rates</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;HTB&quot;</span><span class="p">:</span> <span class="mf">0.15</span><span class="p">},</span>
+</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>    <span class="n">default_borrow_rate</span><span class="o">=</span><span class="mf">0.004</span><span class="p">,</span>
+</span><span id="__span-14-12"><a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>    <span class="n">short_rebate_haircut</span><span class="o">=</span><span class="mf">0.005</span><span class="p">,</span>
+</span><span id="__span-14-13"><a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>    <span class="n">margin_spread</span><span class="o">=</span><span class="mf">0.015</span><span class="p">,</span>
+</span><span id="__span-14-14"><a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>    <span class="n">margin_mode</span><span class="o">=</span><span class="s2">&quot;gross_long&quot;</span><span class="p">,</span>
+</span><span id="__span-14-15"><a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a><span class="p">)</span>
+</span><span id="__span-14-16"><a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a><span class="n">margin_hook</span> <span class="o">=</span> <span class="n">MarginDeleveragingHook</span><span class="p">(</span>
+</span><span id="__span-14-17"><a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>    <span class="n">maintenance_margin</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span>
+</span><span id="__span-14-18"><a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>    <span class="n">target_gross_leverage</span><span class="o">=</span><span class="mf">3.2</span><span class="p">,</span>
+</span><span id="__span-14-19"><a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>    <span class="n">liquidation_cost_multiplier</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
+</span><span id="__span-14-20"><a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a><span class="p">)</span>
+</span><span id="__span-14-21"><a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a>
+</span><span id="__span-14-22"><a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">WalkForwardEngine</span><span class="p">(</span>
+</span><span id="__span-14-23"><a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>    <span class="n">pipeline</span><span class="o">=</span><span class="n">pipeline</span><span class="p">,</span>
+</span><span id="__span-14-24"><a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>    <span class="n">splitter</span><span class="o">=</span><span class="n">RollingWindowSplitter</span><span class="p">(</span><span class="n">lookback_window</span><span class="o">=</span><span class="mi">126</span><span class="p">),</span>
+</span><span id="__span-14-25"><a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a>    <span class="n">cost_model</span><span class="o">=</span><span class="n">FlatBpsCostModel</span><span class="p">(</span><span class="n">bps</span><span class="o">=</span><span class="mf">5.0</span><span class="p">),</span>
+</span><span id="__span-14-26"><a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a>    <span class="n">financing_model</span><span class="o">=</span><span class="n">financing</span><span class="p">,</span>
+</span><span id="__span-14-27"><a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a>    <span class="n">risk_hooks</span><span class="o">=</span><span class="p">[</span><span class="n">margin_hook</span><span class="p">],</span>
+</span><span id="__span-14-28"><a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a>    <span class="n">initial_nav</span><span class="o">=</span><span class="mf">1_000_000.0</span><span class="p">,</span>
+</span><span id="__span-14-29"><a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a><span class="p">)</span>
+</span><span id="__span-14-30"><a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a><span class="n">bt</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</span><span id="__span-14-31"><a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a><span class="nb">print</span><span class="p">(</span><span class="n">bt</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">&quot;risk_events&quot;</span><span class="p">])</span>
+</span></code></pre></div>
+<h3 id="after-tax-walk-forward-accounting-taxlotledger">After-Tax Walk-Forward Accounting (<code>TaxLotLedger</code>)<a class="headerlink" href="#after-tax-walk-forward-accounting-taxlotledger" title="Permanent link">&para;</a></h3>
+<p>Pass a <code>TaxLotLedger</code> directly into <code>WalkForwardEngine</code> to record HIFO/FIFO/LIFO/MIN_TAX lot reliefs, 30-day IRS wash-sale adjustments, after-tax net returns, and the <code>tax_drag</code> line item inside <code>PerformanceAttributor</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_core</span><span class="w"> </span><span class="kn">import</span> <span class="n">TaxLotLedger</span><span class="p">,</span> <span class="n">USTaxRules</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="n">ledger</span> <span class="o">=</span> <span class="n">TaxLotLedger</span><span class="p">(</span><span class="n">rules</span><span class="o">=</span><span class="n">USTaxRules</span><span class="p">(),</span> <span class="n">lot_relief</span><span class="o">=</span><span class="s2">&quot;hifo&quot;</span><span class="p">)</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="n">tax_engine</span> <span class="o">=</span> <span class="n">WalkForwardEngine</span><span class="p">(</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>    <span class="n">pipeline</span><span class="o">=</span><span class="n">pipeline</span><span class="p">,</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>    <span class="n">splitter</span><span class="o">=</span><span class="n">RollingWindowSplitter</span><span class="p">(</span><span class="n">lookback_window</span><span class="o">=</span><span class="mi">126</span><span class="p">),</span>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>    <span class="n">cost_model</span><span class="o">=</span><span class="n">FlatBpsCostModel</span><span class="p">(</span><span class="n">bps</span><span class="o">=</span><span class="mf">5.0</span><span class="p">),</span>
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>    <span class="n">tax_ledger</span><span class="o">=</span><span class="n">ledger</span><span class="p">,</span>
+</span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>    <span class="n">initial_nav</span><span class="o">=</span><span class="mf">1_000_000.0</span><span class="p">,</span>
+</span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="p">)</span>
+</span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="n">after_tax_bt</span> <span class="o">=</span> <span class="n">tax_engine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">after_tax_bt</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">&quot;tax_summary&quot;</span><span class="p">])</span>
 </span></code></pre></div>
 
 

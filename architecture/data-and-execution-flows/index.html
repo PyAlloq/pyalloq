@@ -882,6 +882,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#6-bitemporal-exogenous-microstructure-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Bitemporal Exogenous &amp; Microstructure Flow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1166,6 +1177,8 @@
       
         
       
+        
+      
     
     
     
@@ -1312,6 +1325,34 @@
     
   
     Allocators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/institutional-and-orthogonal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates &amp; Orthogonal Paradigms
   
 
     
@@ -1813,6 +1854,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -2127,6 +2174,90 @@
     
   
     Conformal Risk, Online Meta-Weighting, Jump Regimes &amp; Spectral Fragility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/exogenous-and-microstructure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exogenous Data, Bitemporal Alignment &amp; Microstructure Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/orthogonal-paradigms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/institutional-mandates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
   
 
     
@@ -2841,6 +2972,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#6-bitemporal-exogenous-microstructure-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Bitemporal Exogenous &amp; Microstructure Flow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2902,8 +3044,9 @@
     WFE--&gt;&gt;TS: BacktestResult(returns, weights, turnover, costs, cost_breakdown)</code></pre>
 <h3 id="key-state-handoffs">Key State Handoffs<a class="headerlink" href="#key-state-handoffs" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>current_weights</code> (<span class="arithmatex">\(w_{t^-}\)</span>)</strong>: At every rebalance date <span class="arithmatex">\(t\)</span>, <code>WalkForwardEngine</code> computes the drifted pre-trade weights <span class="arithmatex">\(w_{t^-}\)</span> from the previous holding period and passes them to <code>StrategyPipeline.generate_weights(data_slice, current_weights=w_prev)</code>. Turnover-constrained allocators (<code>MarkowitzAllocator</code>, <code>WassersteinDROAllocator</code>, <code>MultiPeriodMPCAllocator</code>, <code>ConformalSafetyGateAllocator</code>, <code>RLAllocator</code>, <code>UnifiedE2EPolicyNetwork</code>) automatically consume <code>current_weights</code> to create realistic no-trade zones.</li>
-<li><strong><code>BacktestResult</code> fields</strong>: Returns <code>returns</code> (net), <code>gross_returns</code>, <code>paper_returns</code>, <code>weights</code> (drifted daily), <code>target_weights</code> (rebalance targets), <code>turnover</code>, <code>costs</code>, <code>cost_breakdown</code>, and <code>tear_sheet</code>.</li>
+<li><strong><code>current_weights</code> (<span class="arithmatex">\(w_{t^-}\)</span>) &amp; <code>PortfolioState</code></strong>: At every rebalance date <span class="arithmatex">\(t\)</span>, <code>WalkForwardEngine</code> computes the drifted pre-trade weights <span class="arithmatex">\(w_{t^-}\)</span> and constructs an immutable <code>PortfolioState</code> snapshot (<code>nav</code>, <code>weights</code>, open <code>TaxLot</code> tuple, <code>wash_sale_locked</code> set), passing them into <code>StrategyPipeline.generate_weights(...)</code>. Turnover-constrained allocators (<code>MarkowitzAllocator</code>, <code>WassersteinDROAllocator</code>, <code>MultiPeriodMPCAllocator</code>, <code>ConformalSafetyGateAllocator</code>, <code>TaxAwareDirectIndexingAllocator</code>, <code>RLAllocator</code>, <code>UnifiedE2EPolicyNetwork</code>) automatically consume <code>current_weights</code> / <code>portfolio_state</code>.</li>
+<li><strong>Financing, Margin Overlays &amp; After-Tax Execution</strong>: When supplied to <code>WalkForwardEngine</code>, <code>BaseRiskHook</code> instances (such as <code>MarginDeleveragingHook</code>) enforce intramonth/rebalance leverage caps, <code>BaseFinancingModel</code> (<code>ScheduleFinancingModel</code>) books daily short-borrow, short-rebate, and margin interest into net returns, and <code>TaxLotLedger</code> realizes FIFO/LIFO/HIFO/MIN_TAX tax drag with bidirectional <span class="arithmatex">\(\pm 30\)</span>-day IRS wash-sale tracking.</li>
+<li><strong><code>BacktestResult</code> fields</strong>: Returns <code>returns</code> (net), <code>gross_returns</code>, <code>paper_returns</code>, <code>weights</code> (drifted daily), <code>target_weights</code> (rebalance targets), <code>turnover</code>, <code>costs</code>, <code>cost_breakdown</code>, <code>tear_sheet</code>, and optional <code>metadata["risk_events"]</code> / <code>metadata["tax_summary"]</code>.</li>
 </ul>
 <hr />
 <h2 id="2-multiverse-monte-carlo-entropy-pooling-flow">2. Multiverse Monte Carlo &amp; Entropy Pooling Flow<a class="headerlink" href="#2-multiverse-monte-carlo-entropy-pooling-flow" title="Permanent link">&para;</a></h2>
@@ -3005,6 +3148,14 @@
 
     RES --&gt; WFE["WalkForwardEngine\n(executes stage 0 only)"]
     RES --&gt; VIZ["MultiPeriodTearSheet\n(trajectory, alpha decay surface,\nthermodynamic gate)"]</code></pre>
+<hr />
+<h2 id="6-bitemporal-exogenous-microstructure-flow">6. Bitemporal Exogenous &amp; Microstructure Flow<a class="headerlink" href="#6-bitemporal-exogenous-microstructure-flow" title="Permanent link">&para;</a></h2>
+<p>Asynchronous macro plumbing, vintage credit, regulatory short/ATS filings, and intraday LOB reductions flow into <code>MarketData.features</code> strictly gated by <code>release_timestamp + availability_lag &lt;= decision_timestamp</code>:</p>
+<pre class="mermaid"><code>flowchart LR
+    EX["BaseExogenousClient / BaseMicrostructureClient\n(NYFed, OFR, ALFRED, FINRA, Databento, EDGAR, COT, CCXT)"] --&gt; DS["ExogenousDataset\n(observation_date, release_timestamp, scope, role)"]
+    DS --&gt; MAP["Optional BaseEntityMapper\n(TabularSecurityMasterMapper, OpenFIGIMapper,\nSectorETFProxyMapper)"]
+    MAP --&gt; BR["ExogenousFeatureBridge\n+ PointInTimeAligner(DecisionClock)"]
+    BR --&gt; MD["MarketData.features\n(ASSET T×N, MACRO T×K,\n*_age_days, *_revision_delta)"]</code></pre>
 <hr />
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <ul>

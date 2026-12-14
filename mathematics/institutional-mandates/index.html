@@ -1,0 +1,3640 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A modern Python SDK for quantitative portfolio optimization.">
+      
+      
+        <meta name="author" content="Siddeshkanth">
+      
+      
+        <link rel="canonical" href="https://pyalloq.alloq-alpha.com/mathematics/institutional-mandates/">
+      
+      
+        <link rel="prev" href="../orthogonal-paradigms/">
+      
+      
+        <link rel="next" href="../attribution-and-dsr/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Institutional Mandates: Combinatorial MIQP, Financing, Tax & Multi-Currency FX - PyAlloq</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#institutional-mandates-combinatorial-miqp-financing-tax-multi-currency-fx" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="PyAlloq" class="md-header__button md-logo" aria-label="PyAlloq" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyAlloq
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/AlloqAlpha/pyalloq" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pyalloq
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../architecture/system-overview/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../concepts/building-blocks/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Concepts
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/data-connectors/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../notation-glossary/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Mathematics
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../references/papers/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  References
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/core/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="PyAlloq" class="md-nav__button md-logo" aria-label="PyAlloq" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    PyAlloq
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/AlloqAlpha/pyalloq" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pyalloq
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/system-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Overview &amp; Package Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/data-and-execution-flows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data &amp; Execution Flows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/component-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Composition Recipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/extending-pyalloq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extending PyAlloq
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Concepts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/building-blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building Blocks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/market-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MarketData
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/swapping-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Swapping Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/data-connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/return-estimators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Return Estimators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/covariance-estimators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Covariance Estimators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/allocators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/institutional-and-orthogonal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates &amp; Orthogonal Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/multi-period-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Period Portfolio Optimization (MPO) — User Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/deep-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deep Learning &amp; Foundation Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/reinforcement-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Reinforcement Learning (pyalloq[rl])
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/strategy-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategy Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backtesting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backtesting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/feature-engineering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Feature Engineering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/monte-carlo-simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monte Carlo Simulation &amp; Entropy Pooling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization &amp; Tear Sheets (pyalloq-viz)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentic Portfolio Optimization (pyalloq-agents)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agents-byom/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bring Your Own Model (BYOM)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agents-leakage-and-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leakage Controls &amp; Methodological Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agents-concurrency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concurrency, Async Bridging &amp; Replay Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/document-corpus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Point-in-Time Document Corpus Ingestion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agent-observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentic Observability &amp; AgentTearSheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/benchmark-arena/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unified Benchmark Arena
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/code-evolution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 4: Autonomous Code Evolution Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mathematics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Mathematics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notation-glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notation &amp; Symbol Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../portfolio-theory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portfolio Theory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../high-dimensional-and-geometric-allocation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Dimensional, Geometric &amp; Feature-to-Weights Optimization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estimators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estimator Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graph-allocators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph-Based Allocator Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../monte-carlo-and-views/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monte Carlo &amp; Entropy Pooling Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multi-period-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Period Portfolio Optimization (MPO) — Mathematical Foundations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deep-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deep Learning &amp; Differentiable Optimization Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reinforcement-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reinforcement Learning &amp; Stochastic Control Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../robust-and-regime-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformal Risk, Online Meta-Weighting, Jump Regimes &amp; Spectral Fragility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exogenous-and-microstructure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exogenous Data, Bitemporal Alignment &amp; Microstructure Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../orthogonal-paradigms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-combinatorial-miqp-milp-outer-approximation-dinkelbach-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Combinatorial MIQP / MILP, Outer Approximation &amp; Dinkelbach Optimization
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Combinatorial MIQP / MILP, Outer Approximation &amp; Dinkelbach Optimization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#semi-continuous-active-positions-cardinality-encoding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Semi-Continuous Active Positions &amp; Cardinality Encoding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trade-deadbands-tight-big-m-bounds-min_trade-max_trades" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trade Deadbands &amp; Tight Big-\(M\) Bounds (min_trade, max_trades)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#durangrossmann-outer-approximation-highs-clarabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Duran–Grossmann Outer Approximation (HIGHS + CLARABEL)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dinkelbach-fractional-programming-for-combinatorial-max_sharpe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dinkelbach Fractional Programming for Combinatorial MAX_SHARPE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-4-asset-cardinality-mini-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked 4-Asset Cardinality Mini-Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-prime-broker-financing-margin-overlays-multi-manager-central-book" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Prime-Broker Financing, Margin Overlays &amp; Multi-Manager Central Book
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Prime-Broker Financing, Margin Overlays &amp; Multi-Manager Central Book">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#prime-brokerage-daily-carry-accounting-schedulefinancingmodel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prime-Brokerage Daily Carry Accounting (ScheduleFinancingModel)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dynamic-leverage-drift-margin-call-deleveraging-margindeleveraginghook" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamic Leverage Drift &amp; Margin-Call Deleveraging (MarginDeleveragingHook)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-manager-pod-shop-central-book-centralbookoptimizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Manager Pod-Shop Central Book (CentralBookOptimizer)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Multi-Manager Pod-Shop Central Book (CentralBookOptimizer)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#worked-2-pod-internal-crossing-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked 2-Pod Internal Crossing Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-lot-level-tax-aware-direct-indexing-multi-account-asset-location" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Lot-Level Tax-Aware Direct Indexing &amp; Multi-Account Asset Location
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Lot-Level Tax-Aware Direct Indexing &amp; Multi-Account Asset Location">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tax-lot-relief-bidirectional-irs-wash-sale-state-machine-taxlotledger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tax-Lot Relief &amp; Bidirectional IRS Wash-Sale State Machine (TaxLotLedger)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tax-aware-direct-indexing-qp-no-round-trip-proof-taxawaredirectindexingallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tax-Aware Direct Indexing QP &amp; No-Round-Trip Proof (TaxAwareDirectIndexingAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tax-Aware Direct Indexing QP &amp; No-Round-Trip Proof (TaxAwareDirectIndexingAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#proposition-elimination-of-same-day-wash-sale-round-trips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proposition (Elimination of Same-Day Wash-Sale Round-Trips)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-account-asset-location-multiaccountassetlocationallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Account Asset Location (MultiAccountAssetLocationAllocator)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-joint-multi-currency-allocation-fx-forward-hedging-currencyhedgedallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Joint Multi-Currency Allocation &amp; FX Forward Hedging (CurrencyHedgedAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Joint Multi-Currency Allocation &amp; FX Forward Hedging (CurrencyHedgedAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#exact-multiplicative-base-currency-return-decomposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact Multiplicative Base-Currency Return &amp; Decomposition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#covered-interest-parity-cip-forward-carry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Covered Interest Parity (CIP) &amp; Forward Carry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#joint-nm-covariance-optimal-hedge-ratio-derivation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Joint \((N+M)\) Covariance &amp; Optimal Hedge Ratio Derivation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-2-asset-us-eur-equity-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked 2-Asset US + EUR Equity Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further Reading
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../attribution-and-dsr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deflated Sharpe Ratio &amp; Performance Attribution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agentic-portfolio-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentic Portfolio Optimization Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    References
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    References
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../references/papers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    References &amp; Papers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/optimizers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizers API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/estimators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estimators API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/dl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deep Learning API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reinforcement Learning API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/backtest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backtest API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/data-connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Connector API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features API (pyalloq-features)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    pyalloq-agents API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-combinatorial-miqp-milp-outer-approximation-dinkelbach-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Combinatorial MIQP / MILP, Outer Approximation &amp; Dinkelbach Optimization
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Combinatorial MIQP / MILP, Outer Approximation &amp; Dinkelbach Optimization">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#semi-continuous-active-positions-cardinality-encoding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Semi-Continuous Active Positions &amp; Cardinality Encoding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trade-deadbands-tight-big-m-bounds-min_trade-max_trades" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trade Deadbands &amp; Tight Big-\(M\) Bounds (min_trade, max_trades)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#durangrossmann-outer-approximation-highs-clarabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Duran–Grossmann Outer Approximation (HIGHS + CLARABEL)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dinkelbach-fractional-programming-for-combinatorial-max_sharpe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dinkelbach Fractional Programming for Combinatorial MAX_SHARPE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-4-asset-cardinality-mini-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked 4-Asset Cardinality Mini-Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-prime-broker-financing-margin-overlays-multi-manager-central-book" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Prime-Broker Financing, Margin Overlays &amp; Multi-Manager Central Book
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Prime-Broker Financing, Margin Overlays &amp; Multi-Manager Central Book">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#prime-brokerage-daily-carry-accounting-schedulefinancingmodel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prime-Brokerage Daily Carry Accounting (ScheduleFinancingModel)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dynamic-leverage-drift-margin-call-deleveraging-margindeleveraginghook" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamic Leverage Drift &amp; Margin-Call Deleveraging (MarginDeleveragingHook)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-manager-pod-shop-central-book-centralbookoptimizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Manager Pod-Shop Central Book (CentralBookOptimizer)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Multi-Manager Pod-Shop Central Book (CentralBookOptimizer)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#worked-2-pod-internal-crossing-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked 2-Pod Internal Crossing Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-lot-level-tax-aware-direct-indexing-multi-account-asset-location" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Lot-Level Tax-Aware Direct Indexing &amp; Multi-Account Asset Location
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Lot-Level Tax-Aware Direct Indexing &amp; Multi-Account Asset Location">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tax-lot-relief-bidirectional-irs-wash-sale-state-machine-taxlotledger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tax-Lot Relief &amp; Bidirectional IRS Wash-Sale State Machine (TaxLotLedger)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tax-aware-direct-indexing-qp-no-round-trip-proof-taxawaredirectindexingallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tax-Aware Direct Indexing QP &amp; No-Round-Trip Proof (TaxAwareDirectIndexingAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tax-Aware Direct Indexing QP &amp; No-Round-Trip Proof (TaxAwareDirectIndexingAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#proposition-elimination-of-same-day-wash-sale-round-trips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proposition (Elimination of Same-Day Wash-Sale Round-Trips)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-account-asset-location-multiaccountassetlocationallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Account Asset Location (MultiAccountAssetLocationAllocator)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-joint-multi-currency-allocation-fx-forward-hedging-currencyhedgedallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Joint Multi-Currency Allocation &amp; FX Forward Hedging (CurrencyHedgedAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Joint Multi-Currency Allocation &amp; FX Forward Hedging (CurrencyHedgedAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#exact-multiplicative-base-currency-return-decomposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact Multiplicative Base-Currency Return &amp; Decomposition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#covered-interest-parity-cip-forward-carry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Covered Interest Parity (CIP) &amp; Forward Carry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#joint-nm-covariance-optimal-hedge-ratio-derivation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Joint \((N+M)\) Covariance &amp; Optimal Hedge Ratio Derivation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-2-asset-us-eur-equity-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked 2-Asset US + EUR Equity Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further Reading
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="institutional-mandates-combinatorial-miqp-financing-tax-multi-currency-fx">Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX<a class="headerlink" href="#institutional-mandates-combinatorial-miqp-financing-tax-multi-currency-fx" title="Permanent link">&para;</a></h1>
+<p>Real-world institutional and wealth-management mandates violate four core simplifications of textbook Markowitz optimization: (1) portfolios must satisfy discrete cardinality, buy-in thresholds, and trade deadbands rather than holding dusty tiny positions; (2) short positions and leverage incur asset-specific borrow schedules, broker haircuts, and margin-call deleveraging; (3) multi-manager books cross offsetting trades internally before hedging common factors via liquid ETFs; and (4) taxable accounts harvest lot-level losses subject to IRS wash-sale rules, multi-account asset location, and multi-currency FX forward hedging.</p>
+<p>This chapter formalizes the exact mathematical formulations implemented across PyAlloq's Phase 3 institutional suite.</p>
+<hr />
+<h2 id="1-combinatorial-miqp-milp-outer-approximation-dinkelbach-optimization">1. Combinatorial MIQP / MILP, Outer Approximation &amp; Dinkelbach Optimization<a class="headerlink" href="#1-combinatorial-miqp-milp-outer-approximation-dinkelbach-optimization" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#combinatorial-oa-dinkelbach">Duran &amp; Grossmann (1986); Dinkelbach (1967); Bienstock (1996)</a>.</em></p>
+<p>Post-hoc heuristic rounding of continuous weights breaks risk budgets, violates sector neutrality, and misses turnover limits. Given <code>CombinatorialConstraintSpec</code> over an <span class="arithmatex">\(N\)</span>-asset universe with bounds <span class="arithmatex">\([\ell_i, u_i]\)</span> (tightened first via <code>max_position</code> when provided), PyAlloq solves the discrete–continuous coupling <strong>jointly</strong> inside <code>MarkowitzAllocator</code>, <code>MeanCVaRAllocator</code>, <code>CDaRAllocator</code>, and <code>TaxAwareDirectIndexingAllocator</code>.</p>
+<h3 id="semi-continuous-active-positions-cardinality-encoding">Semi-Continuous Active Positions &amp; Cardinality Encoding<a class="headerlink" href="#semi-continuous-active-positions-cardinality-encoding" title="Permanent link">&para;</a></h3>
+<ol>
+<li>
+<p><strong>Long-Only Portfolios</strong> (<span class="arithmatex">\(\ell_i \ge 0\)</span>):
+   With minimum active holding threshold <span class="arithmatex">\(w_{\min} \ge 0\)</span> (<code>min_position</code>) and binary indicators <span class="arithmatex">\(z \in \{0, 1\}^N\)</span>, impose:
+   [
+   \max(\ell_i, w_{\min})\, z_i \le w_i \le u_i\, z_i, \qquad K_{\min} \le \sum_{i=1}^N z_i \le K_{\max}
+   ]
+   Impossible activations (where <span class="arithmatex">\(u_i \le 0\)</span> or <span class="arithmatex">\(\max(\ell_i, w_{\min}) &gt; u_i\)</span>) fix <span class="arithmatex">\(z_i = 0\)</span> upfront to prune the branch-and-bound tree.</p>
+</li>
+<li>
+<p><strong>Long–Short Portfolios</strong>:
+   Decompose <span class="arithmatex">\(w_i = w_i^+ - w_i^-\)</span> with <span class="arithmatex">\(w_i^+, w_i^- \ge 0\)</span> and disjoint direction binaries <span class="arithmatex">\(z_i^+, z_i^- \in \{0, 1\}\)</span>:
+   [
+   z_i^+ + z_i^- \le 1, \qquad l_i^+ z_i^+ \le w_i^+ \le u_i^+ z_i^+, \qquad l_i^- z_i^- \le w_i^- \le u_i^- z_i^-
+   ]
+   where <span class="arithmatex">\(u_i^+ = \max(u_i, 0)\)</span>, <span class="arithmatex">\(l_i^+ = \max(\ell_i, 0, w_{\min})\)</span>, <span class="arithmatex">\(u_i^- = \max(-\ell_i, 0)\)</span>, and <span class="arithmatex">\(l_i^- = \max(-u_i, 0, w_{\min})\)</span>. Gross exposure and cardinality obey <span class="arithmatex">\(\sum_i (w_i^+ + w_i^-) \le L_{\max}\)</span> and <span class="arithmatex">\(K_{\min} \le \sum_i (z_i^+ + z_i^-) \le K_{\max}\)</span>.</p>
+</li>
+</ol>
+<h3 id="trade-deadbands-tight-big-m-bounds-min_trade-max_trades">Trade Deadbands &amp; Tight Big-<span class="arithmatex">\(M\)</span> Bounds (<code>min_trade</code>, <code>max_trades</code>)<a class="headerlink" href="#trade-deadbands-tight-big-m-bounds-min_trade-max_trades" title="Permanent link">&para;</a></h3>
+<p>Given previous weights <span class="arithmatex">\(w^{\text{prev}} \in \mathbb{R}^N\)</span>, decompose trades into non-negative buys and sells <span class="arithmatex">\(w_i - w_i^{\text{prev}} = d_i^+ - d_i^-\)</span> controlled by trade binaries <span class="arithmatex">\(t_i^+, t_i^- \in \{0, 1\}\)</span> and deadband <span class="arithmatex">\(\delta = \text{min\_trade} \ge 0\)</span>:</p>
+<div class="arithmatex">\[
+t_i^+ + t_i^- \le 1, \qquad \delta\, t_i^+ \le d_i^+ \le M_i^+\, t_i^+, \qquad \delta\, t_i^- \le d_i^- \le M_i^-\, t_i^-, \qquad \sum_{i=1}^N (t_i^+ + t_i^-) \le T_{\max}
+\]</div>
+<p>Rather than choosing a loose textbook constant <span class="arithmatex">\(M = 100\)</span> (which weakens LP relaxations), <code>_miqp_solver.py</code> derives <strong>tight asset-specific big-<span class="arithmatex">\(M\)</span> bounds</strong> directly from effective position bounds <span class="arithmatex">\([\tilde{\ell}_i, \tilde{u}_i]\)</span>:</p>
+<div class="arithmatex">\[
+M_i^+ = \max\big(\tilde{u}_i - w_i^{\text{prev}},\, 0\big), \qquad M_i^- = \max\big(w_i^{\text{prev}} - \tilde{\ell}_i,\, 0\big)
+\]</div>
+<p>Any asset whose maximum feasible move violates the deadband (<span class="arithmatex">\(M_i^\pm &lt; \delta\)</span>) immediately fixes <span class="arithmatex">\(t_i^\pm = 0\)</span>, locking <span class="arithmatex">\(w_i = w_i^{\text{prev}}\)</span> with zero branching overhead.</p>
+<h3 id="durangrossmann-outer-approximation-highs-clarabel">Duran–Grossmann Outer Approximation (<code>HIGHS</code> + <code>CLARABEL</code>)<a class="headerlink" href="#durangrossmann-outer-approximation-highs-clarabel" title="Permanent link">&para;</a></h3>
+<p>LP-based CVaR / CDaR mandates (<code>MeanCVaRAllocator</code>, <code>CDaRAllocator</code>) are pure MILPs solved directly by <code>HIGHS</code>. For quadratic or second-order cone mandates (<code>MarkowitzAllocator</code>, <code>TaxAwareDirectIndexingAllocator</code>), if a native MIQP solver (<code>SCIP</code> via <code>pyalloq[mip]</code>, <code>GUROBI</code>, <code>MOSEK</code>) is available, PyAlloq passes the problem directly. When no native MIQP solver is installed, <code>_solve_outer_approximation</code> implements <strong>Duran–Grossmann Outer Approximation (OA)</strong> using only open-source <code>HIGHS</code> (Master MILP) and <code>CLARABEL</code> (Continuous NLP subproblem):</p>
+<ol>
+<li><strong>Master MILP Epigraph</strong>: Introduce continuous epigraph variables <span class="arithmatex">\(\eta_{\text{quad}}, \eta_{\text{soc}} \ge 0\)</span> replacing <span class="arithmatex">\(\frac{1}{2}w^\top Q w\)</span> and <span class="arithmatex">\(\sigma_{\text{wt}}\|L^\top w\|_2\)</span> (with Cholesky/eigendecomposition <span class="arithmatex">\(L^\top L = \Sigma\)</span>):
+   [
+   \min_{w, z, t, \eta \ge 0} \; c^\top w + \eta_{\text{quad}} + \sigma_{\text{wt}}\, \eta_{\text{soc}}
+   ]</li>
+<li><strong>First-Order Supporting Hyperplane Cuts</strong>: At every candidate point <span class="arithmatex">\(\bar{w}\)</span> (initialized from the continuous relaxation at iteration <span class="arithmatex">\(0\)</span>, then updated from fixed-binary continuous subproblem solutions <span class="arithmatex">\(w^{(k)}\)</span>), append valid global underestimators by convexity:
+   [
+   \begin{aligned}
+   \eta_{\text{quad}} &amp;\ge \big(Q \bar{w}\big)^\top w - \frac{1}{2}\,\bar{w}^\top Q \bar{w} \qquad &amp;&amp; \big(\nabla f(\bar{w}) = Q\bar{w}\big) \
+   \eta_{\text{soc}} &amp;\ge \frac{(L L^\top \bar{w})^\top w}{|L^\top \bar{w}|<em _max="\max">2} \qquad &amp;&amp; \big(\text{subgradient when } |L^\top \bar{w}|_2 &gt; 10^{-12}\big) \
+   \big(2 G \bar{w}\big)^\top w - \bar{w}^\top G \bar{w} &amp;\le \sigma</em>^2\big)
+   \end{aligned}
+   ]}^2 \qquad &amp;&amp; \big(\text{for } \text{EFFICIENT_RISK} \; w^\top G w \le \sigma_{\max</li>
+<li><strong>Integer No-Good Cut (Preventing Binary Cycling)</strong>: Fixing binaries <span class="arithmatex">\(\hat{b}^{(k)} \in \{0,1\}^B\)</span> produces an exact convex QP/SOCP subproblem yielding a global upper bound <span class="arithmatex">\(UB_k = \min(UB_{k-1}, J(w^{(k)}))\)</span>. To forbid the Master MILP from revisiting <span class="arithmatex">\(\hat{b}^{(k)}\)</span> (especially if infeasible under nonlinear variance caps), append:
+   [
+   \sum_{j : \hat{b}<em :=":" _hat_b="\hat{b" j="j">j^{(k)} = 1} \big(1 - b_j\big) + \sum</em> b_j \ge 1
+   ]}_j^{(k)} = 0</li>
+<li><strong>Finite Convergence</strong>: Because the binary feasible set is finite and Master objective <span class="arithmatex">\(LB_k\)</span> monotonically increases while <span class="arithmatex">\(UB_k\)</span> monotonically decreases, OA terminates in finitely many iterations once <span class="arithmatex">\(\frac{UB_k - LB_k}{\max(1, |UB_k|)} \le \varepsilon_{\text{OA}}\)</span>.</li>
+</ol>
+<h3 id="dinkelbach-fractional-programming-for-combinatorial-max_sharpe">Dinkelbach Fractional Programming for Combinatorial <code>MAX_SHARPE</code><a class="headerlink" href="#dinkelbach-fractional-programming-for-combinatorial-max_sharpe" title="Permanent link">&para;</a></h3>
+<p>Standard Cornuéjols–Tütüncü / Charnes–Cooper homogenization fails under binary cardinality and deadband constraints because scaling <span class="arithmatex">\(y = \kappa w\)</span> turns fixed constants <span class="arithmatex">\(w_{\min}\)</span> and <span class="arithmatex">\(\delta\)</span> into bilinear terms <span class="arithmatex">\(w_{\min} z_i \kappa\)</span>. Instead, <code>_miqp_solver.py</code> solves combinatorial <code>MAX_SHARPE</code> via <strong>Dinkelbach's parametric iteration</strong> on:</p>
+<div class="arithmatex">\[
+\max_{w \in \mathcal{C}_{\text{MI}}} \; \frac{\mathcal{N}(w)}{\mathcal{D}(w)} \triangleq \frac{(\mu - r_f)^\top w - b^\top \max(0, -w)}{\|L^\top w\|_2}
+\]</div>
+<p>At iteration <span class="arithmatex">\(t\)</span>, evaluate the convex parametric MI-SOCP subproblem for fixed scalar <span class="arithmatex">\(\theta^{(t)} \ge 0\)</span>:</p>
+<div class="arithmatex">\[
+F\big(\theta^{(t)}\big) = \min_{w \in \mathcal{C}_{\text{MI}}} \; \theta^{(t)} \|L^\top w\|_2 - \Big((\mu - r_f)^\top w - b^\top \max(0, -w)\Big)
+\]</div>
+<p>and update <span class="arithmatex">\(\theta^{(t+1)} = \mathcal{N}(w^{(t)}) / \mathcal{D}(w^{(t)})\)</span>. Because <span class="arithmatex">\(F(\theta)\)</span> is strictly increasing, concave, and satisfies <span class="arithmatex">\(F(\theta^*) = 0\)</span> if and only if <span class="arithmatex">\(\theta^*\)</span> is the global maximum Sharpe ratio over <span class="arithmatex">\(\mathcal{C}_{\text{MI}}\)</span>, Dinkelbach achieves <strong>superlinear convergence</strong> (typically 3–6 iterations).</p>
+<pre class="mermaid"><code>flowchart TB
+    INIT["Continuous Relaxation w_relax -&gt; Initial Linear Cuts"] --&gt; DINK["Dinkelbach Loop (if MAX_SHARPE):\nFix theta^(t), build MISOCP core"]
+    DINK --&gt; MASTER["Master MILP (HIGHS)\nMinimize epigraph + linear cuts -&gt; LB_k, b_hat"]
+    MASTER --&gt; SUB["Fixed-Binary NLP Subproblem (CLARABEL)\nFix b = b_hat, solve exact QP/SOCP -&gt; w^(k), UB_k"]
+    SUB --&gt; CUT["Append OA Hyperplane Cuts at w^(k)\n+ Integer No-Good Cut for b_hat"]
+    CUT --&gt; CHECK{"Gap &lt;= oa_tol?"}
+    CHECK -- No --&gt; MASTER
+    CHECK -- Yes --&gt; UPD{"Dinkelbach |F(theta)| &lt;= tol?"}
+    UPD -- No --&gt; DINK
+    UPD -- Yes --&gt; DONE["Return Exact Cleaned Weights"]</code></pre>
+<h3 id="worked-4-asset-cardinality-mini-example">Worked 4-Asset Cardinality Mini-Example<a class="headerlink" href="#worked-4-asset-cardinality-mini-example" title="Permanent link">&para;</a></h3>
+<p>Suppose <span class="arithmatex">\(N = 4\)</span> assets have <span class="arithmatex">\(\mu = (0.14, 0.12, 0.11, 0.06)\)</span>, diagonal <span class="arithmatex">\(\Sigma = \operatorname{diag}(0.04, 0.04, 0.04, 0.01)\)</span>, <span class="arithmatex">\(r_f = 0\)</span>, and mandate <span class="arithmatex">\(K_{\max} = 2\)</span>, buy-in <span class="arithmatex">\(w_{\min} = 0.20\)</span>, max weight <span class="arithmatex">\(u_i = 0.65\)</span>.</p>
+<ul>
+<li><strong>Continuous Max-Sharpe</strong> invests across all 4 names: <span class="arithmatex">\(w^{\text{cont}} \approx (0.28, 0.24, 0.22, 0.26)\)</span> (Sharpe <span class="arithmatex">\(= 1.13\)</span>). Naive top-2 rounding drops assets 3 and 4 and renormalizes <span class="arithmatex">\((0.28, 0.24) \to (0.538, 0.462)\)</span> (violating exact risk–return balance; realized Sharpe <span class="arithmatex">\(= 0.922\)</span>).</li>
+<li><strong>Joint Combinatorial Dinkelbach MIQP</strong> jointly selects the optimal 2-asset subset <span class="arithmatex">\(\{1, 4\}\)</span> (balancing return of Asset 1 with low variance of Asset 4!) at <span class="arithmatex">\(w^* \approx (0.54, 0.00, 0.00, 0.46)\)</span>, achieving Sharpe <span class="arithmatex">\(= 1.074\)</span> while strictly honoring <span class="arithmatex">\(K \le 2\)</span> and <span class="arithmatex">\(w_i \ge 0.20\)</span>.</li>
+</ul>
+<hr />
+<h2 id="2-prime-broker-financing-margin-overlays-multi-manager-central-book">2. Prime-Broker Financing, Margin Overlays &amp; Multi-Manager Central Book<a class="headerlink" href="#2-prime-broker-financing-margin-overlays-multi-manager-central-book" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#financing-central-book">Pedersen (2015); Grinold &amp; Kahn (2000)</a>.</em></p>
+<h3 id="prime-brokerage-daily-carry-accounting-schedulefinancingmodel">Prime-Brokerage Daily Carry Accounting (<code>ScheduleFinancingModel</code>)<a class="headerlink" href="#prime-brokerage-daily-carry-accounting-schedulefinancingmodel" title="Permanent link">&para;</a></h3>
+<p>For daily portfolio weights <span class="arithmatex">\(w \in \mathbb{R}^N\)</span> with <span class="arithmatex">\(w_i^+ = \max(0, w_i)\)</span>, <span class="arithmatex">\(w_i^- = \max(0, -w_i)\)</span>, annualized risk-free / SOFR rate <span class="arithmatex">\(r_f\)</span>, asset-level short borrow rates <span class="arithmatex">\(b \in \mathbb{R}_+^N\)</span> (<code>borrow_rates</code>, optionally overridden causally via <code>borrow_rate_feature_key</code>), and annualization <span class="arithmatex">\(D = 252\)</span>, <code>ScheduleFinancingModel</code> computes three non-negative daily cost/credit components:</p>
+<ol>
+<li><strong>Short Borrow Fee</strong>:
+   [
+   \text{borrow_cost}<em i="1">t = \frac{1}{D}\sum</em>^N w_i^-\, b_i
+   ]</li>
+<li><strong>Short-Sale Proceeds Rebate</strong> (broker rebate fraction <span class="arithmatex">\(\phi_{\text{rebate}}\)</span>, rate <span class="arithmatex">\(r_{\text{rebate}} = \max(0, r_f - h_{\text{rebate}})\)</span>):
+   [
+   \text{short_rebate}<em _text_rebate="\text{rebate">t = \frac{\phi</em>^N w_i^-
+   ]}}\, r_{\text{rebate}}}{D}\sum_{i=1</li>
+<li><strong>Margin Debit Interest</strong> (across three prime-brokerage accounting conventions):
+   [
+   \text{debit}(w) =
+   \begin{cases}
+   \max!\left(0,\, \sum_{i=1}^N w_i^+ - 1\right), &amp; \text{margin_mode} = \texttt{"gross_long"} \text{ (segregated short proceeds)} \
+   \max!\left(0,\, \sum_{i=1}^N w_i - 1\right), &amp; \text{margin_mode} = \texttt{"net_debit"} \text{ (net-equity offset)} \
+   \max!\left(0,\, |w|<em _text_margin="\text{margin">1 - 1\right), &amp; \text{margin_mode} = \texttt{"excess_gross"}
+   \end{cases}
+   ]
+   [
+   \text{margin_interest}_t = \frac{\text{debit}(w)\,\max(0, r_f + s</em>
+   ]}})}{D</li>
+</ol>
+<p>Daily realized net drag subtracted inside <code>WalkForwardEngine</code> is:</p>
+<div class="arithmatex">\[
+\text{net\_drag}_t = \text{borrow\_cost}_t + \text{margin\_interest}_t - \text{short\_rebate}_t
+\]</div>
+<p>Additionally, <code>MarkowitzAllocator(borrow_rates=...)</code> embeds <span class="arithmatex">\(-b^\top w^-\)</span> (<code>w_neg &gt;= -w, w_neg &gt;= 0</code>) directly into ex-ante optimization so hard-to-borrow names are penalized before trades are generated.</p>
+<h3 id="dynamic-leverage-drift-margin-call-deleveraging-margindeleveraginghook">Dynamic Leverage Drift &amp; Margin-Call Deleveraging (<code>MarginDeleveragingHook</code>)<a class="headerlink" href="#dynamic-leverage-drift-margin-call-deleveraging-margindeleveraginghook" title="Permanent link">&para;</a></h3>
+<p>When a leveraged book suffers an adverse single-period asset return vector <span class="arithmatex">\(r_t \in \mathbb{R}^N\)</span> with portfolio return <span class="arithmatex">\(r_{p,t} = w_{t-1}^\top r_t &lt; 0\)</span>, equity shrinks faster than gross exposure, driving realized gross leverage sharply upward:</p>
+<div class="arithmatex">\[
+L_{t^-} = \frac{\sum_{i=1}^N \big|w_{t-1, i}(1 + r_{t, i})\big|}{1 + r_{p, t}}
+\]</div>
+<p>Whenever <span class="arithmatex">\(L_{t^-} &gt; L_{\max} = 1 / m_{\text{maint}}\)</span> (<code>maintenance_margin</code>) or NAV drawdown exceeds <code>max_drawdown_trigger</code>, <code>MarginDeleveragingHook</code> triggers proportional forced scaling <span class="arithmatex">\(w^{\text{adj}} = \frac{L_{\text{target}}}{L_{t^-}} w_{t^-}\)</span>, feeding realistic forced-liquidation turnover (amplified by optional <code>liquidation_cost_multiplier</code>) back into <code>WalkForwardEngine</code> without contaminating <code>BaseFinancingModel</code>.</p>
+<h3 id="multi-manager-pod-shop-central-book-centralbookoptimizer">Multi-Manager Pod-Shop Central Book (<code>CentralBookOptimizer</code>)<a class="headerlink" href="#multi-manager-pod-shop-central-book-centralbookoptimizer" title="Permanent link">&para;</a></h3>
+<p>Consider <span class="arithmatex">\(K\)</span> independent sub-strategy ("pod") allocators producing normalized pod sleeve weights <span class="arithmatex">\(W \in \mathbb{R}^{K \times N}\)</span> (rows <span class="arithmatex">\(w^{(k)} \in \mathbb{R}^N\)</span>) and base capital weights <span class="arithmatex">\(\alpha \in \Delta^K\)</span> (static or updated online via any <code>BaseMetaWeightingStrategy</code>).</p>
+<ol>
+<li><strong>Pairwise Cosine Crowding Throttle</strong>:
+   Define pairwise position cosine similarity and each pod's non-negative mean overlap score:
+   [
+   \rho_{kj} = \frac{\langle w^{(k)}, w^{(j)} \rangle}{|w^{(k)}|<em _neq="\neq" j="j" k="k">2 |w^{(j)}|_2}, \qquad c_k = \frac{1}{K - 1}\sum</em>)
+   ]
+   Overcrowded pods above } \max(0, \rho_{kj<code>overlap_threshold</code> <span class="arithmatex">\(\tau\)</span> are throttled exponentially by <span class="arithmatex">\(m_k = \exp\big(-\eta \max(0, c_k - \tau)\big)\)</span>, yielding effective capital shares <span class="arithmatex">\(\tilde{\alpha}_k = \alpha_k m_k\)</span> (optionally unnormalized so excess capital sits in cash, or renormalized when <code>renormalize_after_throttle=True</code>).</li>
+<li><strong>Internal Crossing &amp; Pre-TCA Savings Identity</strong>:
+   The combined Central Book target is <span class="arithmatex">\(w_{\text{net}} = \sum_{k=1}^K \tilde{\alpha}_k w^{(k)} \in \mathbb{R}^N\)</span>. By the triangle inequality over pod-level trades <span class="arithmatex">\(\Delta w^{(k)} = w^{(k)} - w_{\text{prev}}^{(k)}\)</span>:
+   [
+   |\Delta w_{\text{net}}|<em k="1">1 = \left|\sum</em>}^K \tilde{\alpha<em k="1">k \Delta w^{(k)}\right|_1 \le \sum</em>}^K \tilde{\alpha<em k="1">k |\Delta w^{(k)}|_1
+   ]
+   The gross-to-net difference defines <strong>Internal Crossing Volume</strong> and basis-point cost saved (logged per rebalance in <code>crossing_ledger_df</code>):
+   [
+   \text{CrossedTurnover}_t = \sum</em>}^K \tilde{\alpha<em _text_net="\text{net">k |\Delta w^{(k)}|_1 - |\Delta w</em>|_1 \ge 0
+   ]}</li>
+<li><strong>Liquid-Instrument Factor Neutralization QP</strong>:
+   Given asset factor loadings <span class="arithmatex">\(B \in \mathbb{R}^{N \times F}\)</span> (either explicit <code>factor_loadings</code> or causally regressed betas against hedge instruments <span class="arithmatex">\(H\)</span>) and selector matrix <span class="arithmatex">\(E_H \in \{0, 1\}^{N \times |H|}\)</span>, <code>CentralBookOptimizer</code> adds minimal trades <span class="arithmatex">\(h \in \mathbb{R}^{|H|}\)</span> in liquid ETFs/futures to steer total book exposure <span class="arithmatex">\(B^\top (w_{\text{net}} + E_H h)\)</span> toward <span class="arithmatex">\(\beta_{\text{target}}\)</span>:
+   [
+   \min_{h \in \mathbb{R}^{|H|}} \; \lambda_{\text{fac}}\big|B^\top (w_{\text{net}} + E_H h) - \beta_{\text{target}}\big|<em _text_fac="\text{fac">2^2 + \lambda_2|h|_2^2 + \lambda_1|h|_1
+   ]
+   subject to optional hard <code>factor_tolerance</code>, <code>max_hedge_weight</code>, <code>dollar_neutral</code> (<span class="arithmatex">\(\mathbf{1}^\top(w_{\text{net}} + E_H h) = 0\)</span>), and <code>max_gross_leverage</code>. In the unconstrained <span class="arithmatex">\(\lambda_1 = 0\)</span> limit, the KKT condition yields the closed-form Ridge hedge:
+   [
+   h^* = -\left(E_H^\top B B^\top E_H + \frac{\lambda_2}{\lambda</em>\big)
+   ]}}} I\right)^{-1} E_H^\top B \big(B^\top w_{\text{net}} - \beta_{\text{target}</li>
+</ol>
+<pre class="mermaid"><code>flowchart LR
+    PODS["K Pod Allocators\nW: (K × N)"] --&gt; META["Capital Weights α_k\n(Fixed or Meta-Weighted)"]
+    META --&gt; CROWD["Cosine Overlap Score c_k\nThrottle m_k = exp(-η max(0, c_k - τ))"]
+    CROWD --&gt; CROSS["Internal Trade Crossing\nw_net = Σ α̃_k w^(k)\nAudit crossing_ledger_df"]
+    CROSS --&gt; HEDGE["Liquid-ETF Factor QP\nh* in R^{|H|} -&gt; w_final = w_net + E_H h*"]</code></pre>
+<h4 id="worked-2-pod-internal-crossing-example">Worked 2-Pod Internal Crossing Example<a class="headerlink" href="#worked-2-pod-internal-crossing-example" title="Permanent link">&para;</a></h4>
+<p>Pod A (<span class="arithmatex">\(\alpha_A = 0.5\)</span>) buys <span class="arithmatex">\(+20\%\)</span> NVDA / sells <span class="arithmatex">\(-20\%\)</span> AAPL; Pod B (<span class="arithmatex">\(\alpha_B = 0.5\)</span>) sells <span class="arithmatex">\(-20\%\)</span> NVDA / buys <span class="arithmatex">\(+20\%\)</span> MSFT.
+- <strong>Standalone pod turnover</strong>: <span class="arithmatex">\(0.5 \times 0.40 + 0.5 \times 0.40 = 0.40\)</span> (<span class="arithmatex">\(40\%\)</span>).
+- <strong>Central Book net trade</strong>: <span class="arithmatex">\(\Delta w_{\text{NVDA}} = 0.5(+0.20) + 0.5(-0.20) = 0\)</span>, <span class="arithmatex">\(\Delta w_{\text{AAPL}} = -0.10\)</span>, <span class="arithmatex">\(\Delta w_{\text{MSFT}} = +0.10\)</span>, so <span class="arithmatex">\(\|\Delta w_{\text{net}}\|_1 = 0.20\)</span> (<span class="arithmatex">\(20\%\)</span>) — <strong>50% internal crossing</strong> cutting external spread &amp; market impact in half before factoring in ETF neutralization.</p>
+<hr />
+<h2 id="3-lot-level-tax-aware-direct-indexing-multi-account-asset-location">3. Lot-Level Tax-Aware Direct Indexing &amp; Multi-Account Asset Location<a class="headerlink" href="#3-lot-level-tax-aware-direct-indexing-multi-account-asset-location" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#tax-direct-indexing-location">Constantinides (1983); Berkin &amp; Ye (2003); Dammon, Spatt &amp; Zhang (2004)</a>.</em></p>
+<h3 id="tax-lot-relief-bidirectional-irs-wash-sale-state-machine-taxlotledger">Tax-Lot Relief &amp; Bidirectional IRS Wash-Sale State Machine (<code>TaxLotLedger</code>)<a class="headerlink" href="#tax-lot-relief-bidirectional-irs-wash-sale-state-machine-taxlotledger" title="Permanent link">&para;</a></h3>
+<p>Each taxable lot <span class="arithmatex">\(\ell \in \mathcal{L}_i\)</span> carries <code>(shares, cost_basis, acquired_at, account_type)</code>. Upon selling shares of ticker <span class="arithmatex">\(i\)</span> at price <span class="arithmatex">\(P_i\)</span> on date <span class="arithmatex">\(t_{\text{sell}}\)</span>:
+- <strong>Holding Period &amp; Rate (<code>USTaxRules</code>)</strong>: <span class="arithmatex">\(\Delta d = t_{\text{sell}} - t_{\text{acq}}\)</span> classifies short-term (<span class="arithmatex">\(\Delta d \le 365\)</span> days, rate <span class="arithmatex">\(r_{\text{ST}}\)</span>) vs. long-term (<span class="arithmatex">\(\Delta d &gt; 365\)</span> days, rate <span class="arithmatex">\(r_{\text{LT}}\)</span>).
+- <strong>Lot Relief Ordering</strong>:
+  - <code>fifo</code> / <code>lifo</code>: oldest / newest <code>acquired_at</code>.
+  - <code>hifo</code>: highest <code>cost_basis</code> first (maximizes loss / minimizes gain).
+  - <code>min_tax</code>: ascending <strong>unit tax liability</strong> <span class="arithmatex">\(\tau_{i,\ell} = \frac{P_i - B_{i,\ell}}{P_i}\, r_{i,\ell}\)</span> (harvesting short-term losses before long-term losses, and selling low-taxed long-term gains before heavily taxed short-term gains).
+- <strong>Bidirectional 61-Day IRS Wash-Sale Window (<span class="arithmatex">\(\pm 30\)</span> days)</strong> across <code>substantially_identical_groups</code>:
+  1. <strong>Lookback Check</strong> (loss sale after a recent acquisition): If a lot <span class="arithmatex">\(\ell\)</span> is sold at a loss (<span class="arithmatex">\(P_i &lt; B_{i,\ell}\)</span>) and an open lot <span class="arithmatex">\(\ell'\)</span> in <code>related_tickers(i)</code> was acquired within <span class="arithmatex">\([t_{\text{sell}} - 30\text{d},\, t_{\text{sell}}]\)</span>, the matched portion <span class="arithmatex">\(q_{\text{match}} = \min(q_{\text{sold}}, q_{\ell'})\)</span> has its loss <span class="arithmatex">\(L_{\text{dis}} = (B_{i,\ell} - P_i) q_{\text{match}}\)</span> <strong>disallowed</strong>, deferred into the replacement lot's cost basis <span class="arithmatex">\(B'_{\ell'} = B_{\ell'} + L_{\text{dis}} / q_{\text{match}}\)</span> with tacked holding period.
+  2. <strong>Lookforward Check</strong> (acquisition after a recent loss sale): Buying ticker <span class="arithmatex">\(j \in \text{related}(i)\)</span> within <span class="arithmatex">\([t_{\text{loss}},\, t_{\text{loss}} + 30\text{d}]\)</span> retroactively adjusts the newly acquired lot's basis upward by the prior unallocated loss and tacks the original loss lot's holding period.</p>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; OpenLot: Buy / Acquire (shares, B, t_acq)
+    OpenLot --&gt; SellLot: Sell q shares at P on t_sell
+    SellLot --&gt; RealizedGain: P &gt;= B -&gt; Book ST/LT Gain Tax
+    SellLot --&gt; LossCheck: P &lt; B (Loss L = (B - P) q)
+    LossCheck --&gt; WashLookback: Replacement lot acquired in [t_sell - 30d, t_sell]?
+    WashLookback --&gt; DisallowNow: Yes -&gt; Defer L into replacement basis + tack t_acq
+    WashLookback --&gt; RecordLossWindow: No -&gt; Book Tax Loss Benefit &amp; Open 30d Lookforward Window
+    RecordLossWindow --&gt; LookforwardBuy: Buy related ticker in [t_sell, t_sell + 30d]?
+    LookforwardBuy --&gt; RetroactiveDefer: Yes -&gt; Disallow L &amp; step up new lot basis</code></pre>
+<h3 id="tax-aware-direct-indexing-qp-no-round-trip-proof-taxawaredirectindexingallocator">Tax-Aware Direct Indexing QP &amp; No-Round-Trip Proof (<code>TaxAwareDirectIndexingAllocator</code>)<a class="headerlink" href="#tax-aware-direct-indexing-qp-no-round-trip-proof-taxawaredirectindexingallocator" title="Permanent link">&para;</a></h3>
+<p>For each open taxable lot <span class="arithmatex">\(\ell \in \mathcal{L}_i\)</span> with portfolio fraction <span class="arithmatex">\(w_{i,\ell}^{\text{open}} = \frac{q_{i,\ell} P_i}{\text{NAV}}\)</span>, embedded gain fraction <span class="arithmatex">\(g_{i,\ell} = \frac{P_i - B_{i,\ell}}{P_i}\)</span>, and unit tax cost <span class="arithmatex">\(\tau_{i,\ell} = g_{i,\ell}\, r_{i,\ell}\)</span> (zeroed out for sub-threshold losses <span class="arithmatex">\(|g_{i,\ell}| &lt; \text{min\_loss\_harvest\_pct}\)</span> or lookback-washed lots), introduce lot-disaggregated non-negative sell fractions <span class="arithmatex">\(0 \le s_{i,\ell} \le w_{i,\ell}^{\text{open}}\)</span> and per-asset buys <span class="arithmatex">\(b_i \ge 0\)</span>:</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\min_{w, b \ge 0, s \ge 0} \quad &amp; (w - w^{\text{bench}})^\top \Sigma (w - w^{\text{bench}}) + \lambda_{\text{tax}} \sum_{i=1}^N \sum_{\ell \in \mathcal{L}_i} \tau_{i,\ell}\, s_{i,\ell} + c_{\text{tc}} \sum_{i=1}^N \left(b_i + \sum_{\ell \in \mathcal{L}_i} s_{i,\ell}\right) \\
+\text{s.t.} \quad &amp; w_i - w_i^{\text{open}} = b_i - \sum_{\ell \in \mathcal{L}_i} s_{i,\ell}, \qquad 0 \le s_{i,\ell} \le w_{i,\ell}^{\text{open}} \\
+&amp; \sum_{i=1}^N \sum_{\ell \in \mathcal{L}_i} g_{i,\ell}\, s_{i,\ell} \le G_{\max} \quad \text{(if `capital\_gains\_budget` set)} \\
+&amp; \sqrt{(w - w^{\text{bench}})^\top \Sigma (w - w^{\text{bench}})} \le \text{TE}_{\max}, \qquad b_i = 0 \text{ if } i \in \text{Lockout} \cup \text{HarvestableLoss}
+\end{aligned}
+\]</div>
+<h4 id="proposition-elimination-of-same-day-wash-sale-round-trips">Proposition (Elimination of Same-Day Wash-Sale Round-Trips)<a class="headerlink" href="#proposition-elimination-of-same-day-wash-sale-round-trips" title="Permanent link">&para;</a></h4>
+<p>If <span class="arithmatex">\(b_i\)</span> were left unconstrained whenever a ticker holds a loss lot (<span class="arithmatex">\(\tau_{i,\ell} &lt; 0\)</span> and <span class="arithmatex">\(\lambda_{\text{tax}}|\tau_{i,\ell}| &gt; 2 c_{\text{tc}}\)</span>), the optimizer could simultaneously set <span class="arithmatex">\(s_{i,\ell} = w_{i,\ell}^{\text{open}}\)</span> and <span class="arithmatex">\(b_i = s_{i,\ell}\)</span> so <span class="arithmatex">\(w_i = w_i^{\text{open}}\)</span> remains unchanged (<span class="arithmatex">\(0\)</span> tracking error!) while harvesting fake tax alpha <span class="arithmatex">\((\lambda_{\text{tax}}|\tau_{i,\ell}| - 2 c_{\text{tc}}) s_{i,\ell}\)</span> — which in reality triggers an IRS wash sale disallowing the loss. By enforcing <span class="arithmatex">\(b_i = 0\)</span> on every ticker with <code>has_harvestable_loss[i]</code> or active <code>wash_sale_locked</code> status, every realized loss forces a <strong>strict net reduction</strong> in ticker <span class="arithmatex">\(i\)</span>'s weight, redirecting capital smoothly into correlated substitutes (e.g., harvesting <code>KO</code> into <code>PEP</code>) while staying inside the tracking-error ellipsoid.</p>
+<h3 id="multi-account-asset-location-multiaccountassetlocationallocator">Multi-Account Asset Location (<code>MultiAccountAssetLocationAllocator</code>)<a class="headerlink" href="#multi-account-asset-location-multiaccountassetlocationallocator" title="Permanent link">&para;</a></h3>
+<p><em>Reference: <a href="../../references/papers/#tax-direct-indexing-location">Dammon, Spatt &amp; Zhang (2004)</a>.</em></p>
+<p>Consider <span class="arithmatex">\(A\)</span> household accounts with balances <span class="arithmatex">\(B_1, \dots, B_A &gt; 0\)</span> and normalized capital shares <span class="arithmatex">\(c_a = B_a / \sum_{j=1}^A B_j\)</span>. Let <span class="arithmatex">\(X \in \mathbb{R}^{A \times N}\)</span> denote the fraction of total household wealth placed in account <span class="arithmatex">\(a\)</span>, asset <span class="arithmatex">\(i\)</span>, so account budgets require <span class="arithmatex">\(\sum_{i=1}^N X_{a,i} = c_a\)</span> and household aggregate weights are <span class="arithmatex">\(w^{\text{HH}}_i = \sum_{a=1}^A X_{a,i}\)</span>.</p>
+<p>Decomposing each asset's pre-tax expected return <span class="arithmatex">\(\mu_i\)</span> into ordinary income yield <span class="arithmatex">\(y_i^{\text{ord}}\)</span>, qualified dividend yield <span class="arithmatex">\(y_i^{\text{qual}}\)</span>, and residual capital appreciation <span class="arithmatex">\(g_i = \max(0, \mu_i - y_i^{\text{ord}} - y_i^{\text{qual}})\)</span> under annual turnover <span class="arithmatex">\(\phi_i \in [0, 1]\)</span> and unrealized deferral factor <span class="arithmatex">\(\psi_{\text{def}} \in [0, 1]\)</span> defines the <strong>exact <span class="arithmatex">\((A \times N)\)</span> after-tax return matrix <span class="arithmatex">\(M^{\text{AT}}\)</span></strong>:</p>
+<div class="arithmatex">\[
+M^{\text{AT}}_{a, i} =
+\begin{cases}
+\mu_i - r_{\text{ord}}\, y_i^{\text{ord}} - r_{\text{qual}}\, y_i^{\text{qual}} - g_i\big(\phi_i r_{\text{ST}} + (1 - \phi_i)\psi_{\text{def}}\, r_{\text{LT}}\big), &amp; a \text{ is } \texttt{taxable} \\
+\mu_i\,(1 - r_{\text{def\_withdraw}}), &amp; a \text{ is } \texttt{tax\_deferred} \\
+\mu_i, &amp; a \text{ is } \texttt{tax\_exempt}
+\end{cases}
+\]</div>
+<p>Subject to per-account bounds <span class="arithmatex">\(c_a \ell_a \le X_{a,:} \le c_a u_a\)</span> and menu masks <span class="arithmatex">\(X_{a,i} = 0\)</span> for <span class="arithmatex">\(i \notin \mathcal{M}_a\)</span> (<code>allowed_assets</code>):</p>
+<ul>
+<li><strong>Fixed Household Mix (<code>exact_target_match=True</code>)</strong>: <span class="arithmatex">\(\max_X \langle M^{\text{AT}}, X \rangle \;\text{s.t.}\; \sum_a X_{a,:} = w^{\text{target}}\)</span> (an exact linear program, falling back softly with quadratic tracking-error penalty if menu restrictions prevent exact matching).</li>
+<li><strong>Joint Household Mean-Variance</strong>: <span class="arithmatex">\(\max_X \langle M^{\text{AT}}, X \rangle - \gamma\,(w^{\text{HH}})^\top \Sigma w^{\text{HH}}\)</span>.</li>
+</ul>
+<p><strong>Location Tax Alpha</strong>: Comparing the optimized placement <span class="arithmatex">\(X^*\)</span> against pro-rata replication <span class="arithmatex">\(X^{\text{prorata}}_{a,i} = c_a w^{\text{HH}}_i\)</span> yields strictly non-negative annual alpha for identical pre-tax household weights:</p>
+<div class="arithmatex">\[
+\alpha_{\text{loc}} = \langle M^{\text{AT}}, X^* \rangle - \langle M^{\text{AT}}, c\,(w^{\text{HH}})^\top \rangle \ge 0
+\]</div>
+<hr />
+<h2 id="4-joint-multi-currency-allocation-fx-forward-hedging-currencyhedgedallocator">4. Joint Multi-Currency Allocation &amp; FX Forward Hedging (<code>CurrencyHedgedAllocator</code>)<a class="headerlink" href="#4-joint-multi-currency-allocation-fx-forward-hedging-currencyhedgedallocator" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#fx-hedging-cip">Black (1989); Campbell, Serfaty-de Medeiros &amp; Viceira (2010)</a>.</em></p>
+<h3 id="exact-multiplicative-base-currency-return-decomposition">Exact Multiplicative Base-Currency Return &amp; Decomposition<a class="headerlink" href="#exact-multiplicative-base-currency-return-decomposition" title="Permanent link">&para;</a></h3>
+<p>When an asset priced in foreign currency <span class="arithmatex">\(c(i)\)</span> generates local return <span class="arithmatex">\(r_i^{\text{loc}}\)</span> and the FX spot rate <span class="arithmatex">\(S_{c(i)}\)</span> (base currency per 1 unit of foreign currency) moves by <span class="arithmatex">\(r_{c(i)}^{\text{fx}}\)</span>, an unhedged base-currency investor earns the <strong>exact multiplicative compound return</strong> (<code>MarketData.to_base_currency_prices()</code>):</p>
+<div class="arithmatex">\[
+P_i^{\text{base}}(t) = P_i^{\text{loc}}(t) \cdot S_{c(i)}(t) \implies 1 + r_i^{\text{base}} = (1 + r_i^{\text{loc}})(1 + r_{c(i)}^{\text{fx}}) \implies r_i^{\text{base}} = r_i^{\text{loc}} + r_{c(i)}^{\text{fx}} + r_i^{\text{loc}} r_{c(i)}^{\text{fx}}
+\]</div>
+<p>Conversely, when <code>prices_in_local_currency=False</code> (prices already reported in base currency), <code>CurrencyHedgedAllocator</code> inverts this identity causally row-by-row to recover pure local asset returns <span class="arithmatex">\(r_{t,i}^{\text{loc}} = \frac{1 + r_{t,i}^{\text{base}}}{1 + r_{t,c(i)}^{\text{fx}}} - 1\)</span>.</p>
+<h3 id="covered-interest-parity-cip-forward-carry">Covered Interest Parity (CIP) &amp; Forward Carry<a class="headerlink" href="#covered-interest-parity-cip-forward-carry" title="Permanent link">&para;</a></h3>
+<p>Let <span class="arithmatex">\(C \in \{0, 1\}^{M \times N}\)</span> map <span class="arithmatex">\(N\)</span> assets to <span class="arithmatex">\(M\)</span> foreign currencies (<span class="arithmatex">\(C_{m,i} = 1 \iff c(i) = m\)</span>), and let <span class="arithmatex">\(h \in \mathbb{R}^M\)</span> denote forward FX sale notionals in base-currency units. By Covered Interest Parity, selling foreign currency forward earns the annualized interest-rate differential <span class="arithmatex">\(\text{carry}_m = r_{\text{base}} - r_{m}\)</span> (<code>CovariateKey.FX_RATE_DIFF</code>) minus forward roll/transaction cost <span class="arithmatex">\(c_{\text{hedge}} |h_m|\)</span>. With unhedged residual currency exposure <span class="arithmatex">\(e = C w - h \in \mathbb{R}^M\)</span>:</p>
+<div class="arithmatex">\[
+r_p^{\text{hedged}}(w, h) = w^\top r^{\text{loc}} + (Cw - h)^\top r^{\text{fx}} + \text{carry}^\top h - c_{\text{hedge}}\|h\|_1
+\]</div>
+<h3 id="joint-nm-covariance-optimal-hedge-ratio-derivation">Joint <span class="arithmatex">\((N+M)\)</span> Covariance &amp; Optimal Hedge Ratio Derivation<a class="headerlink" href="#joint-nm-covariance-optimal-hedge-ratio-derivation" title="Permanent link">&para;</a></h3>
+<p>Stack <span class="arithmatex">\(z = \begin{bmatrix} w \\ Cw - h \end{bmatrix} \in \mathbb{R}^{N+M}\)</span> against the annualized joint covariance matrix:</p>
+<div class="arithmatex">\[
+\Sigma_{\text{joint}} = \operatorname{Cov}\!\left(\begin{bmatrix} r^{\text{loc}} \\ r^{\text{fx}} \end{bmatrix}\right) = \begin{bmatrix} \Sigma_{LL} &amp; \Sigma_{LF} \\ \Sigma_{FL} &amp; \Sigma_{FF} \end{bmatrix} \in \mathbb{S}_{++}^{(N+M) \times (N+M)}
+\]</div>
+<p>so portfolio variance is <span class="arithmatex">\(\sigma_p^2(w, h) = z^\top \Sigma_{\text{joint}} z = w^\top \Sigma_{LL} w + 2 w^\top \Sigma_{LF} (Cw - h) + (Cw - h)^\top \Sigma_{FF}(Cw - h)\)</span>. <code>CurrencyHedgedAllocator</code> maximizes mean-variance utility jointly over <span class="arithmatex">\((w, h)\)</span>:</p>
+<div class="arithmatex">\[
+\max_{w \in \mathcal{W},\; h \in \mathcal{H}(w)} \; \mu^{\text{loc}\top} w + \mu^{\text{fx}\top}(Cw - h) + \text{carry}^\top h - c_{\text{hedge}}\|h\|_1 - \lambda \begin{bmatrix} w \\ Cw - h \end{bmatrix}^\top \Sigma_{\text{joint}} \begin{bmatrix} w \\ Cw - h \end{bmatrix}
+\]</div>
+<p><strong>Exact Minimum-Variance Optimal Hedge Ratio</strong>: Fixing <span class="arithmatex">\(w\)</span> and setting <span class="arithmatex">\(\nabla_h \sigma_p^2(w, h) = 0\)</span> yields Campbell, Serfaty-de Medeiros &amp; Viceira's (2010) celebrated result:</p>
+<div class="arithmatex">\[
+-2\Sigma_{FL} w - 2\Sigma_{FF}(Cw - h) = 0 \implies h^*_{\text{MV}}(w) = C w + \Sigma_{FF}^{-1}\Sigma_{FL}\, w
+\]</div>
+<ul>
+<li>When local equities and foreign currency are <strong>uncorrelated</strong> (<span class="arithmatex">\(\Sigma_{FL} = 0\)</span>) with zero carry/roll cost, <span class="arithmatex">\(h^* = Cw\)</span> (100% hedged).</li>
+<li>For <strong>safe-haven currencies</strong> (e.g., USD/CHF/JPY during risk-off equity drawdowns, <span class="arithmatex">\(\Sigma_{FL} &lt; 0\)</span> from a foreign-investor perspective), <span class="arithmatex">\(\Sigma_{FF}^{-1}\Sigma_{FL} w &lt; 0\)</span>, so leaving part of the currency <strong>unhedged</strong> (<span class="arithmatex">\(h^* &lt; Cw\)</span>) lowers total portfolio volatility below a 100%-hedged book!</li>
+<li>For <strong>pro-cyclical / commodity currencies</strong> (AUD, CAD, <span class="arithmatex">\(\Sigma_{FL} &gt; 0\)</span>), optimal risk reduction prescribes <strong>over-hedging</strong> (<span class="arithmatex">\(h^* &gt; Cw\)</span>) when <code>hedge_ratio_bounds</code> permits (<code>(0.0, 1.5)</code>).</li>
+</ul>
+<h3 id="worked-2-asset-us-eur-equity-example">Worked 2-Asset US + EUR Equity Example<a class="headerlink" href="#worked-2-asset-us-eur-equity-example" title="Permanent link">&para;</a></h3>
+<p>Hold <span class="arithmatex">\(w_{\text{US}} = 0.50\)</span> (USD) and <span class="arithmatex">\(w_{\text{EU}} = 0.50\)</span> (EUR), so raw EUR exposure is <span class="arithmatex">\(Cw = 0.50\)</span>. Suppose annualized volatilities are <span class="arithmatex">\(\sigma_{\text{loc, EU}} = 18\%\)</span>, <span class="arithmatex">\(\sigma_{\text{fx, EURUSD}} = 10\%\)</span>, and local EU equity vs. EUR/USD spot correlation is <span class="arithmatex">\(\rho = -0.30\)</span> (<span class="arithmatex">\(\Sigma_{FL} = (-0.30)(0.18)(0.10) = -0.0054\)</span>, <span class="arithmatex">\(\Sigma_{FF} = 0.01\)</span>):</p>
+<ul>
+<li><strong>Minimum-variance EUR forward hedge notional</strong>:
+  [
+  h^<em>_{\text{MV}} = 0.50 + \frac{-0.0054}{0.010}(0.50) = 0.50 - 0.27 = 0.23 \quad \Longrightarrow \quad \text{Hedge Ratio } \frac{h^</em>_{\text{MV}}}{Cw} = 46\%
+  ]</li>
+<li>Because EUR tends to appreciate when local European equities fall in this scenario (<span class="arithmatex">\(\rho = -0.30\)</span>), hedging <span class="arithmatex">\(46\%\)</span> instead of <span class="arithmatex">\(100\%\)</span> achieves strictly lower base-currency variance than a naive <span class="arithmatex">\(100\%\)</span> currency hedge, while earning positive CIP carry when <span class="arithmatex">\(r_{\text{USD}} &gt; r_{\text{EUR}}\)</span>.</li>
+</ul>
+<hr />
+<h2 id="further-reading">Further Reading<a class="headerlink" href="#further-reading" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong><a href="../../user-guide/institutional-and-orthogonal/">Institutional &amp; Orthogonal Paradigms Guide</a></strong> — runnable recipes for combinatorial MIQP, prime-broker financing, Central Book, tax-aware direct indexing, asset location, and FX hedging.</li>
+<li><strong><a href="../../user-guide/backtesting/">Backtesting Guide</a></strong> — <code>WalkForwardEngine(financing_model=..., risk_hooks=..., tax_ledger=...)</code> and <code>PerformanceAttributor</code> frictional drag decomposition.</li>
+<li><strong><a href="../../api/optimizers/">Optimizers API Reference</a></strong> &amp; <strong><a href="../../api/core/">Core API Reference</a></strong> — exact signatures and dataclass specs.</li>
+<li><strong><a href="../../references/papers/#combinatorial-oa-dinkelbach">Academic Papers &amp; References</a></strong> — full institutional mandate citations.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/AlloqAlpha/pyalloq" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://pypi.org/project/pyalloq/" target="_blank" rel="noopener" title="pypi.org" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

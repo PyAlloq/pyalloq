@@ -1087,6 +1087,8 @@
       
         
       
+        
+      
     
     
     
@@ -1233,6 +1235,34 @@
     
   
     Allocators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/institutional-and-orthogonal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates &amp; Orthogonal Paradigms
   
 
     
@@ -1734,6 +1764,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -2048,6 +2084,90 @@
     
   
     Conformal Risk, Online Meta-Weighting, Jump Regimes &amp; Spectral Fragility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/exogenous-and-microstructure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exogenous Data, Bitemporal Alignment &amp; Microstructure Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/orthogonal-paradigms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/institutional-mandates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
   
 
     
@@ -2771,9 +2891,29 @@
 <td>Reinforcement learning allocators</td>
 </tr>
 <tr>
+<td><code>[mip]</code></td>
+<td><code>pyscipopt&gt;=5.0</code></td>
+<td>Optional native MIQP/MISOCP branch-and-bound solver (default built-in <code>HIGHS</code> + <code>CLARABEL</code> Outer Approximation requires no extra install)</td>
+</tr>
+<tr>
 <td><code>[all-ml]</code></td>
-<td>All of the above</td>
-<td>Full ML stack</td>
+<td><code>torch</code>, <code>timesfm</code>, <code>stable-baselines3</code>, <code>gymnasium</code></td>
+<td>Full ML/DL/RL stack</td>
+</tr>
+<tr>
+<td><code>pyalloq-data-connector[microstructure]</code></td>
+<td><code>databento&gt;=0.40</code></td>
+<td>Databento L1/L2/tick microstructure reductions</td>
+</tr>
+<tr>
+<td><code>pyalloq-data-connector[crypto]</code></td>
+<td><code>ccxt&gt;=4.0</code></td>
+<td>Perpetual swap funding &amp; live orderbook snapshots</td>
+</tr>
+<tr>
+<td><code>pyalloq-data-connector[all-exogenous]</code></td>
+<td><code>databento</code>, <code>ccxt</code></td>
+<td>All exogenous microstructure &amp; crypto adapters</td>
 </tr>
 <tr>
 <td><code>pyalloq-agents[openai]</code></td>

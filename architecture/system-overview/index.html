@@ -1143,6 +1143,8 @@
       
         
       
+        
+      
     
     
     
@@ -1289,6 +1291,34 @@
     
   
     Allocators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/institutional-and-orthogonal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates &amp; Orthogonal Paradigms
   
 
     
@@ -1790,6 +1820,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -2104,6 +2140,90 @@
     
   
     Conformal Risk, Online Meta-Weighting, Jump Regimes &amp; Spectral Fragility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/exogenous-and-microstructure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exogenous Data, Bitemporal Alignment &amp; Microstructure Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/orthogonal-paradigms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/institutional-mandates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
   
 
     
@@ -2877,25 +2997,25 @@
 <td><strong>Core</strong></td>
 <td><code>pyalloq-core</code></td>
 <td><em>None</em></td>
-<td><code>MarketData</code>, <code>ScenarioMarketData</code>, <code>FeatureScope</code>, <code>FeatureRole</code>, <code>FeatureMeta</code>, <code>RelationalTensor</code>, <code>DecisionClock</code>, <code>TextDocument</code>, <code>DocumentCorpus</code>, <code>CausalityClock</code>, <code>AgentTrace</code> telemetry, result dataclasses, enums, all <code>Base*</code> ABCs, <code>StrategyPipeline</code>, <code>MonteCarloEngine</code> (<code>ParallelMonteCarloEngine</code>), <code>DiscreteShareAllocator</code>, <code>ConformalPIDCalibrator</code>, <code>ConformalRiskController</code>, and online meta-weighting (<code>pyalloq_core.meta</code>).</td>
+<td><code>MarketData</code> (with currency/FX conversion), <code>ScenarioMarketData</code>, <code>FeatureScope</code>/<code>Role</code>/<code>Meta</code>, <code>DecisionClock</code>, <code>ExogenousDataset</code>, <code>PortfolioState</code>, <code>TaxLotLedger</code>, <code>ScheduleFinancingModel</code>, <code>CombinatorialConstraintSpec</code>, <code>Base*</code> ABCs, <code>StrategyPipeline</code>, <code>MonteCarloEngine</code>, <code>DiscreteShareAllocator</code>, <code>Conformal*</code>, <code>pyalloq_core.meta</code>.</td>
 </tr>
 <tr>
 <td><strong>Data Connector</strong></td>
 <td><code>pyalloq-data-connector</code></td>
 <td><code>pyalloq-core</code></td>
-<td>Vendor-agnostic <code>BaseDataClient</code> OHLCV feeds (<code>YahooFinanceClient</code>, <code>AlphaVantageClient</code>, <code>FinnhubClient</code>, <code>EODClient</code>) and PiT <code>BaseDocumentClient</code> adapters (<code>LocalDocumentClient</code>, <code>DocumentCorpusStore</code>, <code>SECEdgarDocumentClient</code> with optional <code>[edgar]</code>/<code>[parquet]</code>, <code>FinnhubNewsClient</code>, <code>AlphaVantageNewsClient</code>, <code>RSSDocumentClient</code>, <code>CompositeDocumentClient</code>).</td>
+<td>Vendor-agnostic <code>BaseDataClient</code> OHLCV feeds, PiT <code>BaseDocumentClient</code> adapters, and bitemporal <code>BaseExogenousClient</code> connectors (NY Fed/OFR repo, ALFRED vintage credit, FINRA/Databento microstructure, COT, EDGAR shares, DeFiLlama/CCXT) paired with <code>BaseEntityMapper</code> (<code>TabularSecurityMasterMapper</code>, <code>OpenFIGIMapper</code>, <code>EDGARCIKMapper</code>, <code>SectorETFProxyMapper</code>).</td>
 </tr>
 <tr>
 <td><strong>Features</strong></td>
 <td><code>pyalloq-features</code></td>
 <td><code>pyalloq-core</code></td>
-<td>DAG <code>TemporalFeaturePipeline</code> + <code>ComputeContext</code>, <code>PointInTimeAligner</code> &amp; <code>EventScheduleAligner</code>, OHLCV-native math (<code>FractionalDiffTransformer</code>, microstructure liquidity/semivariance, <code>CausalMiniRocketTransformer</code>, entropy, MODWT denoising, IBS/TSMOM), spectral/network/cointegration/interaction transforms, modality adapters (derivatives, macro, COT, fundamentals, filing drift/text), cross-sectional/causal scalers, governance pruning (<code>RollingRankICSelector</code>, <code>ClusteredMDASelector</code>, <code>CausalOrthogonalizer</code>), <code>CausalLeakageAuditor</code>, and presets.</td>
+<td>DAG <code>TemporalFeaturePipeline</code> + <code>ComputeContext</code>, <code>PointInTimeAligner</code>, <code>ExogenousFeatureBridge</code>, <code>EventScheduleAligner</code>, OHLCV-native math (<code>FractionalDiffTransformer</code>, microstructure, <code>CausalMiniRocketTransformer</code>, entropy, MODWT denoising, IBS/TSMOM), spectral/network/cointegration/interaction transforms, modality adapters, cross-sectional scalers, governance pruning (<code>RollingRankICSelector</code>, <code>RegimeInvariantFeatureSelector</code>, <code>ClusteredMDASelector</code>, <code>CausalOrthogonalizer</code>), <code>CausalLeakageAuditor</code>, and presets.</td>
 </tr>
 <tr>
 <td><strong>Backtest</strong></td>
 <td><code>pyalloq-backtest</code></td>
 <td><code>pyalloq-core</code></td>
-<td><code>WalkForwardEngine</code>, rolling/expanding/purged splitters, <code>CPCVSplitter</code> &amp; <code>PBOEvaluator</code>, 4 transaction cost models, <code>PerformanceAttributor</code>, <code>MetricsTearSheet</code> (with DSR/MinTRL/FDR/Ledoit-Wolf), <code>MultiStrategyComparator</code>, and <code>BenchmarkArena</code>.</td>
+<td><code>WalkForwardEngine</code> (with <code>financing_model</code>, <code>BaseRiskHook</code>/<code>MarginDeleveragingHook</code>, <code>tax_ledger</code>), rolling/expanding/purged splitters, <code>CPCVSplitter</code> &amp; <code>PBOEvaluator</code>, 4 transaction cost models, <code>PerformanceAttributor</code> (incl. <code>tax_drag</code>/<code>short_borrow_drag</code>), <code>MetricsTearSheet</code>, <code>MultiStrategyComparator</code>, and <code>BenchmarkArena</code>.</td>
 </tr>
 <tr>
 <td><strong>Simulation</strong></td>
@@ -2957,6 +3077,30 @@
 <td><code>pyalloq_data_connector.base</code></td>
 <td><code>fetch_raw_data(tickers, start_date, end_date)</code> / <code>get_market_data(...)</code></td>
 <td><code>MarketData</code></td>
+</tr>
+<tr>
+<td><code>BaseExogenousClient</code></td>
+<td><code>pyalloq_data_connector.exogenous_base</code></td>
+<td><code>fetch(start, end, tickers=...)</code></td>
+<td><code>ExogenousDataset</code> (bitemporal <code>observation_date</code>, <code>release_timestamp</code>)</td>
+</tr>
+<tr>
+<td><code>BaseEntityMapper</code></td>
+<td><code>pyalloq_data_connector.mappers</code></td>
+<td><code>resolve(raw_df, id_col=..., as_of_col=...)</code></td>
+<td>Entity-resolved DataFrame</td>
+</tr>
+<tr>
+<td><code>BaseFinancingModel</code></td>
+<td><code>pyalloq_core.financing</code></td>
+<td><code>calculate_daily_financing(weights, risk_free_rate=..., ...)</code></td>
+<td><code>FinancingBreakdown</code> (<code>borrow_cost</code>, <code>short_rebate</code>, <code>margin_interest</code>)</td>
+</tr>
+<tr>
+<td><code>BaseRiskHook</code></td>
+<td><code>pyalloq_backtest.risk</code></td>
+<td><code>evaluate(weights, portfolio_state=..., peak_nav=...)</code></td>
+<td><code>RiskHookAction</code> (optional deleveraging + liquidation cost multiplier)</td>
 </tr>
 <tr>
 <td><code>BaseFeatureTransformer</code></td>

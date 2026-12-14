@@ -1082,6 +1082,8 @@
       
         
       
+        
+      
     
     
     
@@ -1228,6 +1230,34 @@
     
   
     Allocators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="user-guide/institutional-and-orthogonal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates &amp; Orthogonal Paradigms
   
 
     
@@ -1729,6 +1759,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -2043,6 +2079,90 @@
     
   
     Conformal Risk, Online Meta-Weighting, Jump Regimes &amp; Spectral Fragility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="mathematics/exogenous-and-microstructure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exogenous Data, Bitemporal Alignment &amp; Microstructure Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="mathematics/orthogonal-paradigms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="mathematics/institutional-mandates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
   
 
     
@@ -2764,18 +2884,18 @@ Build, backtest, and iterate on any portfolio strategy using a fully modular, pl
 <tbody>
 <tr>
 <td><strong>Data Connector</strong></td>
-<td><code>BaseDataClient</code></td>
-<td>Fetches &amp; normalizes market data from any vendor</td>
+<td><code>BaseDataClient</code> / <code>BaseExogenousClient</code></td>
+<td>Fetches OHLCV, PiT documents, bitemporal repo/credit plumbing, FINRA/Databento microstructure, COT, EDGAR shares, and crypto derivatives via pluggable <code>BaseEntityMapper</code></td>
 </tr>
 <tr>
 <td><strong>MarketData / ScenarioMarketData</strong></td>
 <td><code>@dataclass</code></td>
-<td>Single source of truth — 2D historical data and 3D <span class="arithmatex">\((M, T, N)\)</span> synthetic scenario tensors</td>
+<td>Single source of truth — 2D historical data, currency-aware local/FX conversion, and 3D <span class="arithmatex">\((M, T, N)\)</span> synthetic scenario tensors</td>
 </tr>
 <tr>
 <td><strong>Feature &amp; Regime Pipeline</strong></td>
 <td><code>BaseFeatureTransformer</code> / <code>BaseRegimeDetector</code></td>
-<td>Point-in-Time technicals, options MFIV, rough signatures, and statistical jump models</td>
+<td>Point-in-Time (<code>release_timestamp &lt;= decision_timestamp</code>) technicals, options MFIV, rough signatures, jump models, and regime-invariant causal pruning</td>
 </tr>
 <tr>
 <td><strong>Return Estimator</strong></td>
@@ -2790,7 +2910,7 @@ Build, backtest, and iterate on any portfolio strategy using a fully modular, pl
 <tr>
 <td><strong>Allocator</strong></td>
 <td><code>BaseAllocator</code></td>
-<td>Solves for optimal portfolio weights (classical, graph ML, DRO, conformal, meta-ensemble, DL, RL)</td>
+<td>Solves for optimal portfolio weights (classical, combinatorial MIQP/MISOCP, graph ML, DRO, orthogonal SPT/OLPS/Kelly/Signatures/Aim/IRM, Central Book, Tax-Aware, FX-Hedged, conformal, DL, RL)</td>
 </tr>
 <tr>
 <td><strong>Scenario Generator</strong></td>
@@ -2805,7 +2925,7 @@ Build, backtest, and iterate on any portfolio strategy using a fully modular, pl
 <tr>
 <td><strong>WalkForwardEngine / ParallelMonteCarloEngine</strong></td>
 <td>—</td>
-<td>Zero-lookahead historical and parallel multi-path Monte Carlo backtesting</td>
+<td>Zero-lookahead historical &amp; parallel Monte Carlo backtesting with <code>ScheduleFinancingModel</code>, <code>MarginDeleveragingHook</code>, and <code>TaxLotLedger</code></td>
 </tr>
 <tr>
 <td><strong>Visualization &amp; Tear Sheets</strong></td>
@@ -2817,7 +2937,10 @@ Build, backtest, and iterate on any portfolio strategy using a fully modular, pl
 <hr />
 <h2 id="feature-highlights">Feature Highlights<a class="headerlink" href="#feature-highlights" title="Permanent link">&para;</a></h2>
 <ul>
-<li>🎯 <strong>10 classical, robust &amp; multi-period allocators</strong>: Equal Weight, Inverse Volatility, Market Cap Weight, Markowitz (Min Vol / Max Sharpe / Max Return / Efficient Return / Efficient Risk / Efficient Frontier with box bounds, market-neutral, leverage, turnover, L2 &amp; sector constraints), Single-Period <code>MeanCVaRAllocator</code> &amp; <code>CDaRAllocator</code>, <strong>Wasserstein Distributionally Robust (<code>WassersteinDROAllocator</code>: Wasserstein-Kelly, Worst-Case CVaR &amp; Fonseca-Junca Expected-Value Views)</strong>, Risk Parity, Risk Budgeting, Max Diversification, plus <code>MultiPeriodMPCAllocator</code> and <code>StochasticScenarioMPCAllocator</code></li>
+<li>🎯 <strong>Classical, Robust, Combinatorial &amp; Multi-Period Allocators</strong>: Equal Weight, Inverse Volatility, Market Cap Weight, Markowitz (Min Vol / Max Sharpe / Max Return / Efficient Return / Efficient Risk / Efficient Frontier with box bounds, market-neutral, leverage, turnover, L2, sector &amp; short-borrow constraints), Single-Period <code>MeanCVaRAllocator</code> &amp; <code>CDaRAllocator</code>, <strong>Combinatorial MIQP / MILP (<code>CombinatorialConstraintSpec</code>)</strong> with Duran–Grossmann Outer Approximation &amp; Dinkelbach <code>MAX_SHARPE</code>, <strong>Wasserstein Distributionally Robust (<code>WassersteinDROAllocator</code>)</strong>, Risk Parity, Risk Budgeting, Max Diversification, <code>MultiPeriodMPCAllocator</code>, and <code>StochasticScenarioMPCAllocator</code></li>
+<li>🔄 <strong>Orthogonal Paradigms</strong>: Fernholz Stochastic Portfolio Theory (<code>DiversityWeightedAllocator</code>, <code>EntropyWeightedAllocator</code>, <code>RankBasedFGPAllocator</code>, <code>MarketDiversityDiagnostic</code>), stateless Online Portfolio Selection (<code>OLPSAllocator</code>: Universal, EG, ONS, OLMAR, PAMR), exact exponential-cone drawdown-constrained <code>FractionalKellyAllocator</code>, Hoff lead-lag <code>SignaturePortfolioAllocator</code>, multi-speed DARE <code>GarleanuPedersenAllocator</code>, and cross-regime <code>IRMRegularizedAllocator</code> (Group DRO &amp; V-REx)</li>
+<li>🏛️ <strong>Institutional Mandates (Financing, Central Book, Tax &amp; FX)</strong>: Prime-brokerage <code>ScheduleFinancingModel</code>, forced <code>MarginDeleveragingHook</code>, multi-manager <code>CentralBookOptimizer</code> (cosine crowding throttles, internal trade crossing, liquid-ETF factor QP), HIFO/MIN_TAX/wash-sale <code>TaxLotLedger</code> + <code>TaxAwareDirectIndexingAllocator</code>, <code>MultiAccountAssetLocationAllocator</code>, and joint multi-currency <code>CurrencyHedgedAllocator</code></li>
+<li>📡 <strong>Bitemporal Exogenous &amp; Microstructure Connectors (<code>pyalloq-data-connector</code>)</strong>: Zero-key repo/funding (<code>NYFedPlumbingClient</code>, <code>OFRFundingClient</code>), true-vintage <code>ALFREDCreditClient</code>, FINRA Reg SHO &amp; weekly ATS dark-pool (<code>FINRARegSHOClient</code>, <code>FINRAATSClient</code>), <code>DatabentoMicrostructureClient</code> (OFI, VPIN, book imbalance), PiT <code>EDGARSharesOutstandingClient</code>, <code>CFTCCOTClient</code>, <code>OptionChainClient</code>, <code>DeFiLlamaClient</code>, <code>CCXTDerivativesClient</code>, and survivorship-aware <code>TabularSecurityMasterMapper</code></li>
 <li>🌳 <strong>4 graph-based ML allocators</strong>: HRP (including <code>SpectralLaplacianHRPAllocator</code>), HERC, NCO, and Two-Level Bayesian <code>BayesianHRPAllocator</code> — no covariance inversion required</li>
 <li>📈 <strong>14 return estimators &amp; foundation ensembles</strong>: Mean Historical (Arithmetic &amp; CAGR), EWMA, Multi-Horizon &amp; Residual Momentum, CAPM &amp; Multi-Factor, James-Stein, Implied, <code>VarianceRiskPremiumEstimator</code>, Multi-Horizon <code>AlphaDecayReturnEstimator</code>, pipeline-native Black-Litterman (<code>BlackLittermanReturnEstimator</code>), continuous-time <strong><code>NeuralSDEEstimator</code></strong>, interchangeable zero-shot foundation models (<strong><code>ApolloPFNReturnEstimator</code></strong>, <strong><code>TimesFM3MultivariateReturnEstimator</code></strong>, <strong><code>TimestralMultivariateReturnEstimator</code></strong> with <code>CovariateKey</code>/<code>CovariateMode</code>), and <code>sCRPS</code>-calibrated <strong><code>EnsembleReturnEstimator</code></strong> / <strong><code>EnsembleViewGenerator</code></strong></li>
 <li>📊 <strong>8 covariance estimators</strong>: Empirical, EWMA, Ledoit-Wolf, RMT Denoising, Semi-Covariance, <code>BlackLittermanCovarianceEstimator</code>, Buss-Vilkov <strong><code>ImpliedCovarianceEstimator</code></strong> (with direct <code>.estimate_correlation()</code> exposure), and <strong><code>ReactionDiffusionCovarianceEstimator</code></strong></li>
@@ -2848,11 +2971,11 @@ Build, backtest, and iterate on any portfolio strategy using a fully modular, pl
 </tr>
 <tr>
 <td><a href="https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-data-connector"><code>pyalloq-data-connector</code></a></td>
-<td>Data adapters: Yahoo Finance, Alpha Vantage, Finnhub, EOD</td>
+<td>OHLCV feeds, PiT documents, bitemporal repo/credit/COT/EDGAR, FINRA/Databento microstructure, crypto derivatives, and entity mappers</td>
 </tr>
 <tr>
 <td><a href="https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-backtest"><code>pyalloq-backtest</code></a></td>
-<td><code>WalkForwardEngine</code>, splitters, <code>CPCVSplitter</code>, <code>PBOEvaluator</code>, cost models, attribution, DSR &amp; <code>MultiStrategyComparator</code></td>
+<td><code>WalkForwardEngine</code>, splitters, <code>CPCVSplitter</code>, <code>PBOEvaluator</code>, cost models, <code>MarginDeleveragingHook</code>, <code>PerformanceAttributor</code> (with <code>tax_drag</code>/<code>short_borrow_drag</code>), DSR &amp; <code>BenchmarkArena</code></td>
 </tr>
 <tr>
 <td><a href="https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-features"><code>pyalloq-features</code></a></td>

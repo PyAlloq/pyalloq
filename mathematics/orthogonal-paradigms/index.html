@@ -1,0 +1,3846 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A modern Python SDK for quantitative portfolio optimization.">
+      
+      
+        <meta name="author" content="Siddeshkanth">
+      
+      
+        <link rel="canonical" href="https://pyalloq.alloq-alpha.com/mathematics/orthogonal-paradigms/">
+      
+      
+        <link rel="prev" href="../exogenous-and-microstructure/">
+      
+      
+        <link rel="next" href="../institutional-mandates/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Orthogonal Portfolio Optimization Paradigms - PyAlloq</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#orthogonal-portfolio-optimization-paradigms" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="PyAlloq" class="md-header__button md-logo" aria-label="PyAlloq" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyAlloq
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Orthogonal Portfolio Optimization Paradigms
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/AlloqAlpha/pyalloq" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pyalloq
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../architecture/system-overview/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../concepts/building-blocks/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Concepts
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/data-connectors/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../notation-glossary/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Mathematics
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../references/papers/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  References
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/core/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="PyAlloq" class="md-nav__button md-logo" aria-label="PyAlloq" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    PyAlloq
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/AlloqAlpha/pyalloq" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    pyalloq
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/system-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Overview &amp; Package Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/data-and-execution-flows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data &amp; Execution Flows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/component-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Composition Recipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/extending-pyalloq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extending PyAlloq
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Concepts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/building-blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building Blocks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/market-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MarketData
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/swapping-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Swapping Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/data-connectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/return-estimators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Return Estimators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/covariance-estimators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Covariance Estimators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/allocators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/institutional-and-orthogonal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates &amp; Orthogonal Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/multi-period-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Period Portfolio Optimization (MPO) — User Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/deep-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deep Learning &amp; Foundation Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/reinforcement-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Reinforcement Learning (pyalloq[rl])
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/strategy-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategy Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backtesting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backtesting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/feature-engineering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Feature Engineering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/monte-carlo-simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monte Carlo Simulation &amp; Entropy Pooling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization &amp; Tear Sheets (pyalloq-viz)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentic Portfolio Optimization (pyalloq-agents)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agents-byom/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bring Your Own Model (BYOM)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agents-leakage-and-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leakage Controls &amp; Methodological Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agents-concurrency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concurrency, Async Bridging &amp; Replay Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/document-corpus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Point-in-Time Document Corpus Ingestion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/agent-observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentic Observability &amp; AgentTearSheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/benchmark-arena/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unified Benchmark Arena
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/code-evolution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phase 4: Autonomous Code Evolution Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mathematics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Mathematics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notation-glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notation &amp; Symbol Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../portfolio-theory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portfolio Theory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../high-dimensional-and-geometric-allocation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Dimensional, Geometric &amp; Feature-to-Weights Optimization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estimators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estimator Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graph-allocators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph-Based Allocator Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../monte-carlo-and-views/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monte Carlo &amp; Entropy Pooling Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multi-period-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Period Portfolio Optimization (MPO) — Mathematical Foundations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deep-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deep Learning &amp; Differentiable Optimization Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reinforcement-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reinforcement Learning &amp; Stochastic Control Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../robust-and-regime-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformal Risk, Online Meta-Weighting, Jump Regimes &amp; Spectral Fragility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exogenous-and-microstructure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exogenous Data, Bitemporal Alignment &amp; Microstructure Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#cross-paradigm-selection-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-Paradigm Selection Matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-stochastic-portfolio-theory-spt-functionally-generated-portfolios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Stochastic Portfolio Theory (SPT) &amp; Functionally Generated Portfolios
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Stochastic Portfolio Theory (SPT) &amp; Functionally Generated Portfolios">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fernholzs-master-formula-derivation-sketch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fernholz's Master Formula (Derivation Sketch)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implemented-generating-functions-in-pyalloq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implemented Generating Functions in PyAlloq
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-3-asset-numerical-example-marketdiversitydiagnostic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked 3-Asset Numerical Example (MarketDiversityDiagnostic)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-stateless-online-portfolio-selection-olpsallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Stateless Online Portfolio Selection (OLPSAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Stateless Online Portfolio Selection (OLPSAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#five-implemented-olps-algorithms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Five Implemented OLPS Algorithms
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-exact-empirical-drawdown-constrained-kelly-fractionalkellyallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Exact Empirical &amp; Drawdown-Constrained Kelly (FractionalKellyAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Exact Empirical &amp; Drawdown-Constrained Kelly (FractionalKellyAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#exact-exponential-cone-formulation-solvency-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact Exponential-Cone Formulation &amp; Solvency Guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chekhlovuryasev-path-drawdown-cdar-linearization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chekhlov–Uryasev Path Drawdown &amp; CDaR Linearization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fractional-kelly-scaling-numerical-illustration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fractional Kelly Scaling &amp; Numerical Illustration
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-convex-signature-trading-signatureportfolioallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Convex Signature Trading (SignaturePortfolioAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Convex Signature Trading (SignaturePortfolioAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#truncated-path-signatures-exact-piecewise-linear-chen-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Truncated Path Signatures &amp; Exact Piecewise-Linear Chen Update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-hoff-lead-lag-augmentation-matters-augment_lead_lag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why Hoff Lead-Lag Augmentation Matters (augment_lead_lag)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearization-of-non-linear-policies-into-a-closed-form-ridge-qp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Linearization of Non-Linear Policies into a Closed-Form Ridge QP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scaling-modes-dimensionality-signaturemode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaling Modes &amp; Dimensionality (SignatureMode)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-multi-speed-dynamic-aim-portfolio-garleanupedersenallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Multi-Speed Dynamic Aim Portfolio (GarleanuPedersenAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Multi-Speed Dynamic Aim Portfolio (GarleanuPedersenAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multi-speed-linear-quadratic-control-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Speed Linear-Quadratic Control Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-by-step-bellman-to-dare-derivation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step-by-Step Bellman-to-DARE Derivation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-scalar-illustration-fast-vs-slow-alpha-attenuation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked Scalar Illustration: Fast vs. Slow Alpha Attenuation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-regime-invariant-feature-governance-optimization-irmregularizedallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Regime-Invariant Feature Governance &amp; Optimization (IRMRegularizedAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Regime-Invariant Feature Governance &amp; Optimization (IRMRegularizedAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#6a-invariant-feature-governance-regimeinvariantfeatureselector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6a. Invariant Feature Governance (RegimeInvariantFeatureSelector)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6b-environment-invariant-optimization-irmregularizedallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6b. Environment-Invariant Optimization (IRMRegularizedAllocator)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further Reading
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../institutional-mandates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../attribution-and-dsr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deflated Sharpe Ratio &amp; Performance Attribution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agentic-portfolio-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentic Portfolio Optimization Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    References
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    References
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../references/papers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    References &amp; Papers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/optimizers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimizers API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/estimators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estimators API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/dl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deep Learning API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reinforcement Learning API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/backtest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backtest API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/data-connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Connector API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features API (pyalloq-features)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    pyalloq-agents API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#cross-paradigm-selection-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-Paradigm Selection Matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-stochastic-portfolio-theory-spt-functionally-generated-portfolios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Stochastic Portfolio Theory (SPT) &amp; Functionally Generated Portfolios
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Stochastic Portfolio Theory (SPT) &amp; Functionally Generated Portfolios">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fernholzs-master-formula-derivation-sketch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fernholz's Master Formula (Derivation Sketch)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implemented-generating-functions-in-pyalloq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implemented Generating Functions in PyAlloq
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-3-asset-numerical-example-marketdiversitydiagnostic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked 3-Asset Numerical Example (MarketDiversityDiagnostic)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-stateless-online-portfolio-selection-olpsallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Stateless Online Portfolio Selection (OLPSAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Stateless Online Portfolio Selection (OLPSAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#five-implemented-olps-algorithms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Five Implemented OLPS Algorithms
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-exact-empirical-drawdown-constrained-kelly-fractionalkellyallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Exact Empirical &amp; Drawdown-Constrained Kelly (FractionalKellyAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Exact Empirical &amp; Drawdown-Constrained Kelly (FractionalKellyAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#exact-exponential-cone-formulation-solvency-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exact Exponential-Cone Formulation &amp; Solvency Guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chekhlovuryasev-path-drawdown-cdar-linearization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chekhlov–Uryasev Path Drawdown &amp; CDaR Linearization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fractional-kelly-scaling-numerical-illustration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fractional Kelly Scaling &amp; Numerical Illustration
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-convex-signature-trading-signatureportfolioallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Convex Signature Trading (SignaturePortfolioAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Convex Signature Trading (SignaturePortfolioAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#truncated-path-signatures-exact-piecewise-linear-chen-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Truncated Path Signatures &amp; Exact Piecewise-Linear Chen Update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-hoff-lead-lag-augmentation-matters-augment_lead_lag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why Hoff Lead-Lag Augmentation Matters (augment_lead_lag)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linearization-of-non-linear-policies-into-a-closed-form-ridge-qp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Linearization of Non-Linear Policies into a Closed-Form Ridge QP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scaling-modes-dimensionality-signaturemode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaling Modes &amp; Dimensionality (SignatureMode)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-multi-speed-dynamic-aim-portfolio-garleanupedersenallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Multi-Speed Dynamic Aim Portfolio (GarleanuPedersenAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Multi-Speed Dynamic Aim Portfolio (GarleanuPedersenAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multi-speed-linear-quadratic-control-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Speed Linear-Quadratic Control Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-by-step-bellman-to-dare-derivation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step-by-Step Bellman-to-DARE Derivation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-scalar-illustration-fast-vs-slow-alpha-attenuation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked Scalar Illustration: Fast vs. Slow Alpha Attenuation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-regime-invariant-feature-governance-optimization-irmregularizedallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Regime-Invariant Feature Governance &amp; Optimization (IRMRegularizedAllocator)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Regime-Invariant Feature Governance &amp; Optimization (IRMRegularizedAllocator)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#6a-invariant-feature-governance-regimeinvariantfeatureselector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6a. Invariant Feature Governance (RegimeInvariantFeatureSelector)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6b-environment-invariant-optimization-irmregularizedallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6b. Environment-Invariant Optimization (IRMRegularizedAllocator)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further Reading
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="orthogonal-portfolio-optimization-paradigms">Orthogonal Portfolio Optimization Paradigms<a class="headerlink" href="#orthogonal-portfolio-optimization-paradigms" title="Permanent link">&para;</a></h1>
+<p>Classical plug-in allocators rely on estimating expected returns <span class="arithmatex">\(\hat{\mu} \in \mathbb{R}^N\)</span> and covariance <span class="arithmatex">\(\hat{\Sigma} \in \mathbb{S}_{++}^{N \times N}\)</span> on an assumed stationary distribution. In noisy, non-Markovian, and regime-shifting financial markets, small estimation errors in <span class="arithmatex">\(\hat{\mu}\)</span> or instability in <span class="arithmatex">\(\hat{\Sigma}^{-1}\)</span> frequently erase theoretical efficiency.</p>
+<p>PyAlloq complements mean-variance, hierarchical, and DRO allocators with <strong>six orthogonal mathematical paradigms</strong> that operate on completely different foundations: capitalization geometry (SPT), adversarial online convex optimization (OLPS), ergodic log-growth under path drawdowns (Kelly), rough-path iterated integrals (Signature Trading), multi-speed Riccati stochastic control (Gârleanu–Pedersen), and cross-regime invariance (IRM / Group DRO / V-REx).</p>
+<hr />
+<h2 id="cross-paradigm-selection-matrix">Cross-Paradigm Selection Matrix<a class="headerlink" href="#cross-paradigm-selection-matrix" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Paradigm &amp; Class</th>
+<th>Core Object / Geometry</th>
+<th>Return &amp; Cov Required?</th>
+<th>Convexity &amp; Solver</th>
+<th>Primary Edge</th>
+<th>Principal Failure Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Stochastic Portfolio Theory</strong><br><code>DiversityWeightedAllocator</code>, <code>EntropyWeightedAllocator</code>, <code>RankBasedFGPAllocator</code></td>
+<td>Market-cap weights <span class="arithmatex">\(\mu_t \in \Delta^N\)</span> &amp; generating function <span class="arithmatex">\(G(\mu_t)\)</span></td>
+<td>Neither (<code>MarketCap</code> only)</td>
+<td>Closed-form algebraic</td>
+<td>Zero estimation error; harvests rebalancing premium <span class="arithmatex">\(\gamma^*_w\)</span></td>
+<td>Extreme market concentration collapse (<span class="arithmatex">\(D_p(\mu_t) \to 1\)</span>)</td>
+</tr>
+<tr>
+<td><strong>2. Online Portfolio Selection</strong><br><code>OLPSAllocator</code> (<code>universal</code>, <code>eg</code>, <code>ons</code>, <code>olmar</code>, <code>pamr</code>)</td>
+<td>Sequential price relatives <span class="arithmatex">\(x_t \in \mathbb{R}_{++}^N\)</span> on <span class="arithmatex">\(\Delta^N\)</span></td>
+<td>Neither (prices only)</td>
+<td>Closed-form / FISTA simplex projection</td>
+<td>Distribution-free worst-case regret bounds vs. BCRP</td>
+<td><code>olmar</code>/<code>pamr</code> high turnover under heavy transaction costs</td>
+</tr>
+<tr>
+<td><strong>3. Drawdown-Constrained Kelly</strong><br><code>FractionalKellyAllocator</code></td>
+<td>Empirical log-wealth <span class="arithmatex">\(g(w)\)</span> &amp; HWM drawdown <span class="arithmatex">\(d_t\)</span></td>
+<td>Returns history only</td>
+<td>Exponential cone + LP (<code>CLARABEL</code>/<code>SCS</code>)</td>
+<td>Maximizes ergodic geometric compounding while capping ruin/CDaR</td>
+<td>Full Kelly over-bets under skewed/fat-tailed return estimates</td>
+</tr>
+<tr>
+<td><strong>4. Convex Signature Trading</strong><br><code>SignaturePortfolioAllocator</code></td>
+<td>Truncated Chen signature <span class="arithmatex">\(S^{\le M}(\hat{X})_{t-W,t} \in \mathbb{R}^{d_{\text{sig}}}\)</span></td>
+<td>Prices (+ optional factor paths)</td>
+<td>Exact Ridge QP (closed-form linear solve)</td>
+<td>Captures non-linear, non-Markovian lead-lag paths without DL instability</td>
+<td>Curse of dimensionality in joint mode if <span class="arithmatex">\(D\)</span> is large</td>
+</tr>
+<tr>
+<td><strong>5. Multi-Speed Aim Portfolio</strong><br><code>GarleanuPedersenAllocator</code></td>
+<td>Heterogeneous signal persistences <span class="arithmatex">\(\phi_k = (\phi_k^{\text{daily}})^{\Delta t}\)</span> &amp; quadratic impact <span class="arithmatex">\(\Lambda\)</span></td>
+<td><span class="arithmatex">\(\Sigma\)</span> + multi-speed signals</td>
+<td>Exact Discrete Algebraic Riccati Equation (<code>solve_discrete_are</code>)</td>
+<td>Trades fast on slow alpha, attenuates transient noise automatically</td>
+<td>Assumes unconstrained linear-quadratic dynamics prior to projection</td>
+</tr>
+<tr>
+<td><strong>6. Regime-Invariant Allocation</strong><br><code>RegimeInvariantFeatureSelector</code>, <code>IRMRegularizedAllocator</code></td>
+<td>Macro/regime environments <span class="arithmatex">\(e \in \{1,\dots,E\}\)</span></td>
+<td>Returns per env (+ features for selector)</td>
+<td>Convex epigraph (<code>group_dro</code>) / QP or SLSQP (<code>vrex</code>)</td>
+<td>Suppresses spurious single-regime correlations &amp; tail-regime collapse</td>
+<td>Over-conservatism if environments reflect noise rather than structure</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-stochastic-portfolio-theory-spt-functionally-generated-portfolios">1. Stochastic Portfolio Theory (SPT) &amp; Functionally Generated Portfolios<a class="headerlink" href="#1-stochastic-portfolio-theory-spt-functionally-generated-portfolios" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#fernholz-spt-2002">Fernholz (2002); Fernholz, Karatzas &amp; Kardaras (2005)</a>.</em></p>
+<p>Stochastic Portfolio Theory rejects the assumption that asset prices possess estimable drift parameters <span class="arithmatex">\(\mu\)</span>. Instead, let equity market capitalizations <span class="arithmatex">\(X_1(t), \dots, X_N(t) &gt; 0\)</span> follow strictly positive continuous semimartingales:</p>
+<div class="arithmatex">\[
+d\log X_i(t) = \gamma_i(t)\,dt + \sum_{\nu=1}^D \xi_{i\nu}(t)\,dW_\nu(t), \qquad i = 1, \dots, N
+\]</div>
+<p>with total market capitalization <span class="arithmatex">\(X_M(t) = \sum_{j=1}^N X_j(t)\)</span> and <strong>market-portfolio capitalization weights</strong>:</p>
+<div class="arithmatex">\[
+\mu_i(t) = \frac{X_i(t)}{X_M(t)} \in \Delta^N
+\]</div>
+<p>Let <span class="arithmatex">\(\Sigma(t) = \xi(t)\xi(t)^\top \in \mathbb{S}_{++}^{N \times N}\)</span> denote the instantaneous asset covariance matrix, <span class="arithmatex">\(\sigma_M^2(t) = \mu(t)^\top \Sigma(t) \mu(t)\)</span> the market variance, and <span class="arithmatex">\(\tau_{ij}(t)\)</span> the <strong>relative covariance</strong> of asset log-weights against the market portfolio:</p>
+<div class="arithmatex">\[
+\tau_{ij}(t) = \big(\Sigma(t) - \Sigma(t)\mu(t)\mathbf{1}^\top - \mathbf{1}\mu(t)^\top \Sigma(t) + \sigma_M^2(t)\mathbf{1}\mathbf{1}^\top\big)_{ij} = \big(e_i - \mu(t)\big)^\top \Sigma(t) \big(e_j - \mu(t)\big)
+\]</div>
+<h3 id="fernholzs-master-formula-derivation-sketch">Fernholz's Master Formula (Derivation Sketch)<a class="headerlink" href="#fernholzs-master-formula-derivation-sketch" title="Permanent link">&para;</a></h3>
+<p>For any portfolio <span class="arithmatex">\(w(t) \in \Delta^N\)</span> with wealth process <span class="arithmatex">\(Z_w(t)\)</span>, Itô's rule applied to the relative log-wealth <span class="arithmatex">\(\log(Z_w(t)/Z_\mu(t))\)</span> gives:</p>
+<div class="arithmatex">\[
+d\log\frac{Z_w(t)}{Z_\mu(t)} = \sum_{i=1}^N w_i(t)\,d\log \mu_i(t) + \gamma^*_w(t)\,dt
+\]</div>
+<p>where the <strong>excess growth rate</strong> <span class="arithmatex">\(\gamma^*_w(t)\)</span> arises directly from the Itô quadratic-variation correction converting arithmetic portfolio returns into logarithmic growth:</p>
+<div class="arithmatex">\[
+\gamma^*_w(t) = \frac{1}{2}\left(\sum_{i=1}^N w_i(t)\,\Sigma_{ii}(t) - w(t)^\top \Sigma(t) w(t)\right) = \frac{1}{2}\sum_{i=1}^N w_i(t)\,\tau_{ii}^w(t) \ge 0
+\]</div>
+<p>Non-negativity <span class="arithmatex">\(\gamma^*_w(t) \ge 0\)</span> follows immediately from Jensen's inequality on the probability measure <span class="arithmatex">\(w \in \Delta^N\)</span>: writing <span class="arithmatex">\(w^\top \Sigma w = \|\xi^\top w\|_2^2 = \|\sum_i w_i \xi_i\|_2^2\)</span>, convexity of <span class="arithmatex">\(\|\cdot\|_2^2\)</span> yields <span class="arithmatex">\(\sum_i w_i \|\xi_i\|_2^2 \ge \|\sum_i w_i \xi_i\|_2^2 = w^\top \Sigma w\)</span>.</p>
+<p>Now suppose <span class="arithmatex">\(G : U \to (0, \infty)\)</span> is a <span class="arithmatex">\(C^2\)</span> strictly positive, concave generating function defined on an open neighborhood <span class="arithmatex">\(U \supset \Delta^N\)</span>, and define portfolio weights by the <strong>Fernholz gradient transform</strong>:</p>
+<div class="arithmatex">\[
+w_i(t) = \mu_i(t)\left(\frac{\partial \log G(\mu(t))}{\partial \mu_i} + 1 - \sum_{j=1}^N \mu_j(t)\frac{\partial \log G(\mu(t))}{\partial \mu_j}\right), \qquad \sum_{i=1}^N w_i(t) = 1
+\]</div>
+<p>Applying Itô's lemma to <span class="arithmatex">\(\log G(\mu(t))\)</span> and matching the local martingale term <span class="arithmatex">\(\sum_i \frac{\partial \log G}{\partial \mu_i}\,d\mu_i = \sum_i w_i\,d\log\mu_i\)</span> cancels all stochastic integrals <span class="arithmatex">\(d\mu_i(t)\)</span>, yielding <strong>Fernholz's Master Formula</strong>:</p>
+<div class="arithmatex">\[
+\log\frac{Z_w(T)}{Z_\mu(T)} = \log\frac{G(\mu(T))}{G(\mu(0))} + \Theta(T)
+\]</div>
+<p>with finite-variation <strong>drift process</strong>:</p>
+<div class="arithmatex">\[
+d\Theta(t) = -\frac{1}{2\,G(\mu(t))}\sum_{i,j=1}^N \frac{\partial^2 G(\mu(t))}{\partial \mu_i \partial \mu_j}\,\mu_i(t)\mu_j(t)\,\tau_{ij}(t)\,dt
+\]</div>
+<p>Because <span class="arithmatex">\(G\)</span> is concave (<span class="arithmatex">\(\nabla^2 G \preceq 0\)</span>) and <span class="arithmatex">\(\tau\)</span> is positive semidefinite, <strong><span class="arithmatex">\(d\Theta(t) \ge 0\)</span> almost surely</strong> without estimating <span class="arithmatex">\(\mu\)</span> or <span class="arithmatex">\(\Sigma\)</span>! So long as market diversity <span class="arithmatex">\(\log G(\mu(T))\)</span> does not collapse to <span class="arithmatex">\(-\infty\)</span>, the cumulative rebalancing premium <span class="arithmatex">\(\Theta(T)\)</span> beats the cap-weighted index over sufficient horizons.</p>
+<h3 id="implemented-generating-functions-in-pyalloq">Implemented Generating Functions in PyAlloq<a class="headerlink" href="#implemented-generating-functions-in-pyalloq" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Diversity-Weighted Portfolio (<code>DiversityWeightedAllocator</code>)</strong>:
+   Set <span class="arithmatex">\(G_p(\mu) = D_p(\mu) = \left(\sum_{i=1}^N \mu_i^p\right)^{1/p}\)</span> for <span class="arithmatex">\(p \in (0, 1)\)</span>. Since <span class="arithmatex">\(\frac{\partial \log D_p}{\partial \mu_i} = \frac{\mu_i^{p-1}}{\sum_j \mu_j^p}\)</span>, Euler's homogeneity identity <span class="arithmatex">\(\sum_j \mu_j \frac{\partial \log D_p}{\partial \mu_j} = 1\)</span> simplifies the Fernholz formula to:
+   [
+   w_i^{\text{DW}}(t) = \frac{\mu_i(t)^p}{\sum_{j=1}^N \mu_j(t)^p}, \qquad d\Theta_t = (1 - p)\,\gamma^*_{w^{\text{DW}}}(t)\,dt \ge 0
+   ]</li>
+<li><span class="arithmatex">\(p = 1\)</span> recovers capitalization weighting; <span class="arithmatex">\(p \to 0^+\)</span> approaches <span class="arithmatex">\(1/N\)</span>; typical institutional choices <span class="arithmatex">\(p \in [0.5, 0.75]\)</span> preserve megacap capacity while harvesting dispersion.</li>
+<li><strong>Entropy-Weighted Portfolio (<code>EntropyWeightedAllocator</code>)</strong>:
+   Set <span class="arithmatex">\(G(\mu) = S(\mu) + c = c - \sum_{i=1}^N \mu_i \log \mu_i\)</span> with damping constant <span class="arithmatex">\(c \ge 0\)</span>. Differentiating gives <span class="arithmatex">\(\frac{\partial S}{\partial \mu_i} = -(1 + \log \mu_i)\)</span>, so:
+   [
+   w_i^{\text{EW}}(t) = \mu_i(t)\,\frac{c - \log \mu_i(t)}{S(\mu(t)) + c}, \qquad d\Theta_t = \frac{\gamma^*_\mu(t)}{S(\mu(t)) + c}\,dt \ge 0
+   ]</li>
+<li><strong>Rank-Based FGP (<code>RankBasedFGPAllocator</code>)</strong>:
+   Orders capitalization shares <span class="arithmatex">\(\mu_{(1)}(t) \ge \mu_{(2)}(t) \ge \dots \ge \mu_{(N)}(t)\)</span>, selects the top <span class="arithmatex">\(K = \text{top\_k}\)</span> names, and assigns <span class="arithmatex">\(w_{(k)} \propto \mu_{(k)}^{\text{exponent}}\)</span>. In continuous time, rank switching introduces an extra negative local-time boundary leakage term <span class="arithmatex">\(-\frac{1}{2}\sum_{k} \Lambda_{k,k+1}\)</span> when names cross the rank-<span class="arithmatex">\(K\)</span> cutoff.</li>
+</ol>
+<h3 id="worked-3-asset-numerical-example-marketdiversitydiagnostic">Worked 3-Asset Numerical Example (<code>MarketDiversityDiagnostic</code>)<a class="headerlink" href="#worked-3-asset-numerical-example-marketdiversitydiagnostic" title="Permanent link">&para;</a></h3>
+<p>Consider <span class="arithmatex">\(N = 3\)</span> stocks with point-in-time market caps <span class="arithmatex">\((600, 300, 100)\)</span> (<span class="arithmatex">\(\mu = (0.60, 0.30, 0.10)\)</span>) and annualized covariance:</p>
+<div class="arithmatex">\[
+\Sigma = \begin{bmatrix} 0.040 &amp; 0.015 &amp; 0.010 \\ 0.015 &amp; 0.0625 &amp; 0.012 \\ 0.010 &amp; 0.012 &amp; 0.090 \end{bmatrix}, \qquad \operatorname{diag}(\Sigma) = (0.040,\, 0.0625,\, 0.090)
+\]</div>
+<ul>
+<li><strong>Diversity (<span class="arithmatex">\(p=0.5\)</span>) &amp; Shannon Entropy</strong>:
+  <span class="arithmatex">\(D_{0.5}(\mu) = (\sqrt{0.6} + \sqrt{0.3} + \sqrt{0.1})^2 = (0.7746 + 0.5477 + 0.3162)^2 = 2.6848\)</span>.
+  <span class="arithmatex">\(S(\mu) = -(0.6\ln 0.6 + 0.3\ln 0.3 + 0.1\ln 0.1) = 0.8979\)</span>.</li>
+<li><strong>Diversity-Weighted (<span class="arithmatex">\(p=0.5\)</span>)</strong>:
+  <span class="arithmatex">\(w^{\text{DW}} = (0.7746, 0.5477, 0.3162) / 1.6385 = (0.4727, 0.3343, 0.1930)\)</span>.
+  Notice small-cap allocation rises from <span class="arithmatex">\(10\% \to 19.3\%\)</span> and megacap shrinks from <span class="arithmatex">\(60\% \to 47.3\%\)</span>.</li>
+<li><strong>Excess Growth Rate <span class="arithmatex">\(\gamma^*_{w^{\text{DW}}}\)</span></strong>:
+  <span class="arithmatex">\(\sum_i w_i^{\text{DW}}\Sigma_{ii} = 0.05717\)</span>, while <span class="arithmatex">\((w^{\text{DW}})^\top \Sigma w^{\text{DW}} = 0.02821\)</span>. Thus:
+  [
+  \gamma^<em>_{w^{\text{DW}}} = \frac{1}{2}(0.05717 - 0.02821) = 1.448\%/\text{year}, \qquad \text{drift rate} = (1 - 0.5)\gamma^</em> = 0.724\%/\text{year}
+  ]</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Point-in-Time Capitalization Required</p>
+<p>Never synthesize market caps from unadjusted prices alone unless share counts are constant. Pair <code>EDGARSharesOutstandingClient</code> with <code>ExogenousFeatureBridge(compute_market_cap=True)</code> (see <a href="../exogenous-and-microstructure/#3-credit-plumbing-macro-funding-cross-market-signals">Exogenous &amp; Microstructure Mathematics</a>) so <code>DiversityWeightedAllocator</code> consumes true causal <span class="arithmatex">\(C_i^{\text{PiT}}(t) = S_i^{\text{PiT}}(t) P_i(t)\)</span>.</p>
+</div>
+<hr />
+<h2 id="2-stateless-online-portfolio-selection-olpsallocator">2. Stateless Online Portfolio Selection (<code>OLPSAllocator</code>)<a class="headerlink" href="#2-stateless-online-portfolio-selection-olpsallocator" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#olps-cover-ons">Cover (1991); Helmbold et al. (1998); Agarwal et al. (2006); Li &amp; Hoi (2012)</a>.</em></p>
+<p>Online Portfolio Selection casts investing as a <strong>distribution-free sequential game</strong> against an arbitrary price-relative sequence <span class="arithmatex">\(x_t = P_t \oslash P_{t-1} \in \mathbb{R}_{++}^N\)</span> for <span class="arithmatex">\(t = 1, \dots, T\)</span>. At round <span class="arithmatex">\(t\)</span>, the learner picks <span class="arithmatex">\(b_t \in \Delta^N\)</span> before seeing <span class="arithmatex">\(x_t\)</span>, earning log-wealth <span class="arithmatex">\(\log(b_t^\top x_t)\)</span>. Performance is measured via <strong>worst-case regret</strong> against the Best Constant Rebalanced Portfolio (BCRP) in hindsight, <span class="arithmatex">\(b^* \in \arg\max_{b \in \Delta^N} \sum_{t=1}^T \log(b^\top x_t)\)</span>:</p>
+<div class="arithmatex">\[
+R_T = \sum_{t=1}^T \log\big((b^*)^\top x_t\big) - \sum_{t=1}^T \log\big(b_t^\top x_t\big)
+\]</div>
+<p>Sublinear regret (<span class="arithmatex">\(R_T / T \to 0\)</span>) guarantees that the online algorithm matches the hindsight BCRP asymptotic growth rate on <strong>every</strong> bounded market sequence without probabilistic assumptions.</p>
+<h3 id="five-implemented-olps-algorithms">Five Implemented OLPS Algorithms<a class="headerlink" href="#five-implemented-olps-algorithms" title="Permanent link">&para;</a></h3>
+<ol>
+<li>
+<p><strong>Cover's Universal Portfolio (<code>strategy="universal"</code>)</strong>:
+   Allocates according to the historical wealth-weighted average over a uniform <span class="arithmatex">\(\text{Dir}(\mathbf{1})\)</span> prior on <span class="arithmatex">\(\Delta^N\)</span>:
+   [
+   b_{t+1} = \frac{\int_{\Delta^N} b\, W_t(b)\, d\nu(b)}{\int_{\Delta^N} W_t(b)\, d\nu(b)}, \qquad W_t(b) = \prod_{s=1}^t (b^\top x_s)
+   ]
+   Achieves universal <span class="arithmatex">\(O(N \log T)\)</span> regret. PyAlloq evaluates the integral via deterministic-seed Monte Carlo Dirichlet sampling (<code>universal_n_samples</code>) in log-space with max-shift stabilization.</p>
+</li>
+<li>
+<p><strong>Exponentiated Gradient (<code>strategy="eg"</code>)</strong>:
+   Maximizes the first-order linearized log-return regularized by KL divergence <span class="arithmatex">\(D_{\text{KL}}(b \,\|\, b_t) = \sum_i b_i \log(b_i / b_{t,i})\)</span>:
+   [
+   b_{t+1} = \arg\max_{b \in \Delta^N} \; \eta\,\frac{b^\top x_t}{b_t^\top x_t} - D_{\text{KL}}(b \,|\, b_t) \implies b_{t+1,i} = \frac{b_{t,i} \exp\big(\eta\, x_{t,i} / (b_t^\top x_t)\big)}{\sum_{j=1}^N b_{t,j} \exp\big(\eta\, x_{t,j} / (b_t^\top x_t)\big)}
+   ]
+   Notice this matches <strong>multiplicative mirror descent</strong> on the simplex with <span class="arithmatex">\(O(\sqrt{T \log N})\)</span> regret.</p>
+</li>
+<li>
+<p><strong>Online Newton Step (<code>strategy="ons"</code>)</strong>:
+   Exploits the fact that <span class="arithmatex">\(f_t(b) = -\log(b^\top x_t)\)</span> is <span class="arithmatex">\(\alpha\)</span>-<strong>exp-concave</strong> (strongly curved along the gradient direction <span class="arithmatex">\(r_t = x_t / (b_t^\top x_t)\)</span>), achieving <strong><span class="arithmatex">\(O(N \log T)\)</span> regret</strong> rather than <span class="arithmatex">\(O(\sqrt{T})\)</span>. Accumulating the rank-1 outer-product Hessian proxy and cumulative gradient:
+   [
+   A_t = \delta I + \sum_{s=1}^t r_s r_s^\top \in \mathbb{S}<em s="1">{++}^{N \times N}, \qquad g_t = \sum</em> g_t
+   ]
+   }^t r_s, \qquad q_t = \frac{1}{\beta} A_t^{-1<code>OLPSAllocator</code> projects <span class="arithmatex">\(q_t\)</span> back onto <span class="arithmatex">\(\Delta^N\)</span> under the generalized Mahalanobis norm induced by <span class="arithmatex">\(A_t\)</span>:
+   [
+   \tilde{b}<em _Delta_N="\Delta^N">{t+1} = \Pi</em>
+   ]
+   where }^{A_t}(q_t) = \arg\min_{b \in \Delta^N} \frac{1}{2}(b - q_t)^\top A_t (b - q_t), \qquad b_{t+1} = (1 - \eta)\,\tilde{b}_{t+1} + \eta\,\frac{\mathbf{1}}{N<code>_project_simplex_mahalanobis</code> solves the quadratic simplex projection via Nesterov-accelerated FISTA (<code>step = 1 / \lambda_{\max}(A_t)</code>).</p>
+</li>
+<li>
+<p><strong>On-Line Moving Average Reversion (<code>strategy="olmar"</code>)</strong>:
+   Predicts mean reversion back to the <span class="arithmatex">\(W\)</span>-day arithmetic moving average <span class="arithmatex">\(\hat{x}_{t+1} = \text{SMA}_W(P)_t \oslash P_t \in \mathbb{R}_{++}^N\)</span>. Solving the minimum-KL-deviation passive-aggressive projection onto the threshold half-space <span class="arithmatex">\(\{b : b^\top \hat{x}_{t+1} \ge \epsilon\}\)</span> yields the closed-form KKT multiplier:
+   [
+   v = \hat{x}<em t_1="t+1">{t+1} - \bar{x}</em>}\mathbf{1}, \qquad \lambda_t = \max!\left(0,\, \frac{\epsilon - b_t^\top \hat{x<em t_1="t+1">{t+1}}{|v|_2^2}\right), \qquad b</em>!\big(b_t + \lambda_t v\big)
+   ]} = \Pi_{\Delta^N</p>
+</li>
+<li>
+<p><strong>Passive-Aggressive Mean Reversion (<code>strategy="pamr"</code>)</strong>:
+   Penalizes one-step excess portfolio relative <span class="arithmatex">\(\ell_\epsilon(b_t; x_t) = \max(0,\, b_t^\top x_t - \epsilon)\)</span> using <span class="arithmatex">\(\ell_2\)</span> passive-aggressive slack <code>C = pamr_c</code>:
+   [
+   v = x_t - \bar{x}<em t_1="t+1">t \mathbf{1}, \qquad \tau_t = \frac{\max(0,\, b_t^\top x_t - \epsilon)}{|v|_2^2 + \frac{1}{2C}}, \qquad b</em>!\big(b_t - \tau_t v\big)
+   ]} = \Pi_{\Delta^N</p>
+</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Stateless Replay &amp; Transaction-Cost Caveat</p>
+<p>To preserve strict fold order-independence inside <code>CPCVSplitter</code> and <code>WalkForwardEngine</code>, <code>OLPSAllocator</code> is <strong>stateless across <code>allocate()</code> calls</strong>: each call replays causally from <span class="arithmatex">\(b_0 = \frac{1}{N}\mathbf{1}\)</span> strictly over <code>prices[-lookback:]</code>. Also note that mean-reverting OLPS strategies (<code>"olmar"</code>, <code>"pamr"</code>) generate extreme turnover in zero-friction formulas; set <code>max_turnover</code> (which projects via Euclidean QP onto constrained simplex) when testing under <code>FlatBpsCostModel</code> or <code>AlmgrenChrissCostModel</code>.</p>
+</div>
+<hr />
+<h2 id="3-exact-empirical-drawdown-constrained-kelly-fractionalkellyallocator">3. Exact Empirical &amp; Drawdown-Constrained Kelly (<code>FractionalKellyAllocator</code>)<a class="headerlink" href="#3-exact-empirical-drawdown-constrained-kelly-fractionalkellyallocator" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#kelly-cdar">Kelly (1956); MacLean, Thorp &amp; Ziemba (2011); Chekhlov, Uryasev &amp; Zabarankin (2005)</a>.</em></p>
+<p>Whereas Markowitz optimizes single-period arithmetic return-variance utility, <strong>ergodic compounding</strong> is governed by expected logarithmic wealth growth over realized sample returns <span class="arithmatex">\(R \in \mathbb{R}^{T \times N}\)</span> and daily risk-free rate <span class="arithmatex">\(r_{f,t}\)</span>:</p>
+<div class="arithmatex">\[
+g(w) = \frac{1}{T}\sum_{t=1}^T \log\Big(1 + R_t^\top w + (1 - \mathbf{1}^\top w) r_{f,t}\Big) - \lambda_{\ell_2}\|w\|_2^2
+\]</div>
+<p>To see the link with Markowitz, expand <span class="arithmatex">\(\log(1 + R_p) \approx R_p - \frac{1}{2}R_p^2\)</span>: quadratic growth penalizes variance with exact effective risk aversion <span class="arithmatex">\(\gamma_{\text{Kelly}} = 1\)</span> (while exact <code>log</code> also penalizes negative skewness and extreme left tail losses infinitely as <span class="arithmatex">\(1 + R_p \to 0^+\)</span>).</p>
+<h3 id="exact-exponential-cone-formulation-solvency-guard">Exact Exponential-Cone Formulation &amp; Solvency Guard<a class="headerlink" href="#exact-exponential-cone-formulation-solvency-guard" title="Permanent link">&para;</a></h3>
+<p>Because <span class="arithmatex">\(x \mapsto \log x\)</span> is concave, <code>FractionalKellyAllocator</code> solves the <strong>exact non-approximated convex problem</strong> using exponential cones <span class="arithmatex">\(\mathcal{K}_{\exp} = \{(x_1, x_2, x_3) : x_2 &gt; 0,\, x_2 \exp(x_1/x_2) \le x_3\}\)</span> (via <code>CLARABEL</code> / <code>SCS</code>) subject to the explicit solvency floor <span class="arithmatex">\(s_{\min} = \text{solvency\_floor} &gt; 0\)</span>:</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\max_{w \in \mathcal{C}} \quad &amp; \frac{1}{T}\sum_{t=1}^T \log\big(1 + R_t^\top w + (1 - \mathbf{1}^\top w) r_{f,t}\big) - \lambda_{\ell_2}\|w\|_2^2 \\
+\text{s.t.} \quad &amp; 1 + R_t^\top w + (1 - \mathbf{1}^\top w) r_{f,t} \ge s_{\min} \quad \forall t = 1, \dots, T
+\end{aligned}
+\]</div>
+<h3 id="chekhlovuryasev-path-drawdown-cdar-linearization">Chekhlov–Uryasev Path Drawdown &amp; CDaR Linearization<a class="headerlink" href="#chekhlovuryasev-path-drawdown-cdar-linearization" title="Permanent link">&para;</a></h3>
+<p>Pure Kelly growth permits terrifying multi-decade drawdowns (30–60% peak-to-trough swings even under optimal bets). Introducing cumulative uncompounded portfolio return <span class="arithmatex">\(y_t = \sum_{s=1}^t R_{p,s}\)</span> and running high-water-mark auxiliaries <span class="arithmatex">\(u_1, \dots, u_T \in \mathbb{R}\)</span>, every linear constraint holds simultaneously:</p>
+<div class="arithmatex">\[
+u_1 \ge y_1, \quad u_1 \ge 0, \qquad u_t \ge u_{t-1}, \quad u_t \ge y_t \quad (t = 2, \dots, T), \qquad d_t = u_t - y_t
+\]</div>
+<p>Minimizing <span class="arithmatex">\(u_t\)</span> (or capping <span class="arithmatex">\(d_t = u_t - y_t\)</span>) turns non-convex pathwise drawdown into exact linear inequalities:</p>
+<ul>
+<li><strong>Hard Max Drawdown (<code>max_drawdown</code>)</strong>: <span class="arithmatex">\(u_t - y_t \le D_{\max}\)</span> for all <span class="arithmatex">\(t = 1, \dots, T\)</span>.</li>
+<li><strong>Conditional Drawdown-at-Risk (<code>max_cdar</code>, <code>cdar_alpha</code> <span class="arithmatex">\(\alpha \in (0, 1)\)</span>)</strong>: following Chekhlov, Uryasev &amp; Zabarankin (2005), introduce threshold <span class="arithmatex">\(\zeta \in \mathbb{R}\)</span> and tail excesses <span class="arithmatex">\(z_t \ge 0\)</span>:
+  [
+  \zeta + \frac{1}{(1 - \alpha)T}\sum_{t=1}^T z_t \le \bar{D}, \qquad z_t \ge d_t - \zeta, \quad z_t \ge 0 \quad \forall t
+  ]</li>
+</ul>
+<h3 id="fractional-kelly-scaling-numerical-illustration">Fractional Kelly Scaling &amp; Numerical Illustration<a class="headerlink" href="#fractional-kelly-scaling-numerical-illustration" title="Permanent link">&para;</a></h3>
+<p>Full Kelly (<span class="arithmatex">\(f_K = 1\)</span>) sits on the razor's edge: any upward estimation error in <span class="arithmatex">\(\hat{\mu}\)</span> pushes the portfolio past the zero-growth point <span class="arithmatex">\(w &gt; 2 w_{\text{Kelly}}\)</span>. Under Gaussian excess return <span class="arithmatex">\(\mu\)</span> and variance <span class="arithmatex">\(\sigma^2\)</span>, scaling full Kelly weights by <strong>fractional Kelly</strong> <span class="arithmatex">\(w_{\text{out}} = f_K w^*\)</span> (<code>kelly_fraction = 0.5</code>, investing <span class="arithmatex">\(1 - \mathbf{1}^\top w_{\text{out}}\)</span> in cash/risk-free or blending toward <span class="arithmatex">\(1/N\)</span> when <code>fully_invested=True</code>) scales mean, variance, and quadratic log-growth as:</p>
+<div class="arithmatex">\[
+g(f_K w^*) \approx f_K g_{\max} \cdot (2 - f_K) \quad \text{with variance } f_K^2 \sigma_*^2
+\]</div>
+<p>Thus <strong>Half-Kelly (<span class="arithmatex">\(f_K = 0.5\)</span>)</strong> captures <strong><span class="arithmatex">\(75\%\)</span> of the maximum possible compound growth rate</strong> (<span class="arithmatex">\(0.5 \times 1.5 = 0.75\)</span>) while cutting portfolio <strong>variance by <span class="arithmatex">\(75\%\)</span></strong> (volatility halved) and sharply suppressing drawdown duration!</p>
+<hr />
+<h2 id="4-convex-signature-trading-signatureportfolioallocator">4. Convex Signature Trading (<code>SignaturePortfolioAllocator</code>)<a class="headerlink" href="#4-convex-signature-trading-signatureportfolioallocator" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#signature-trading-2023">Lyons (1998); Hoff (2014); Futter, Horvath &amp; Wiese (2023)</a>.</em></p>
+<p>Deep sequence models attempt to map rolling price paths <span class="arithmatex">\(X_{t-W:t}\)</span> into weights through non-convex neural weights that require heavy training and suffer optimization instability across folds. <strong>Signature Trading</strong> replaces neural feature extractors with the canonical mathematical basis of continuous paths—<strong>iterated path integrals</strong>—which turns general non-linear, path-dependent trading strategies into an <strong>exact closed-form Ridge Quadratic Program</strong>.</p>
+<h3 id="truncated-path-signatures-exact-piecewise-linear-chen-update">Truncated Path Signatures &amp; Exact Piecewise-Linear Chen Update<a class="headerlink" href="#truncated-path-signatures-exact-piecewise-linear-chen-update" title="Permanent link">&para;</a></h3>
+<p>Given a piecewise-linear path <span class="arithmatex">\(X : [0, W] \to \mathbb{R}^D\)</span> formed from relative increments <span class="arithmatex">\(\Delta X_s = X_{s+1} - X_s \in \mathbb{R}^D\)</span> (shifted to start at <span class="arithmatex">\(X_0 = 0\)</span>), its <strong>truncated signature up to depth <span class="arithmatex">\(M\)</span></strong> collects all iterated Stieltjes integrals:</p>
+<div class="arithmatex">\[
+S^k(X)^{i_1 \dots i_k} = \int_{0 &lt; u_1 &lt; \dots &lt; u_k &lt; W} dX_{u_1}^{i_1} \cdots dX_{u_k}^{i_k}, \qquad S^{\le M}(X) = \Big(1,\; S^1(X),\; S^2(X),\; \dots,\; S^M(X)\Big) \in \mathbb{R}^{d_{\text{sig}}}
+\]</div>
+<p>with total dimension <code>signature_dimension(D, depth)</code>:</p>
+<div class="arithmatex">\[
+d_{\text{sig}}(D, M) = \sum_{k=0}^M D^k = 1 + D + D^2 \quad (M=2), \qquad + D^3 \quad (M=3)
+\]</div>
+<p>On each linear segment <span class="arithmatex">\([s, s+1]\)</span> with midpoint <span class="arithmatex">\(X_{\text{mid}, s} = \frac{1}{2}(X_s + X_{s+1})\)</span>, <strong>Chen's multiplicative identity</strong> gives exact closed-form summation implemented in <code>compute_truncated_signature</code>:</p>
+<div class="arithmatex">\[
+S^1(X) = X_W - X_0, \qquad S^2(X) = \sum_{s=0}^{W-2} X_{\text{mid}, s}\, \Delta X_s^\top \in \mathbb{R}^{D \times D}
+\]</div>
+<p>and for <span class="arithmatex">\(M = 3\)</span>, incrementing running level-2 matrix <span class="arithmatex">\(S^2_s\)</span> by exact segment simplex integrals:</p>
+<div class="arithmatex">\[
+S^3_{s+1} = S^3_s + S^2_s \otimes \Delta X_s + \frac{1}{2}\, X_s \otimes \Delta X_s^{\otimes 2} + \frac{1}{6}\, \Delta X_s^{\otimes 3} \in \mathbb{R}^{D \times D \times D}
+\]</div>
+<h3 id="why-hoff-lead-lag-augmentation-matters-augment_lead_lag">Why Hoff Lead-Lag Augmentation Matters (<code>augment_lead_lag</code>)<a class="headerlink" href="#why-hoff-lead-lag-augmentation-matters-augment_lead_lag" title="Permanent link">&para;</a></h3>
+<p>The antisymmetric part of level-2 signatures (Lévy area) measures signed area between two coordinates:</p>
+<div class="arithmatex">\[
+A^{ij} = \frac{1}{2}\big(S^{2,ij} - S^{2,ji}\big)
+\]</div>
+<p>On a 1D price path alone, <span class="arithmatex">\(S^2 = \frac{1}{2}(S^1)^2\)</span> collapses strictly to the endpoint return, erasing realized volatility! Passing <code>(W, C)</code> through Hoff's <strong>lead-lag transform</strong> (<code>augment_lead_lag</code>) maps <span class="arithmatex">\((W, C) \mapsto (2W - 1, 2C)\)</span> by staggering the lead coordinate <span class="arithmatex">\(X^{\text{lead}}\)</span> one half-step ahead of the lag coordinate <span class="arithmatex">\(X^{\text{lag}}\)</span>:</p>
+<div class="arithmatex">\[
+(X^{\text{lead}}_{2k}, X^{\text{lag}}_{2k}) = (X_k, X_k), \qquad (X^{\text{lead}}_{2k+1}, X^{\text{lag}}_{2k+1}) = (X_{k+1}, X_k)
+\]</div>
+<p>Then the Lévy area between <span class="arithmatex">\(X^{\text{lead}, i}\)</span> and <span class="arithmatex">\(X^{\text{lag}, j}\)</span> recovers <strong>exact realized quadratic variation / cross-covariance</strong> directly inside <span class="arithmatex">\(S^2(\hat{X})\)</span>:</p>
+<div class="arithmatex">\[
+S^{2}(\hat{X})^{\text{lead } i, \text{lag } j} - S^{2}(\hat{X})^{\text{lag } j, \text{lead } i} = \sum_{s=0}^{W-2} \Delta X_s^i \Delta X_s^j
+\]</div>
+<p>Thus linear functionals of <span class="arithmatex">\(S^{\le 2}(\hat{X})\)</span> naturally encode momentum (<span class="arithmatex">\(S^1\)</span>), realized variance &amp; cross-asset covariance (<span class="arithmatex">\(S^2\)</span> lead-lag), and regime-dependent convexity/skewness (<span class="arithmatex">\(S^3\)</span>).</p>
+<h3 id="linearization-of-non-linear-policies-into-a-closed-form-ridge-qp">Linearization of Non-Linear Policies into a Closed-Form Ridge QP<a class="headerlink" href="#linearization-of-non-linear-policies-into-a-closed-form-ridge-qp" title="Permanent link">&para;</a></h3>
+<p>Let <span class="arithmatex">\(\Phi_{i, t} = S^{\le M}(\hat{X}^{(i)})_{t-W, t} \in \mathbb{R}^d\)</span> denote asset <span class="arithmatex">\(i\)</span>'s normalized path signature feature vector entering decision bar <span class="arithmatex">\(t\)</span>, and parameterize a <strong>non-linear path-dependent allocation rule</strong> linearly in signature space:</p>
+<div class="arithmatex">\[
+w_{i, t}(\ell) = \langle \ell_i,\, \Phi_{i, t} \rangle
+\]</div>
+<p>Even though <span class="arithmatex">\(w_{i, t}\)</span> is a highly non-linear function of the underlying price path, the one-step realized portfolio return is <strong>exact bilinear / linear in <span class="arithmatex">\(\ell\)</span></strong>:</p>
+<div class="arithmatex">\[
+\text{PnL}_{t+1}(\ell) = \sum_{i=1}^N w_{i, t}(\ell)\, r_{i, t+1} = \sum_{i=1}^N \big\langle \ell_i,\, r_{i, t+1} \Phi_{i, t} \big\rangle = \ell^\top \psi_{t+1}
+\]</div>
+<p>where <span class="arithmatex">\(\psi_{t+1} = \operatorname{vec}\big(r_{i, t+1}\Phi_{i, t}\big)_{i=1}^N \in \mathbb{R}^{P}\)</span> is the realized <strong>signature-PnL vector</strong> (<code>joint</code> mode fits shared <span class="arithmatex">\(\psi_{t+1}\)</span>, while <code>per_asset</code> fits asset-specific or pooled <span class="arithmatex">\(\ell\)</span>). Maximizing mean-variance utility in signature-PnL space over sample <span class="arithmatex">\(\{\psi_{t+1}\}_{t=1}^T\)</span> reduces to a single ridge-regularized linear system:</p>
+<div class="arithmatex">\[
+\max_{\ell} \; \mu_{\text{sig}}^\top \ell - \frac{\gamma}{2}\,\ell^\top \Sigma_{\text{sig}} \ell - \frac{\gamma \lambda_{\text{ridge}}}{2}\|\ell\|_2^2 \quad \Longrightarrow \quad \ell^* = \frac{1}{\gamma}\left(\Sigma_{\text{sig}} + \lambda_{\text{ridge}} I\right)^{-1} \mu_{\text{sig}}
+\]</div>
+<h3 id="scaling-modes-dimensionality-signaturemode">Scaling Modes &amp; Dimensionality (<code>SignatureMode</code>)<a class="headerlink" href="#scaling-modes-dimensionality-signaturemode" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Base Channels <span class="arithmatex">\(C\)</span></th>
+<th>With Lead-Lag (<span class="arithmatex">\(2C\)</span>)</th>
+<th>Depth-2 Dim <span class="arithmatex">\(d_{\text{sig}}\)</span></th>
+<th>Depth-3 Dim <span class="arithmatex">\(d_{\text{sig}}\)</span></th>
+<th>Scaling in <span class="arithmatex">\(N\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"per_asset"</code> (default)</td>
+<td>3 <code>(time, log_px, mkt_idx)</code></td>
+<td><span class="arithmatex">\(D = 6\)</span></td>
+<td><span class="arithmatex">\(1 + 6 + 36 = 43\)</span></td>
+<td><span class="arithmatex">\(43 + 216 = 259\)</span></td>
+<td><span class="arithmatex">\(O(N)\)</span></td>
+</tr>
+<tr>
+<td><code>"factor"</code></td>
+<td><span class="arithmatex">\(K = \text{n\_factors}\)</span> PCA factors (+time)</td>
+<td><span class="arithmatex">\(D = 2(K+1)\)</span></td>
+<td><span class="arithmatex">\(1 + D + D^2\)</span> (e.g., <span class="arithmatex">\(73\)</span> for <span class="arithmatex">\(K=3\)</span>)</td>
+<td>Guarded by <code>max_signature_dim</code></td>
+<td>Independent of <span class="arithmatex">\(N\)</span></td>
+</tr>
+<tr>
+<td><code>"joint"</code></td>
+<td><span class="arithmatex">\(N\)</span> assets (+time)</td>
+<td><span class="arithmatex">\(D = 2(N+1)\)</span></td>
+<td><span class="arithmatex">\(1 + D + D^2\)</span> (e.g., <span class="arithmatex">\(553\)</span> for <span class="arithmatex">\(N=10\)</span>)</td>
+<td>Enforced <span class="arithmatex">\(\le\)</span> <code>max_signature_dim</code></td>
+<td><span class="arithmatex">\(O(N^4)\)</span> at <span class="arithmatex">\(M=2\)</span></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5-multi-speed-dynamic-aim-portfolio-garleanupedersenallocator">5. Multi-Speed Dynamic Aim Portfolio (<code>GarleanuPedersenAllocator</code>)<a class="headerlink" href="#5-multi-speed-dynamic-aim-portfolio-garleanupedersenallocator" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#garleanu-pedersen-2013">Gârleanu &amp; Pedersen (2013)</a>.</em></p>
+<p>Most allocators treat every rebalance independently, causing two costly pathologies when mixing signals of varying decay speeds (e.g., 5-day microstructure OFI, 21-day earnings drift, 63-day value momentum): they <strong>over-trade</strong> fast signals whose alpha disappears while market impact is still amortized, and <strong>under-weight</strong> slow persistent signals whose multi-month cumulative alpha far exceeds one-day impact.</p>
+<h3 id="multi-speed-linear-quadratic-control-problem">Multi-Speed Linear-Quadratic Control Problem<a class="headerlink" href="#multi-speed-linear-quadratic-control-problem" title="Permanent link">&para;</a></h3>
+<p>Let <span class="arithmatex">\(\Delta t = \text{rebalance\_dt\_days}\)</span>. PyAlloq models <span class="arithmatex">\(K\)</span> signals <span class="arithmatex">\(f_{k,t} \in \mathbb{R}^N\)</span> with daily AR(1) persistence <span class="arithmatex">\(\phi_k^{\text{daily}} = \exp(-\ln 2 / h_k)\)</span> (either from <code>half_lives_days</code> or causal in-window pooled AR(1) estimation), yielding step persistence <span class="arithmatex">\(\phi_k = (\phi_k^{\text{daily}})^{\Delta t} \in (0, 1)\)</span> and purged ridge return contributions <span class="arithmatex">\(\alpha_{k,t} = B_k f_{k,t} \in \mathbb{R}^N\)</span>:</p>
+<div class="arithmatex">\[
+\alpha_{k, t+1} = \phi_k \alpha_{k, t} + \varepsilon_{k, t+1}, \qquad \mathbb{E}_t[\alpha_{k, t+s}] = \phi_k^s \alpha_{k, t}
+\]</div>
+<p>Under step covariance <span class="arithmatex">\(\Sigma_{\Delta t} = \frac{\Delta t}{252}\Sigma_{\text{ann}}\)</span>, risk matrix <span class="arithmatex">\(Q = \gamma \Sigma_{\Delta t} \in \mathbb{S}_{++}^{N \times N}\)</span>, and diagonal quadratic market impact <span class="arithmatex">\(\Lambda = \operatorname{diag}(\lambda_{\text{imp}} \cdot \operatorname{diag}(\Sigma_{\Delta t}) \cdot m^{\text{Amihud}}) \in \mathbb{S}_{++}^{N \times N}\)</span>, the infinite-horizon discounted dynamic trading problem is:</p>
+<div class="arithmatex">\[
+V(w_{t-1}, \alpha_t) = \max_{\{w_s\}_{s \ge t}} \; \mathbb{E}_t \sum_{s=t}^\infty \rho^{s-t}\left[ w_s^\top \sum_{k=1}^K \alpha_{k, s} - \frac{1}{2} w_s^\top Q w_s - \frac{1}{2}(w_s - w_{s-1})^\top \Lambda (w_s - w_{s-1}) \right]
+\]</div>
+<h3 id="step-by-step-bellman-to-dare-derivation">Step-by-Step Bellman-to-DARE Derivation<a class="headerlink" href="#step-by-step-bellman-to-dare-derivation" title="Permanent link">&para;</a></h3>
+<p>Conjecture a quadratic value function <span class="arithmatex">\(V(w_{t-1}, \alpha_t) = -\frac{1}{2} w_{t-1}^\top A_{xx} w_{t-1} + w_{t-1}^\top \sum_k A_{x,k}\alpha_{k,t} + \dots\)</span> (ignoring terms independent of <span class="arithmatex">\(w_t\)</span>). Substituting the Bellman equation:</p>
+<div class="arithmatex">\[
+\max_{w_t} \; \left\{ w_t^\top \sum_k \alpha_{k,t} - \frac{1}{2} w_t^\top Q w_t - \frac{1}{2}(w_t - w_{t-1})^\top \Lambda (w_t - w_{t-1}) + \rho\left( -\frac{1}{2} w_t^\top A_{xx} w_t + w_t^\top \sum_k \phi_k A_{x,k}\alpha_{k,t} \right) \right\}
+\]</div>
+<ol>
+<li><strong>First-Order Optimality Condition in <span class="arithmatex">\(w_t\)</span></strong>:
+   Setting <span class="arithmatex">\(\nabla_{w_t} \{\cdots\} = 0\)</span> and letting <span class="arithmatex">\(\tilde{P} \triangleq \Lambda - A_{xx} = Q + \rho A_{xx}\)</span> (the steady-state Riccati curvature):
+   [
+   \big(Q + \rho A_{xx} + \Lambda\big) w_t = \Lambda w_{t-1} + \sum_{k=1}^K \big(\alpha_{k,t} + \rho\phi_k A_{x,k}\alpha_{k,t}\big)
+   ]</li>
+<li><strong>Envelope Theorem Matching for <span class="arithmatex">\(A_{xx}\)</span> (Discrete Algebraic Riccati Equation)</strong>:
+   By the envelope theorem, differentiating <span class="arithmatex">\(V\)</span> at the optimum gives <span class="arithmatex">\(\nabla_{w_{t-1}} V = \Lambda (w_t - w_{t-1})\)</span>. Substituting <span class="arithmatex">\(w_t = (\tilde{P} + \Lambda)^{-1}\Lambda w_{t-1} + \dots\)</span> and identifying quadratic curvature in <span class="arithmatex">\(w_{t-1}\)</span>:
+   [
+   A_{xx} = \Lambda - \Lambda (\tilde{P} + \Lambda)^{-1} \Lambda = \tilde{P}(\tilde{P} + \Lambda)^{-1}\Lambda
+   ]
+   Since <span class="arithmatex">\(\tilde{P} = Q + \rho A_{xx}\)</span>, this is <strong>precisely the standard Discrete Algebraic Riccati Equation</strong> (<code>scipy.linalg.solve_discrete_are</code>) with <span class="arithmatex">\(A = \sqrt{\rho} I\)</span>, <span class="arithmatex">\(B = I\)</span>, <span class="arithmatex">\(Q_{\text{DARE}} = Q\)</span>, <span class="arithmatex">\(R_{\text{DARE}} = \Lambda\)</span>:
+   [
+   \tilde{P} = \rho \tilde{P} - \rho \tilde{P}(\tilde{P} + \Lambda)^{-1}\tilde{P} + Q = \operatorname{DARE}\big(\sqrt{\rho}\, I,\; I,\; \gamma \Sigma_{\Delta t},\; \Lambda\big)
+   ]</li>
+<li><strong>Closed-Form Trading Rate <span class="arithmatex">\(M\)</span> &amp; Multi-Speed Aim Portfolio</strong>:
+   Define the <strong>trading speed matrix</strong> <span class="arithmatex">\(M = (\tilde{P} + \Lambda)^{-1} \tilde{P} = I - (\tilde{P} + \Lambda)^{-1}\Lambda\)</span>. Matching linear terms in <span class="arithmatex">\(\alpha_{k,t}\)</span> gives the fixed-point equation <span class="arithmatex">\(A_{x,k} = \rho \phi_k (I - M)^\top A_{x,k} + (I - M)^\top\)</span>, solved explicitly for each signal speed <span class="arithmatex">\(k\)</span> (written directly in vector form <span class="arithmatex">\(\tilde{a}_{x,k} = A_{x,k}\alpha_{k,t}\)</span>):
+   [
+   \tilde{a}<em k_t="k,t">{x,k} = \Big(I - \rho\phi_k (I - M)^\top\Big)^{-1}(I - M)^\top \alpha</em>
+   ]
+   Combining terms yields <strong>Gârleanu &amp; Pedersen's Theorem 1</strong>:
+   [
+   w_t = (I - M)\, w_{t-1} + M\, \text{aim}<em k="1">t, \qquad \text{aim}_t = \tilde{P}^{-1} \sum</em>\big)
+   ]}^K \big(\alpha_{k,t} + \rho\phi_k \tilde{a}_{x,k</li>
+</ol>
+<h3 id="worked-scalar-illustration-fast-vs-slow-alpha-attenuation">Worked Scalar Illustration: Fast vs. Slow Alpha Attenuation<a class="headerlink" href="#worked-scalar-illustration-fast-vs-slow-alpha-attenuation" title="Permanent link">&para;</a></h3>
+<p>Consider a single asset (<span class="arithmatex">\(N=1\)</span>) rebalanced daily (<span class="arithmatex">\(\Delta t = 1\)</span>) with <span class="arithmatex">\(\sigma_{\Delta t}^2 = 0.04/252 = 1.587\times 10^{-4}\)</span>, <span class="arithmatex">\(\gamma = 2.0\)</span> (<span class="arithmatex">\(Q = 3.175\times 10^{-4}\)</span>), impact <span class="arithmatex">\(\lambda_{\text{imp}} = 20\)</span> (<span class="arithmatex">\(\Lambda = 3.175\times 10^{-3}\)</span>), and <span class="arithmatex">\(\rho = 0.99\)</span>:</p>
+<ul>
+<li>Solving the scalar Riccati equation <span class="arithmatex">\(\tilde{P} = 0.99\tilde{P} - 0.99\frac{\tilde{P}^2}{\tilde{P}+\Lambda} + Q\)</span> gives <span class="arithmatex">\(\tilde{P} = 1.179\times 10^{-3}\)</span> and daily trading speed <span class="arithmatex">\(M = \frac{\tilde{P}}{\tilde{P}+\Lambda} = 0.2708\)</span> (trade <strong><span class="arithmatex">\(27.1\%\)</span></strong> of the gap toward <span class="arithmatex">\(\text{aim}_t\)</span> each day, so <span class="arithmatex">\(1-M = 0.7292\)</span>).</li>
+<li>Compare two signals emitting the <strong>same</strong> 1-day expected alpha <span class="arithmatex">\(\alpha_k = 0.0004\)</span> (<span class="arithmatex">\(\approx 10\%\)</span> annualized):</li>
+<li><strong>Fast 5-day signal</strong> (<span class="arithmatex">\(\phi_{\text{fast}} = 2^{-1/5} = 0.8706\)</span>):
+    <span class="arithmatex">\(\text{aim}_{\text{fast}} = \frac{\alpha}{Q} \cdot \text{weight} \implies \frac{1}{\tilde{P}}\left(1 + \frac{0.99 \times 0.8706 \times 0.7292}{1 - 0.99 \times 0.8706 \times 0.7292}\right)\alpha = 2{,}282 \cdot \alpha = 0.913\)</span>, whereas the <strong>frictionless Markowitz target</strong> is <span class="arithmatex">\(\alpha / Q = 1.260\)</span> (attenuated by <strong><span class="arithmatex">\(27.5\%\)</span></strong> because the alpha decays too quickly!).</li>
+<li><strong>Slow 63-day signal</strong> (<span class="arithmatex">\(\phi_{\text{slow}} = 2^{-1/63} = 0.9891\)</span>):
+    <span class="arithmatex">\(\text{aim}_{\text{slow}} = \frac{1}{\tilde{P}}\left(1 + \frac{0.99 \times 0.9891 \times 0.7292}{1 - 0.99 \times 0.9891 \times 0.7292}\right)\alpha = 2{,}965 \cdot \alpha = 1.186\)</span> (captures <strong><span class="arithmatex">\(94.1\%\)</span></strong> of the frictionless Markowitz weight).</li>
+</ul>
+<hr />
+<h2 id="6-regime-invariant-feature-governance-optimization-irmregularizedallocator">6. Regime-Invariant Feature Governance &amp; Optimization (<code>IRMRegularizedAllocator</code>)<a class="headerlink" href="#6-regime-invariant-feature-governance-optimization-irmregularizedallocator" title="Permanent link">&para;</a></h2>
+<p><em>Reference: <a href="../../references/papers/#irm-groupdro">Arjovsky et al. (2019); Sagawa et al. (2020); Krueger et al. (2021)</a>.</em></p>
+<p>Standard pooled optimization weights every historical day equally, rewarding assets or features that happened to perform brilliantly during a dominant multi-year bull market while failing catastrophically in stagflationary or crisis regimes. PyAlloq enforces <strong>cross-environment invariance</strong> at both the feature stage and the portfolio optimization stage by partitioning training data into distinct environments <span class="arithmatex">\(e \in \{1, \dots, E\}\)</span> (via discrete states or quantiles of <code>regime_feature_key</code>, or chronological regimes).</p>
+<h3 id="6a-invariant-feature-governance-regimeinvariantfeatureselector">6a. Invariant Feature Governance (<code>RegimeInvariantFeatureSelector</code>)<a class="headerlink" href="#6a-invariant-feature-governance-regimeinvariantfeatureselector" title="Permanent link">&para;</a></h3>
+<p>Inside each training fold (strictly respecting <code>purge_gap</code>):
+1. Optional <strong>Confounder Residualization</strong>: For each cross-sectional date <span class="arithmatex">\(t\)</span>, residualize candidate feature <span class="arithmatex">\(X_{t, :, j}\)</span> against nuisance confounders <span class="arithmatex">\(Z_t\)</span> (e.g., market beta or realized vol) via cross-sectional OLS:
+   [
+   X_{t, :, j}^{\perp} = \big(I - \tilde{Z}<em :_=":," j="j" t_="t,">t (\tilde{Z}_t^\top \tilde{Z}_t)^{-1}\tilde{Z}_t^\top\big) X</em>
+   ]
+2. <strong>Environment-Wise Rank-IC Stability</strong>: Compute Spearman Rank-IC <span class="arithmatex">\(\text{IC}_{j, e}\)</span> against purged <span class="arithmatex">\(H\)</span>-day forward returns inside each environment <span class="arithmatex">\(e = 1, \dots, E\)</span>, and select top features maximizing:
+   [
+   \text{Score}<em j_e="j,e">j = \big|\mathbb{E}_e[\text{IC}</em>}]\big| - \lambda_{\text{inv}}\,\operatorname{Std<em j_e="j,e">e\big(\text{IC}</em>\big)
+   ]
+   (with optional <code>require_consistent_sign=True</code> discarding features whose mean IC flips sign across environments).</p>
+<h3 id="6b-environment-invariant-optimization-irmregularizedallocator">6b. Environment-Invariant Optimization (<code>IRMRegularizedAllocator</code>)<a class="headerlink" href="#6b-environment-invariant-optimization-irmregularizedallocator" title="Permanent link">&para;</a></h3>
+<p>Given environment return matrices <span class="arithmatex">\(R^{(e)} \in \mathbb{R}^{T_e \times N}\)</span> and per-environment loss <span class="arithmatex">\(\mathcal{L}_e(w)\)</span> chosen from <code>loss_type in {"mean_variance", "cvar", "linear"}</code>:</p>
+<ul>
+<li><code>"linear"</code>: <span class="arithmatex">\(\mathcal{L}_e(w) = -252\,\bar{R}^{(e)\top} w\)</span></li>
+<li><code>"mean_variance"</code>: <span class="arithmatex">\(\mathcal{L}_e(w) = \frac{\gamma}{2}(252\, w^\top \hat{\Sigma}_e w) - 252\,\bar{R}^{(e)\top} w\)</span></li>
+<li><code>"cvar"</code>: <span class="arithmatex">\(\mathcal{L}_e(w) = \text{CVaR}_\beta\big(-252\, R^{(e)} w\big)\)</span></li>
+</ul>
+<p>PyAlloq solves one of two environment-invariant objectives:</p>
+<ol>
+<li>
+<p><strong>Group Distributionally Robust Optimization (<code>penalty="group_dro"</code>)</strong>:
+   [
+   \min_{w \in \mathcal{C},\; t \in \mathbb{R}} \; t + \lambda_{\ell_2}|w|_2^2 \qquad \text{s.t.} \qquad \mathcal{L}_e(w) \le t \quad \forall e \in {1, \dots, E}
+   ]
+   <strong>Exact Convexity &amp; Dual Interpretation</strong>: Because the pointwise maximum of convex functions is convex and every <span class="arithmatex">\(\mathcal{L}_e(w)\)</span> (<code>linear</code>, <code>mean_variance</code>, Rockafellar–Uryasev <code>cvar</code>) is DCP-convex, Group DRO solves globally to machine precision via CVXPY (<code>CLARABEL</code>/<code>SCS</code>). By minimax duality, <span class="arithmatex">\(\min_w \max_{q \in \Delta^E} \sum_e q_e \mathcal{L}_e(w)\)</span> optimizes against the adversarial mixture over market regimes.</p>
+</li>
+<li>
+<p><strong>Risk Extrapolation (<code>penalty="vrex"</code>, Krueger et al. 2021)</strong>:
+   [
+   \min_{w \in \mathcal{C}} \; \frac{1}{E}\sum_{e=1}^E \mathcal{L}<em _text_inv="\text{inv">e(w) + \frac{\lambda</em>}}}{E}\sum_{e=1}^E \big(\mathcal{L<em _ell_2="\ell_2">e(w) - \bar{\mathcal{L}}(w)\big)^2 + \lambda</em>|w|_2^2
+   ]
+   Equalizes risk across environments rather than focusing solely on the single worst environment.</p>
+</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Convexity Regimes in V-REx</p>
+<p>When <code>loss_type="linear"</code>, <span class="arithmatex">\(\mathcal{L}_e(w)\)</span> is affine in <span class="arithmatex">\(w\)</span>, so <span class="arithmatex">\(\operatorname{Var}_e(\mathcal{L}_e(w)) = \frac{1}{E}\sum_e (\bar{R}^{(e)} - \bar{R})^\top w \cdot (\dots)\)</span> is an <strong>exact convex Quadratic Program</strong> solved globally in CVXPY. When <code>loss_type in ("mean_variance", "cvar")</code>, <span class="arithmatex">\(\operatorname{Var}_e(\mathcal{L}_e(w))\)</span> is quartic / piecewise-quadratic and non-convex; PyAlloq solves it smoothly via bounded <code>SLSQP</code> + feasible constraint projection. Use <code>penalty="group_dro"</code> whenever strict global convex optimality is required under <code>"mean_variance"</code> or <code>"cvar"</code>.</p>
+</div>
+<hr />
+<h2 id="further-reading">Further Reading<a class="headerlink" href="#further-reading" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong><a href="../../user-guide/institutional-and-orthogonal/">Institutional &amp; Orthogonal Paradigms Guide</a></strong> — runnable recipes for every allocator above.</li>
+<li><strong><a href="../../api/optimizers/">Optimizers API Reference</a></strong> &amp; <strong><a href="../../api/features/">Features API Reference</a></strong> — full parameter tables and docstrings.</li>
+<li><strong><a href="../../references/papers/#fernholz-spt-2002">Academic Papers &amp; References</a></strong> — original proofs and empirical benchmarks.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/AlloqAlpha/pyalloq" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://pypi.org/project/pyalloq/" target="_blank" rel="noopener" title="pypi.org" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

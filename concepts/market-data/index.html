@@ -959,6 +959,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The Features Dictionary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multi-currency-fx-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Currency FX Contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1096,6 +1113,8 @@
   
     
     
+      
+        
       
         
       
@@ -1283,6 +1302,34 @@
     
   
     Allocators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/institutional-and-orthogonal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates &amp; Orthogonal Paradigms
   
 
     
@@ -1784,6 +1831,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -2098,6 +2151,90 @@
     
   
     Conformal Risk, Online Meta-Weighting, Jump Regimes &amp; Spectral Fragility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/exogenous-and-microstructure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exogenous Data, Bitemporal Alignment &amp; Microstructure Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/orthogonal-paradigms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orthogonal Portfolio Optimization Paradigms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mathematics/institutional-mandates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Institutional Mandates: Combinatorial MIQP, Financing, Tax &amp; Multi-Currency FX
   
 
     
@@ -2708,6 +2845,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The Features Dictionary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multi-currency-fx-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Currency FX Contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2879,7 +3033,7 @@
 <td><code>cross_sectional</code></td>
 <td><code>pd.DataFrame \| None</code></td>
 <td>❌</td>
-<td>Cross-sectional data (e.g., market caps, sector labels). Not time-indexed</td>
+<td>Cross-sectional data (e.g., market caps, sector labels, <code>currency</code>). Not time-indexed</td>
 </tr>
 <tr>
 <td><code>risk_free_rate</code></td>
@@ -2892,6 +3046,18 @@
 <td><code>pd.Series \| float</code></td>
 <td>❌</td>
 <td>Used by <code>MarkowitzAllocator</code> for MAX_RETURN utility. Defaults to <code>1.0</code></td>
+</tr>
+<tr>
+<td><code>base_currency</code></td>
+<td><code>str</code></td>
+<td>❌</td>
+<td>Reporting numéraire currency (default <code>"USD"</code>). Used by <code>CurrencyHedgedAllocator</code></td>
+</tr>
+<tr>
+<td><code>prices_in_local_currency</code></td>
+<td><code>bool</code></td>
+<td>❌</td>
+<td>If <code>True</code>, <code>prices</code> are denominated in each asset's local currency (<code>cross_sectional["currency"]</code>) rather than <code>base_currency</code></td>
 </tr>
 </tbody>
 </table>
@@ -2916,6 +3082,14 @@
 <p class="admonition-title">Almgren-Chriss Cost Model</p>
 <p><code>AlmgrenChrissCostModel</code> requires <code>data.features["volume"]</code> to be set for calculating market impact costs.</p>
 </div>
+<h3 id="multi-currency-fx-contract">Multi-Currency FX Contract<a class="headerlink" href="#multi-currency-fx-contract" title="Permanent link">&para;</a></h3>
+<p>For international portfolios using <code>CurrencyHedgedAllocator</code>, set:</p>
+<ul>
+<li><code>cross_sectional["currency"]</code>: maps each ticker to its ISO currency code (e.g., <code>"USD"</code>, <code>"EUR"</code>, <code>"JPY"</code>). Unmapped assets default to <code>base_currency</code>.</li>
+<li><code>features[CovariateKey.FX_SPOT.value]</code> (<code>"fx_spot"</code>): spot FX rates quoted as <strong><code>base_currency</code> units per 1 unit of foreign currency</strong> (e.g., <code>~1.10</code> USD per 1 EUR, <code>~0.0067</code> USD per 1 JPY).</li>
+<li><code>features[CovariateKey.FX_RATE_DIFF.value]</code> (<code>"fx_rate_diff"</code>): optional annualized Covered Interest Parity (CIP) carry <code>r_base - r_foreign</code> earned when hedging foreign exposure back to <code>base_currency</code>.</li>
+<li><code>base_currency</code> and <code>prices_in_local_currency</code>: declare the portfolio numéraire and whether <code>prices</code> are already translated into <code>base_currency</code> (default <code>False</code>) or denominated in local currency (use <code>data.to_base_currency_prices()</code> to translate on demand).</li>
+</ul>
 <hr />
 <h2 id="zero-lookahead-guarantee">Zero-Lookahead Guarantee<a class="headerlink" href="#zero-lookahead-guarantee" title="Permanent link">&para;</a></h2>
 <h3 id="validate_alignment"><code>validate_alignment()</code><a class="headerlink" href="#validate_alignment" title="Permanent link">&para;</a></h3>
