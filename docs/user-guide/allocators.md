@@ -605,3 +605,38 @@ class MyCustomAllocator(BaseAllocator):
 # Drop it into any pipeline — no other changes needed
 pipeline = StrategyPipeline(allocator=MyCustomAllocator(tickers=data.assets))
 ```
+
+---
+
+## Orthogonal Model-Free & Log-Growth Paradigms
+
+PyAlloq provides three estimation-free or log-growth alternatives to plug-in Markowitz optimization:
+
+1. **Stochastic Portfolio Theory (SPT) / Functionally Generated Portfolios (`DiversityWeightedAllocator`, `EntropyWeightedAllocator`, `RankBasedFGPAllocator`)**:
+   Requires zero \(\mu\) or \(\Sigma\) estimation—consumes point-in-time `market_cap` weights (e.g. from `EDGARSharesOutstandingClient` + `ExogenousFeatureBridge(compute_market_cap=True)`) to harvest the volatility-pumping excess growth rate:
+
+```python
+from pyalloq import DiversityWeightedAllocator, StrategyPipeline
+
+pipeline = StrategyPipeline(allocator=DiversityWeightedAllocator(p=0.5))
+```
+
+2. **Stateless Online Portfolio Selection (`OLPSAllocator`)**:
+   Replays distribution-free regret-minimizing strategies (`"universal"`, `"eg"`, `"ons"`, `"olmar"`, `"pamr"`) strictly over each lookback window so `CPCVSplitter` fold independence is preserved:
+
+```python
+from pyalloq import OLPSAllocator
+
+pipeline = StrategyPipeline(allocator=OLPSAllocator(strategy="ons", lookback=126))
+```
+
+3. **Empirical & Drawdown-Constrained Fractional Kelly (`FractionalKellyAllocator`)**:
+   Exact concave log-growth maximization with optional Chekhlov–Uryasev drawdown (`max_drawdown`) and CDaR (`max_cdar`) caps—the non-robust baseline alongside `WassersteinDROAllocator(objective=ObjectiveFunction.WASSERSTEIN_KELLY)` and `ConformalKellyOverlay`:
+
+```python
+from pyalloq import FractionalKellyAllocator
+
+pipeline = StrategyPipeline(
+    allocator=FractionalKellyAllocator(kelly_fraction=0.5, max_drawdown=0.10)
+)
+```

@@ -275,3 +275,31 @@ Documented in [Deep Learning API Reference](dl.md#pyalloq.dl.estimators.e2e.mode
 ### PolytopeCenterAllocator
 
 ::: pyalloq.classical.optimizers.polytope_center.PolytopeCenterAllocator
+
+---
+
+## Orthogonal Model-Free & Log-Growth Allocators
+
+### DiversityWeightedAllocator (SPT)
+
+::: pyalloq.classical.optimizers.spt.DiversityWeightedAllocator
+
+### EntropyWeightedAllocator (SPT)
+
+::: pyalloq.classical.optimizers.spt.EntropyWeightedAllocator
+
+### RankBasedFGPAllocator (SPT)
+
+::: pyalloq.classical.optimizers.spt.RankBasedFGPAllocator
+
+### MarketDiversityDiagnostic
+
+::: pyalloq.classical.optimizers.spt.MarketDiversityDiagnostic
+
+### OLPSAllocator
+
+::: pyalloq.classical.optimizers.olps.OLPSAllocator
+
+### FractionalKellyAllocator
+
+::: pyalloq.classical.optimizers.kelly.FractionalKellyAllocator
