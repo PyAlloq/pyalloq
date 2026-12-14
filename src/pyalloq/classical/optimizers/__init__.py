@@ -1,3 +1,4 @@
+from pyalloq.classical.optimizers.aim_portfolio import GarleanuPedersenAllocator
 from pyalloq.classical.optimizers.conformal import (
     ConformalKellyOverlay,
     ConformalSafetyGateAllocator,
@@ -11,6 +12,11 @@ from pyalloq.classical.optimizers.ensemble import EnsembleAllocator
 from pyalloq.classical.optimizers.entropy_pooling import EntropyPoolingAllocator
 from pyalloq.classical.optimizers.factor_entropy import FactorEntropyPoolingAllocator
 from pyalloq.classical.optimizers.feature_projection import FeatureProjectionAllocator
+from pyalloq.classical.optimizers.irm import (
+    IRMLossType,
+    IRMPenalty,
+    IRMRegularizedAllocator,
+)
 from pyalloq.classical.optimizers.kelly import FractionalKellyAllocator
 from pyalloq.classical.optimizers.markowitz import MarkowitzAllocator
 from pyalloq.classical.optimizers.max_diversification import (
@@ -37,6 +43,10 @@ from pyalloq.classical.optimizers.regime_switching import (
 )
 from pyalloq.classical.optimizers.risk_budgeting import RiskBudgetingAllocator
 from pyalloq.classical.optimizers.risk_parity import RiskParityAllocator
+from pyalloq.classical.optimizers.signature_trading import (
+    SignatureMode,
+    SignaturePortfolioAllocator,
+)
 from pyalloq.classical.optimizers.spt import (
     DiversityWeightedAllocator,
     EntropyWeightedAllocator,
@@ -60,6 +70,10 @@ __all__ = [
     "FactorEntropyPoolingAllocator",
     "FeatureProjectionAllocator",
     "FractionalKellyAllocator",
+    "GarleanuPedersenAllocator",
+    "IRMLossType",
+    "IRMPenalty",
+    "IRMRegularizedAllocator",
     "InverseVolatilityAllocator",
     "MAXSERAllocator",
     "MarketCapWeightAllocator",
@@ -81,6 +95,8 @@ __all__ = [
     "RiskParityAllocator",
     "RollingGaussianHMMDetector",
     "SemanticRiskCertificate",
+    "SignatureMode",
+    "SignaturePortfolioAllocator",
     "StochasticScenarioMPCAllocator",
     "WassersteinDROAllocator",
     "compute_minimum_torsion",

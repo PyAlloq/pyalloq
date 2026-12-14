@@ -148,6 +148,8 @@
 
 ::: pyalloq_features.governance.selectors.RollingRankICSelector
 
+::: pyalloq_features.governance.causal.RegimeInvariantFeatureSelector
+
 ::: pyalloq_features.governance.selectors.ClusteredMDASelector
 
 ::: pyalloq_features.governance.orthogonalize.CausalOrthogonalizer

@@ -27,6 +27,7 @@ from pyalloq_features.governance import (
     CausalOrthogonalizer,
     ClusteredMDASelector,
     RedundancyPruner,
+    RegimeInvariantFeatureSelector,
     RollingRankICSelector,
 )
 from pyalloq_features.presets import (
@@ -137,6 +138,7 @@ __all__ = [
     "RankGaussTransformer",
     "RealizedVolatilityAndSemivarianceTransformer",
     "RedundancyPruner",
+    "RegimeInvariantFeatureSelector",
     "RollingRankICSelector",
     "RollingRobustScaler",
     "RollingZScoreScaler",

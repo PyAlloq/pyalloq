@@ -148,6 +148,7 @@ nav:
       - mathematics/deep-learning.md
       - mathematics/reinforcement-learning.md
       - mathematics/robust-and-regime-optimization.md
+      - mathematics/orthogonal-paradigms.md
       - mathematics/attribution-and-dsr.md
       - mathematics/agentic-portfolio-optimization.md
   - References:

@@ -640,3 +640,36 @@ pipeline = StrategyPipeline(
     allocator=FractionalKellyAllocator(kelly_fraction=0.5, max_drawdown=0.10)
 )
 ```
+
+4. **Convex Signature Trading (`SignaturePortfolioAllocator`)**:
+   Solves a ridge-regularized QP directly over truncated depth 2–3 path signatures without deep-learning instability:
+
+```python
+from pyalloq import SignaturePortfolioAllocator
+
+pipeline = StrategyPipeline(
+    allocator=SignaturePortfolioAllocator(mode="per_asset", depth=2, window=20)
+)
+```
+
+5. **Multi-Speed Aim Portfolio (`GarleanuPedersenAllocator`)**:
+   Solves the discrete Algebraic Riccati Equation to balance trading friction against heterogeneous signal decay half-lives:
+
+```python
+from pyalloq import GarleanuPedersenAllocator
+
+pipeline = StrategyPipeline(
+    allocator=GarleanuPedersenAllocator(rebalance_dt_days=21.0, impact_lambda=0.02)
+)
+```
+
+6. **Environment-Invariant Optimization (`IRMRegularizedAllocator`)**:
+   Minimizes worst-environment loss (`penalty="group_dro"`, exact convex CVXPY) or cross-regime variance (`penalty="vrex"`):
+
+```python
+from pyalloq import IRMRegularizedAllocator
+
+pipeline = StrategyPipeline(
+    allocator=IRMRegularizedAllocator(penalty="group_dro", loss_type="mean_variance")
+)
+```

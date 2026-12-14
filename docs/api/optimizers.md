@@ -303,3 +303,19 @@ Documented in [Deep Learning API Reference](dl.md#pyalloq.dl.estimators.e2e.mode
 ### FractionalKellyAllocator
 
 ::: pyalloq.classical.optimizers.kelly.FractionalKellyAllocator
+
+---
+
+## Path, Multi-Speed & Invariant Allocators
+
+### SignaturePortfolioAllocator
+
+::: pyalloq.classical.optimizers.signature_trading.SignaturePortfolioAllocator
+
+### GarleanuPedersenAllocator
+
+::: pyalloq.classical.optimizers.aim_portfolio.GarleanuPedersenAllocator
+
+### IRMRegularizedAllocator
+
+::: pyalloq.classical.optimizers.irm.IRMRegularizedAllocator
