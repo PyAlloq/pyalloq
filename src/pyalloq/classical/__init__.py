@@ -24,6 +24,7 @@ from pyalloq.classical.estimators import (
 )
 from pyalloq.classical.optimizers import (
     CDaRAllocator,
+    CentralBookOptimizer,
     CombinatorialConstraintSpec,
     DiversityWeightedAllocator,
     EllipsoidalRobustAllocator,
@@ -64,6 +65,7 @@ __all__ = [
     "BlackLittermanReturnEstimator",
     "CAPMReturnEstimator",
     "CDaRAllocator",
+    "CentralBookOptimizer",
     "CombinatorialConstraintSpec",
     "DiversityWeightedAllocator",
     "EWMACovariance",

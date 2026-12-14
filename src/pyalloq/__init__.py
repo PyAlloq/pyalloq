@@ -20,6 +20,7 @@ from pyalloq_core import (
     OptimizationResult,
     ParallelMonteCarloEngine,
     ScenarioMarketData,
+    ScheduleFinancingModel,
     StrategyPipeline,
 )
 
@@ -31,6 +32,7 @@ from pyalloq.classical import (
     BlackLittermanReturnEstimator,
     CAPMReturnEstimator,
     CDaRAllocator,
+    CentralBookOptimizer,
     DiversityWeightedAllocator,
     EllipsoidalRobustAllocator,
     EmpiricalCovariance,
@@ -102,6 +104,7 @@ __all__ = [
     "BlackLittermanReturnEstimator",
     "CAPMReturnEstimator",
     "CDaRAllocator",
+    "CentralBookOptimizer",
     "CombinatorialConstraintSpec",
     "ConstraintType",
     "CovariateKey",
@@ -157,6 +160,7 @@ __all__ = [
     "RiskBudgetingAllocator",
     "RiskParityAllocator",
     "ScenarioMarketData",
+    "ScheduleFinancingModel",
     "SemiCovariance",
     "SignaturePortfolioAllocator",
     "SpectralLaplacianHRPAllocator",

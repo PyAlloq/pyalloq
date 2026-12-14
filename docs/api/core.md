@@ -160,6 +160,8 @@ This page auto-generates documentation from the `pyalloq-core` package docstring
 
 ::: pyalloq_core.financing.FlatBorrowFinancingModel
 
+::: pyalloq_core.financing.ScheduleFinancingModel
+
 ---
 
 ## Enums & Utilities

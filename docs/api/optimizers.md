@@ -327,3 +327,7 @@ Documented in [Deep Learning API Reference](dl.md#pyalloq.dl.estimators.e2e.mode
 ### CombinatorialConstraintSpec
 
 ::: pyalloq_core.constraints.CombinatorialConstraintSpec
+
+### CentralBookOptimizer
+
+::: pyalloq.classical.optimizers.central_book.CentralBookOptimizer

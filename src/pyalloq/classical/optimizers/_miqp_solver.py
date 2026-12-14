@@ -790,6 +790,8 @@ def solve_dinkelbach_max_sharpe(
     l2_gamma: float,
     spec: CombinatorialConstraintSpec,
     build_linear_core: LinearCoreBuilder,
+    *,
+    borrow_rates: np.ndarray | None = None,
 ) -> CombinatorialSolveResult:
     """Solve combinatorial MAX_SHARPE via Dinkelbach parametric MISOCP iterations."""
     sym_sigma = 0.5 * (sigma_vals + sigma_vals.T)
@@ -800,10 +802,22 @@ def solve_dinkelbach_max_sharpe(
     eigvals = np.maximum(eigvals, 0.0)
     L_T = np.sqrt(eigvals)[:, None] * eigvecs.T
 
-    # Step 0: Find maximum feasible excess return via MILP
+    def _borrow_core(
+        w_var: cp.Variable,
+        fixed_binaries: Mapping[str, np.ndarray] | None,
+        relax_binaries: bool,
+    ) -> tuple[list[Any], dict[str, cp.Variable], Any]:
+        cons, bin_vars, extra = build_linear_core(w_var, fixed_binaries, relax_binaries)
+        if borrow_rates is not None:
+            s_var = cp.Variable(n_assets, nonneg=True)
+            cons.append(s_var >= -w_var)
+            extra = extra + (borrow_rates @ s_var)
+        return cons, bin_vars, extra
+
+    # Step 0: Find maximum feasible net excess return via MILP
     w0_var = cp.Variable(n_assets)
-    c0, bins0, _ = build_linear_core(w0_var, None, False)
-    p0 = cp.Problem(cp.Maximize(mu_excess @ w0_var), c0)
+    c0, bins0, extra0 = _borrow_core(w0_var, None, False)
+    p0 = cp.Problem(cp.Maximize(mu_excess @ w0_var - extra0), c0)
     s0, sol0 = solve_milp_problem(p0, spec)
     if s0 not in ("OPTIMAL", "OPTIMAL_INACCURATE") or w0_var.value is None:
         return CombinatorialSolveResult(
@@ -813,7 +827,12 @@ def solve_dinkelbach_max_sharpe(
     w_best = np.asarray(w0_var.value, dtype=np.float64)
     b_best = _extract_binary_dict(bins0)
     active_mask_best: np.ndarray | None = _extract_active_mask(w_best, b_best, spec)
-    ret0 = float(mu_excess @ w_best)
+    borrow0 = (
+        float(borrow_rates @ np.maximum(0.0, -w_best))
+        if borrow_rates is not None
+        else 0.0
+    )
+    ret0 = float(mu_excess @ w_best) - borrow0
     if ret0 <= 1e-12:
         raise ValueError(
             "All feasible expected returns are <= risk-free rate under combinatorial "
@@ -831,7 +850,7 @@ def solve_dinkelbach_max_sharpe(
         sub_res = solve_combinatorial_convex(
             n_assets=n_assets,
             spec=spec,
-            build_linear_core=build_linear_core,
+            build_linear_core=_borrow_core,
             soc_L_T=L_T,
             soc_weight=theta,
             linear_c=-mu_excess,
@@ -845,7 +864,12 @@ def solve_dinkelbach_max_sharpe(
             break
 
         w_next = sub_res.weights
-        ret_next = float(mu_excess @ w_next)
+        borrow_next = (
+            float(borrow_rates @ np.maximum(0.0, -w_next))
+            if borrow_rates is not None
+            else 0.0
+        )
+        ret_next = float(mu_excess @ w_next) - borrow_next
         vol_next = float(np.linalg.norm(L_T @ w_next))
         f_val = ret_next - theta * vol_next
 

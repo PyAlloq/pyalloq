@@ -19,7 +19,12 @@ from .enums import (
 )
 from .exogenous import ExogenousDataset
 from .features import FeatureMeta, FeatureRole, FeatureScope, RelationalTensor
-from .financing import BaseFinancingModel, FinancingBreakdown, FlatBorrowFinancingModel
+from .financing import (
+    BaseFinancingModel,
+    FinancingBreakdown,
+    FlatBorrowFinancingModel,
+    ScheduleFinancingModel,
+)
 from .interfaces import (
     BaseAllocator,
     BaseCovarianceEstimator,
@@ -125,6 +130,7 @@ __all__ = [
     "RelationalTensor",
     "SafetyInterventionEntry",
     "ScenarioMarketData",
+    "ScheduleFinancingModel",
     "StrategyPipeline",
     "SwitchingCostOLOStrategy",
     "TaxLot",

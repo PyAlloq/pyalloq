@@ -54,6 +54,22 @@
 
 ---
 
+## Risk Overlay Hooks
+
+### RiskHookAction
+
+::: pyalloq_backtest.risk.RiskHookAction
+
+### BaseRiskHook
+
+::: pyalloq_backtest.risk.BaseRiskHook
+
+### MarginDeleveragingHook
+
+::: pyalloq_backtest.risk.MarginDeleveragingHook
+
+---
+
 ## Metrics
 
 ### MetricsTearSheet

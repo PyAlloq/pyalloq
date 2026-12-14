@@ -27,6 +27,7 @@ from pyalloq_backtest.costs import (
     FlatBorrowFinancingModel,
     FlatBpsCostModel,
     ProportionalSpreadCostModel,
+    ScheduleFinancingModel,
 )
 from pyalloq_backtest.engine import WalkForwardEngine
 from pyalloq_backtest.metrics import (
@@ -47,6 +48,11 @@ from pyalloq_backtest.overfitting import (
     PBOEvaluator,
     PBOResult,
 )
+from pyalloq_backtest.risk import (
+    BaseRiskHook,
+    MarginDeleveragingHook,
+    RiskHookAction,
+)
 from pyalloq_backtest.splitters import (
     BaseWindowSplitter,
     ExpandingWindowSplitter,
@@ -64,6 +70,7 @@ __all__ = [
     "BacktestTrialRecord",
     "BaseCostModel",
     "BaseFinancingModel",
+    "BaseRiskHook",
     "BaseWindowSplitter",
     "BenchmarkArena",
     "BenchmarkSuite",
@@ -78,6 +85,7 @@ __all__ = [
     "FlatBorrowFinancingModel",
     "FlatBpsCostModel",
     "FrictionalDragResult",
+    "MarginDeleveragingHook",
     "MetricsTearSheet",
     "MultiStrategyComparator",
     "PBOEvaluator",
@@ -85,7 +93,9 @@ __all__ = [
     "PerformanceAttributor",
     "ProportionalSpreadCostModel",
     "PurgedKFoldSplitter",
+    "RiskHookAction",
     "RollingWindowSplitter",
+    "ScheduleFinancingModel",
     "SharpeDifferenceResult",
     "WalkForwardEngine",
     "apply_holm_bonferroni",

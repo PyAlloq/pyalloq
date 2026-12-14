@@ -699,3 +699,24 @@ pipeline = StrategyPipeline(
     allocator=IRMRegularizedAllocator(penalty="group_dro", loss_type="mean_variance")
 )
 ```
+
+7. **Short-Borrow-Aware Markowitz & Multi-Manager Central Book (`CentralBookOptimizer`)**:
+   `MarkowitzAllocator` accepts per-asset annualized `borrow_rates` (or `borrow_rate_feature_key`) as linear short-financing drag inside continuous and combinatorial objectives, while `CentralBookOptimizer` nets pod-shop sleeves, throttles overlapping pods, logs internal crossing savings, and hedges residual book factor exposures via liquid instruments:
+
+```python
+from pyalloq import CentralBookOptimizer, MarkowitzAllocator, ObjectiveFunction
+
+pod1 = MarkowitzAllocator(
+    objective=ObjectiveFunction.MAX_RETURN,
+    market_neutral=True,
+    borrow_rates={"HTB": 0.25, "GC": 0.004},
+)
+pod2 = EqualWeightAllocator()
+
+central = CentralBookOptimizer(
+    pods={"stat_arb": pod1, "beta_anchor": pod2},
+    crowding_penalty=1.5,
+    hedge_instruments=["SPY"],
+    target_factor_exposure=0.0,
+)
+```

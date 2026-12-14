@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Any, cast
 
 import numpy as np
@@ -11,6 +12,7 @@ from pyalloq_core.state import PortfolioState
 from pyalloq_backtest.benchmark import BacktestTracker
 from pyalloq_backtest.costs import BaseCostModel, CostData, FlatBpsCostModel
 from pyalloq_backtest.metrics import MetricsTearSheet
+from pyalloq_backtest.risk import BaseRiskHook
 from pyalloq_backtest.splitters import BaseWindowSplitter, RollingWindowSplitter
 
 
@@ -31,6 +33,7 @@ class WalkForwardEngine:
         audit_features: bool = False,
         financing_model: BaseFinancingModel | None = None,
         initial_nav: float = 1.0,
+        risk_hooks: BaseRiskHook | Sequence[BaseRiskHook] | None = None,
     ) -> None:
         nav_val = float(initial_nav)
         if not np.isfinite(nav_val) or nav_val <= 0.0:
@@ -47,6 +50,12 @@ class WalkForwardEngine:
         self.audit_features = bool(audit_features)
         self.financing_model = financing_model
         self.initial_nav = nav_val
+        if risk_hooks is None:
+            self.risk_hooks: tuple[BaseRiskHook, ...] = ()
+        elif isinstance(risk_hooks, BaseRiskHook):
+            self.risk_hooks = (risk_hooks,)
+        else:
+            self.risk_hooks = tuple(risk_hooks)
 
         self.splitter = splitter or RollingWindowSplitter(lookback_window=252)
         self.cost_model = cost_model or FlatBpsCostModel(bps=10.0)
@@ -161,6 +170,8 @@ class WalkForwardEngine:
 
         active = False
         nav = float(self.initial_nav)
+        peak_nav = float(self.initial_nav)
+        risk_events: list[dict[str, Any]] = []
         current_post_rebalance_w = np.zeros(n_assets, dtype=np.float64)
         current_target_w = np.zeros(n_assets, dtype=np.float64)
         daily_borrow_rate = (self.short_borrow_bps / 10000.0) / 252.0
@@ -250,6 +261,7 @@ class WalkForwardEngine:
                 nav_pre_reb = (
                     max(1e-12, nav * (1.0 + gross_r - fin_drag)) if active else nav
                 )
+                peak_nav = max(peak_nav, nav_pre_reb)
                 pre_reb_w_series = pd.Series(pre_reb_w, index=assets)
                 shares_series: pd.Series | None = None
                 if len(data_window.prices) > 0:
@@ -289,6 +301,37 @@ class WalkForwardEngine:
                     gross_lev = float(weights.abs().sum())
                     if gross_lev > self.max_gross_leverage and gross_lev > 1e-12:
                         weights = weights * (self.max_gross_leverage / gross_lev)
+
+                reb_cost_mult = 1.0
+                hook_forced_reb = False
+                if self.risk_hooks:
+                    reb_feats = self._extract_features_slice(data_window, dt)
+                    for hook in self.risk_hooks:
+                        action = hook.evaluate(
+                            weights,
+                            portfolio_state=portfolio_state,
+                            peak_nav=peak_nav,
+                            features_slice=reb_feats,
+                        )
+                        if action.triggered:
+                            weights = action.adjusted_weights.reindex(
+                                assets, fill_value=0.0
+                            )
+                            reb_cost_mult = max(
+                                reb_cost_mult, float(action.cost_multiplier)
+                            )
+                            hook_forced_reb = True
+                            risk_events.append(
+                                {
+                                    "date": dt,
+                                    "phase": "rebalance",
+                                    "hook": hook.__class__.__name__,
+                                    "reason": action.reason,
+                                    "cost_multiplier": float(action.cost_multiplier),
+                                    "metadata": dict(action.metadata),
+                                }
+                            )
+
                 weights.name = dt
                 weights_history.append(weights)
 
@@ -299,6 +342,7 @@ class WalkForwardEngine:
 
                 should_rebalance = (
                     (not active)
+                    or hook_forced_reb
                     or (self.rebalance_threshold is None)
                     or (l1_drift >= self.rebalance_threshold)
                 )
@@ -312,9 +356,9 @@ class WalkForwardEngine:
                     spread_part, impact_part = self.cost_model.decompose_costs(
                         delta_series, features_slice=feats_slice
                     )
-                    cost_val = float(pd.Series(step_costs).sum())
-                    spread_val = float(pd.Series(spread_part).sum())
-                    impact_val = float(pd.Series(impact_part).sum())
+                    cost_val = float(pd.Series(step_costs).sum()) * reb_cost_mult
+                    spread_val = float(pd.Series(spread_part).sum()) * reb_cost_mult
+                    impact_val = float(pd.Series(impact_part).sum()) * reb_cost_mult
                     turnover_arr[t_idx] = l1_drift
                     spread_costs_arr[t_idx] += spread_val
                     impact_costs_arr[t_idx] += impact_val
@@ -325,12 +369,73 @@ class WalkForwardEngine:
                 else:
                     current_post_rebalance_w = pre_reb_w.copy()
             elif active:
-                current_post_rebalance_w = pre_reb_w.copy()
+                if self.risk_hooks:
+                    nav_eod = max(1e-12, nav * (1.0 + gross_r - fin_drag))
+                    peak_nav = max(peak_nav, nav_eod)
+                    hook_w = pd.Series(pre_reb_w, index=assets)
+                    eod_state = PortfolioState(
+                        as_of=dt,
+                        nav=nav_eod,
+                        cash=float(nav_eod * (1.0 - float(np.sum(pre_reb_w)))),
+                        weights=hook_w,
+                    )
+                    eod_feats = self._extract_features_slice(working_data, dt)
+                    eod_mult = 1.0
+                    triggered_eod = False
+                    for hook in self.risk_hooks:
+                        action = hook.evaluate(
+                            hook_w,
+                            portfolio_state=eod_state,
+                            peak_nav=peak_nav,
+                            features_slice=eod_feats,
+                        )
+                        if action.triggered:
+                            hook_w = action.adjusted_weights.reindex(
+                                assets, fill_value=0.0
+                            )
+                            eod_mult = max(eod_mult, float(action.cost_multiplier))
+                            triggered_eod = True
+                            risk_events.append(
+                                {
+                                    "date": dt,
+                                    "phase": "intramonth",
+                                    "hook": hook.__class__.__name__,
+                                    "reason": action.reason,
+                                    "cost_multiplier": float(action.cost_multiplier),
+                                    "metadata": dict(action.metadata),
+                                }
+                            )
+                    if triggered_eod:
+                        adj_w = hook_w.to_numpy(dtype=np.float64)
+                        delta_w = adj_w - pre_reb_w
+                        l1_trade = float(np.sum(np.abs(delta_w)))
+                        if l1_trade > 1e-12:
+                            delta_series = pd.Series(delta_w, index=assets)
+                            step_costs = self.cost_model.calculate_costs(
+                                delta_series, features_slice=eod_feats
+                            )
+                            spread_part, impact_part = self.cost_model.decompose_costs(
+                                delta_series, features_slice=eod_feats
+                            )
+                            cost_val = float(pd.Series(step_costs).sum()) * eod_mult
+                            spread_val = float(pd.Series(spread_part).sum()) * eod_mult
+                            impact_val = float(pd.Series(impact_part).sum()) * eod_mult
+                            turnover_arr[t_idx] += l1_trade
+                            spread_costs_arr[t_idx] += spread_val
+                            impact_costs_arr[t_idx] += impact_val
+                            costs_arr[t_idx] += cost_val
+                            day_rebalance_cost += cost_val
+                        current_post_rebalance_w = adj_w.copy()
+                    else:
+                        current_post_rebalance_w = pre_reb_w.copy()
+                else:
+                    current_post_rebalance_w = pre_reb_w.copy()
 
             if was_active:
                 nav = max(1e-12, nav * (1.0 + gross_r - fin_drag - day_rebalance_cost))
             elif active and day_rebalance_cost != 0.0:
                 nav = max(1e-12, nav * (1.0 - day_rebalance_cost))
+            peak_nav = max(peak_nav, nav)
 
         df_rebalance_targets = pd.DataFrame(weights_history).reindex(
             columns=data.prices.columns, fill_value=0.0
@@ -412,6 +517,7 @@ class WalkForwardEngine:
                     "total_short_rebate": float(np.sum(short_rebates_arr)),
                     "total_margin_interest": float(np.sum(margin_interest_arr)),
                     "total_financing_drag": float(np.sum(financing_drag_arr)),
-                }
+                },
+                "risk_events": risk_events,
             },
         )

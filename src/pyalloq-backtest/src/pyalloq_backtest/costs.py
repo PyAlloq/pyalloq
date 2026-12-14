@@ -1,20 +1,21 @@
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, Union, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import pandas as pd
 from pyalloq_core.financing import (
     BaseFinancingModel,
     FinancingBreakdown,
     FlatBorrowFinancingModel,
+    ScheduleFinancingModel,
 )
 
 if TYPE_CHECKING:
     import torch
 
-    CostData = Union[pd.Series, pd.DataFrame, torch.Tensor]
+    CostData = pd.Series | pd.DataFrame | torch.Tensor
 else:
-    CostData = Union[pd.Series, pd.DataFrame, Any]
+    CostData = pd.Series | pd.DataFrame | Any
 
 
 class BaseCostModel(ABC):
@@ -211,4 +212,5 @@ __all__ = [
     "FlatBorrowFinancingModel",
     "FlatBpsCostModel",
     "ProportionalSpreadCostModel",
+    "ScheduleFinancingModel",
 ]

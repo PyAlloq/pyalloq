@@ -315,3 +315,43 @@ engine = WalkForwardEngine(
 results = engine.run(data)
 print(results["tear_sheet"])
 ```
+
+---
+
+## Prime-Broker Financing Schedules & Margin Risk Hooks
+
+Use `ScheduleFinancingModel` for costs-only per-asset HTB/GC borrow schedules, SOFR-linked short rebates, and margin interest, and pair `WalkForwardEngine` with `MarginDeleveragingHook` for forced intramonth margin calls:
+
+```python
+from pyalloq_backtest import (
+    FlatBpsCostModel,
+    MarginDeleveragingHook,
+    RollingWindowSplitter,
+    ScheduleFinancingModel,
+    WalkForwardEngine,
+)
+
+financing = ScheduleFinancingModel(
+    borrow_rates={"HTB": 0.15},
+    default_borrow_rate=0.004,
+    short_rebate_haircut=0.005,
+    margin_spread=0.015,
+    margin_mode="gross_long",
+)
+margin_hook = MarginDeleveragingHook(
+    maintenance_margin=0.25,
+    target_gross_leverage=3.2,
+    liquidation_cost_multiplier=1.5,
+)
+
+engine = WalkForwardEngine(
+    pipeline=pipeline,
+    splitter=RollingWindowSplitter(lookback_window=126),
+    cost_model=FlatBpsCostModel(bps=5.0),
+    financing_model=financing,
+    risk_hooks=[margin_hook],
+    initial_nav=1_000_000.0,
+)
+bt = engine.run(data)
+print(bt.metadata["risk_events"])
+```
