@@ -153,3 +153,34 @@ pip install "pyalloq-data-connector[crypto]"          # CCXT
 - **Microstructure (`DatabentoMicrostructureClient`)**: Defaults to `dataset="DBEQ.BASIC"`, `schema="tbbo"`, reduces ticks/quotes to daily OFI, book imbalance, VPIN, and (when SIP TRF codes exist) dark-pool ratio, with local CSV caching via `cache_dir`.
 - **Entity Resolution (`OpenFIGIMapper`, `EDGARCIKMapper`, `TabularSecurityMasterMapper`)**: `EDGARCIKMapper` maps *current* active SEC CIKs only (carries survivorship/rename bias); use `TabularSecurityMasterMapper` for strict historical point-in-time mapping.
 - **Live-Only Snapshots**: `CCXTDerivativesClient.fetch()` returns backtestable historical perpetual funding rates, whereas `CCXTDerivativesClient.fetch_live_snapshot()` (OI + L2 imbalance) and `OptionChainClient(mode="yahoo")` return live snapshots only (use `OptionChainClient(mode="local")` for historical `DealerGEXAndOITransformer` archives).
+
+### Modality, Scope & Auth Reference Table
+
+| Client Class | Modality | Scope / Role | Auth / Extra | Mathematical Spec |
+|---|---|---|---|---|
+| `NYFedPlumbingClient` | SOFR, BGCR, TGCR, EFFR, OBFR spreads | `MACRO` / `REGIME` | Free (no key) | [Credit & Repo Plumbing](../mathematics/exogenous-and-microstructure.md#3-credit-plumbing-macro-funding-cross-market-signals) |
+| `OFRFundingClient` | Tri-party vs. DVP repo spread | `MACRO` / `REGIME` | Free (no key) | [Credit & Repo Plumbing](../mathematics/exogenous-and-microstructure.md#3-credit-plumbing-macro-funding-cross-market-signals) |
+| `ALFREDCreditClient` | Vintage HY/IG/CCC OAS & yield curves | `MACRO` / `REGIME` | Free `FRED_API_KEY` | [Bitemporal PiT Alignment](../mathematics/exogenous-and-microstructure.md#1-bitemporal-point-in-time-pit-alignment-causal-admissibility) |
+| `FINRARegSHOClient` | Daily consolidated short volume ratio | `ASSET` / `LIQUIDITY` | Free (no key) | [Short-Volume Ratios](../mathematics/exogenous-and-microstructure.md#2d-off-exchange-dark-pool-reg-sho-short-volume-ratios) |
+| `FINRAATSClient` | Weekly ATS dark-pool share (14d/28d lag) | `ASSET` / `LIQUIDITY` | Free FINRA OAuth | [Dark-Pool Ratios](../mathematics/exogenous-and-microstructure.md#2d-off-exchange-dark-pool-reg-sho-short-volume-ratios) |
+| `DatabentoMicrostructureClient` | Intraday-to-daily OFI, VPIN, BI, TRF share | `ASSET` / `LIQUIDITY` | Key + `[microstructure]` | [OFI & VPIN Reductions](../mathematics/exogenous-and-microstructure.md#2-intraday-to-daily-microstructure-reductions) |
+| `EDGARSharesOutstandingClient` | Filing-stamped XBRL shares & PiT MCap | `ASSET` / `CONTEXT` | Free (User-Agent) | [PiT Market Cap](../mathematics/exogenous-and-microstructure.md#3-credit-plumbing-macro-funding-cross-market-signals) |
+| `CFTCCOTClient` | Disaggregated managed-money positioning | `MACRO` / `POSITIONING` | Free (no key) | [Positioning](../mathematics/exogenous-and-microstructure.md#3-credit-plumbing-macro-funding-cross-market-signals) |
+| `DeFiLlamaClient` | Stablecoin supply & 7d velocity / TVL | `MACRO` / `REGIME` | Free (no key) | [On-Chain Liquidity](../mathematics/exogenous-and-microstructure.md#3-credit-plumbing-macro-funding-cross-market-signals) |
+| `CCXTDerivativesClient` | Perp funding history & live OI/L2 imbalance | `ASSET` / `RISK` | `[crypto]` (public API) | [Crypto Derivatives](../mathematics/exogenous-and-microstructure.md#3-credit-plumbing-macro-funding-cross-market-signals) |
+
+### Point-in-Time Entity Resolution (`TabularSecurityMasterMapper`)
+
+Resolve vendor entity identifiers (CUSIP, CIK, or vendor symbols) across ticker renames and delistings without survivorship bias:
+
+```python
+import pandas as pd
+from pyalloq_data_connector import TabularSecurityMasterMapper
+
+master_df = pd.DataFrame([
+    {"vendor_id": "0001326801", "ticker": "FB",   "effective_start": "2012-05-18", "effective_end": "2022-06-08"},
+    {"vendor_id": "0001326801", "ticker": "META", "effective_start": "2022-06-09", "effective_end": "2099-12-31"},
+])
+mapper = TabularSecurityMasterMapper(master_df)
+resolved = mapper.resolve(raw_df, id_col="cik", as_of_col="observation_date", out_col="ticker")
+```

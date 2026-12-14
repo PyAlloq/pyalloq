@@ -57,22 +57,25 @@ flowchart LR
 
 | Block | Interface | What it does |
 |-------|-----------|--------------|
-| **Data Connector** | `BaseDataClient` | Fetches & normalizes market data from any vendor |
-| **MarketData / ScenarioMarketData** | `@dataclass` | Single source of truth — 2D historical data and 3D \((M, T, N)\) synthetic scenario tensors |
-| **Feature & Regime Pipeline** | `BaseFeatureTransformer` / `BaseRegimeDetector` | Point-in-Time technicals, options MFIV, rough signatures, and statistical jump models |
+| **Data Connector** | `BaseDataClient` / `BaseExogenousClient` | Fetches OHLCV, PiT documents, bitemporal repo/credit plumbing, FINRA/Databento microstructure, COT, EDGAR shares, and crypto derivatives via pluggable `BaseEntityMapper` |
+| **MarketData / ScenarioMarketData** | `@dataclass` | Single source of truth — 2D historical data, currency-aware local/FX conversion, and 3D \((M, T, N)\) synthetic scenario tensors |
+| **Feature & Regime Pipeline** | `BaseFeatureTransformer` / `BaseRegimeDetector` | Point-in-Time (`release_timestamp <= decision_timestamp`) technicals, options MFIV, rough signatures, jump models, and regime-invariant causal pruning |
 | **Return Estimator** | `BaseReturnEstimator` | Estimates expected returns for each asset (classical, BL, foundation models, neural SDE) |
 | **Covariance Estimator** | `BaseCovarianceEstimator` | Estimates the \(N \times N\) covariance matrix (shrinkage, RMT, implied, reaction-diffusion, SetTransformer) |
-| **Allocator** | `BaseAllocator` | Solves for optimal portfolio weights (classical, graph ML, DRO, conformal, meta-ensemble, DL, RL) |
+| **Allocator** | `BaseAllocator` | Solves for optimal portfolio weights (classical, combinatorial MIQP/MISOCP, graph ML, DRO, orthogonal SPT/OLPS/Kelly/Signatures/Aim/IRM, Central Book, Tax-Aware, FX-Hedged, conformal, DL, RL) |
 | **Scenario Generator** | `BaseScenarioGenerator` | Simulates multi-path synthetic futures (Gaussian, PCA, FHS, GARCH-EVT-Copula, GMM Regimes, Diffusion, Neural SDE) |
 | **StrategyPipeline** | — | Wires estimators + allocator together |
-| **WalkForwardEngine / ParallelMonteCarloEngine** | — | Zero-lookahead historical and parallel multi-path Monte Carlo backtesting |
+| **WalkForwardEngine / ParallelMonteCarloEngine** | — | Zero-lookahead historical & parallel Monte Carlo backtesting with `ScheduleFinancingModel`, `MarginDeleveragingHook`, and `TaxLotLedger` |
 | **Visualization & Tear Sheets** | `BaseTearSheet` | Interactive Plotly figures & HTML dashboards (`SimulationTearSheet`, `RobustnessTearSheet`, `MacroRegimeTearSheet`, `AllocationTearSheet`, `MultiPeriodTearSheet`, `ComparisonTearSheet`) |
 
 ---
 
 ## Feature Highlights
 
-- 🎯 **10 classical, robust & multi-period allocators**: Equal Weight, Inverse Volatility, Market Cap Weight, Markowitz (Min Vol / Max Sharpe / Max Return / Efficient Return / Efficient Risk / Efficient Frontier with box bounds, market-neutral, leverage, turnover, L2 & sector constraints), Single-Period `MeanCVaRAllocator` & `CDaRAllocator`, **Wasserstein Distributionally Robust (`WassersteinDROAllocator`: Wasserstein-Kelly, Worst-Case CVaR & Fonseca-Junca Expected-Value Views)**, Risk Parity, Risk Budgeting, Max Diversification, plus `MultiPeriodMPCAllocator` and `StochasticScenarioMPCAllocator`
+- 🎯 **Classical, Robust, Combinatorial & Multi-Period Allocators**: Equal Weight, Inverse Volatility, Market Cap Weight, Markowitz (Min Vol / Max Sharpe / Max Return / Efficient Return / Efficient Risk / Efficient Frontier with box bounds, market-neutral, leverage, turnover, L2, sector & short-borrow constraints), Single-Period `MeanCVaRAllocator` & `CDaRAllocator`, **Combinatorial MIQP / MILP (`CombinatorialConstraintSpec`)** with Duran–Grossmann Outer Approximation & Dinkelbach `MAX_SHARPE`, **Wasserstein Distributionally Robust (`WassersteinDROAllocator`)**, Risk Parity, Risk Budgeting, Max Diversification, `MultiPeriodMPCAllocator`, and `StochasticScenarioMPCAllocator`
+- 🔄 **Orthogonal Paradigms**: Fernholz Stochastic Portfolio Theory (`DiversityWeightedAllocator`, `EntropyWeightedAllocator`, `RankBasedFGPAllocator`, `MarketDiversityDiagnostic`), stateless Online Portfolio Selection (`OLPSAllocator`: Universal, EG, ONS, OLMAR, PAMR), exact exponential-cone drawdown-constrained `FractionalKellyAllocator`, Hoff lead-lag `SignaturePortfolioAllocator`, multi-speed DARE `GarleanuPedersenAllocator`, and cross-regime `IRMRegularizedAllocator` (Group DRO & V-REx)
+- 🏛️ **Institutional Mandates (Financing, Central Book, Tax & FX)**: Prime-brokerage `ScheduleFinancingModel`, forced `MarginDeleveragingHook`, multi-manager `CentralBookOptimizer` (cosine crowding throttles, internal trade crossing, liquid-ETF factor QP), HIFO/MIN_TAX/wash-sale `TaxLotLedger` + `TaxAwareDirectIndexingAllocator`, `MultiAccountAssetLocationAllocator`, and joint multi-currency `CurrencyHedgedAllocator`
+- 📡 **Bitemporal Exogenous & Microstructure Connectors (`pyalloq-data-connector`)**: Zero-key repo/funding (`NYFedPlumbingClient`, `OFRFundingClient`), true-vintage `ALFREDCreditClient`, FINRA Reg SHO & weekly ATS dark-pool (`FINRARegSHOClient`, `FINRAATSClient`), `DatabentoMicrostructureClient` (OFI, VPIN, book imbalance), PiT `EDGARSharesOutstandingClient`, `CFTCCOTClient`, `OptionChainClient`, `DeFiLlamaClient`, `CCXTDerivativesClient`, and survivorship-aware `TabularSecurityMasterMapper`
 - 🌳 **4 graph-based ML allocators**: HRP (including `SpectralLaplacianHRPAllocator`), HERC, NCO, and Two-Level Bayesian `BayesianHRPAllocator` — no covariance inversion required
 - 📈 **14 return estimators & foundation ensembles**: Mean Historical (Arithmetic & CAGR), EWMA, Multi-Horizon & Residual Momentum, CAPM & Multi-Factor, James-Stein, Implied, `VarianceRiskPremiumEstimator`, Multi-Horizon `AlphaDecayReturnEstimator`, pipeline-native Black-Litterman (`BlackLittermanReturnEstimator`), continuous-time **`NeuralSDEEstimator`**, interchangeable zero-shot foundation models (**`ApolloPFNReturnEstimator`**, **`TimesFM3MultivariateReturnEstimator`**, **`TimestralMultivariateReturnEstimator`** with `CovariateKey`/`CovariateMode`), and `sCRPS`-calibrated **`EnsembleReturnEstimator`** / **`EnsembleViewGenerator`**
 - 📊 **8 covariance estimators**: Empirical, EWMA, Ledoit-Wolf, RMT Denoising, Semi-Covariance, `BlackLittermanCovarianceEstimator`, Buss-Vilkov **`ImpliedCovarianceEstimator`** (with direct `.estimate_correlation()` exposure), and **`ReactionDiffusionCovarianceEstimator`**
@@ -95,8 +98,8 @@ PyAlloq is organized as a multi-package `uv` workspace:
 | Package | Description |
 |---------|-------------|
 | [`pyalloq-core`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-core) | Interfaces, `MarketData`, `ScenarioMarketData`, `StrategyPipeline`, `ParallelMonteCarloEngine`, Conformal & Meta-Weighting, `DiscreteShareAllocator` |
-| [`pyalloq-data-connector`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-data-connector) | Data adapters: Yahoo Finance, Alpha Vantage, Finnhub, EOD |
-| [`pyalloq-backtest`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-backtest) | `WalkForwardEngine`, splitters, `CPCVSplitter`, `PBOEvaluator`, cost models, attribution, DSR & `MultiStrategyComparator` |
+| [`pyalloq-data-connector`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-data-connector) | OHLCV feeds, PiT documents, bitemporal repo/credit/COT/EDGAR, FINRA/Databento microstructure, crypto derivatives, and entity mappers |
+| [`pyalloq-backtest`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-backtest) | `WalkForwardEngine`, splitters, `CPCVSplitter`, `PBOEvaluator`, cost models, `MarginDeleveragingHook`, `PerformanceAttributor` (with `tax_drag`/`short_borrow_drag`), DSR & `BenchmarkArena` |
 | [`pyalloq-features`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-features) | Feature engineering: technical, cross-sectional, PIT options MFIV, rough signatures, jump models, rolling scalers |
 | [`pyalloq-simulation`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-simulation) | 8 Monte Carlo & generative engines, `FactorBackcastImputer`, Meucci `EntropyPooler`, `ScenarioEvaluator` |
 | [`pyalloq-viz`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-viz) | Interactive Plotly charts & 6 HTML Tear Sheets (`SimulationTearSheet`, `RobustnessTearSheet`, `MacroRegimeTearSheet`, `AllocationTearSheet`, `MultiPeriodTearSheet`, `ComparisonTearSheet`) |

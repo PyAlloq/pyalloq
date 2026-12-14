@@ -121,6 +121,7 @@ nav:
       - user-guide/return-estimators.md
       - user-guide/covariance-estimators.md
       - user-guide/allocators.md
+      - user-guide/institutional-and-orthogonal.md
       - user-guide/multi-period-optimization.md
       - user-guide/deep-learning.md
       - user-guide/reinforcement-learning.md
@@ -148,6 +149,7 @@ nav:
       - mathematics/deep-learning.md
       - mathematics/reinforcement-learning.md
       - mathematics/robust-and-regime-optimization.md
+      - mathematics/exogenous-and-microstructure.md
       - mathematics/orthogonal-paradigms.md
       - mathematics/institutional-mandates.md
       - mathematics/attribution-and-dsr.md

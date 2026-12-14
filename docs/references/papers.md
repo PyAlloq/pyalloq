@@ -620,3 +620,196 @@ x^* = \arg\min_{x \in \Delta^M} \sum_{m=1}^M x_m \ln\!\left(\frac{x_m}{p_m}\righ
 **Contribution:** Projects high-dimensional asset spaces onto pure OLS/GLS characteristic portfolios or dynamic IPCA latent factors \(\beta_{i,t} = \Gamma^\top x_{i,t}\), or replaces return estimation altogether with Chebyshev and Analytic Centers of convex feature-constrained polytopes.
 
 **Implemented in:** `FeatureProjectionAllocator`, `PolytopeCenterAllocator`
+
+---
+
+## Exogenous Data, Market Microstructure & Point-in-Time Alignment
+
+### Cont, Kukanov & Stoikov (2014) — Order Flow Imbalance (OFI) {#cont-ofi-2014}
+
+> Cont, R., Kukanov, A., & Stoikov, S. (2014). The Price Impact of Order Book Events. *Journal of Financial Econometrics*, 12(1), 47–88.
+> [https://doi.org/10.1093/jjfinec/nbt003](https://doi.org/10.1093/jjfinec/nbt003)
+
+**Contribution:** Derived Order Flow Imbalance (OFI) as a unified, linear supply-demand measure of net top-of-book limit-order additions, cancellations, and executions across bid/ask price transitions, proving a stable linear relationship between OFI and short-horizon mid-price changes.
+
+**Key formula:**
+\[
+e_n^{\text{bid}} = I_{\{\Delta P_n^b \ge 0\}} q_n^b - I_{\{\Delta P_n^b \le 0\}} q_{n-1}^b, \qquad
+\text{OFI}_t = \frac{\sum_{n=1}^{M_t} \left(e_n^{\text{bid}} - e_n^{\text{ask}}\right)}{\sum_{n=1}^{M_t} \left(q_n^b + q_n^a\right)}
+\]
+
+**Implemented in:** `BaseMicrostructureClient.aggregate_ofi`, `DatabentoMicrostructureClient`
+
+---
+
+### Easley, López de Prado & O'Hara (2012) — VPIN Flow Toxicity {#vpin-2012}
+
+> Easley, D., López de Prado, M., & O'Hara, M. (2012). Flow Toxicity and Liquidity in a High-Frequency World. *The Review of Financial Studies*, 25(5), 1457–1493.
+> [https://doi.org/10.1093/rfs/hhs053](https://doi.org/10.1093/rfs/hhs053)
+
+**Contribution:** Formulated Volume-Synchronized Probability of Informed Trading (VPIN) in volume-clock time rather than physical clock time, measuring order-flow toxicity and adverse-selection risk faced by market makers prior to volatility and liquidity shocks.
+
+**Key formula:**
+\[
+\text{VPIN}_t = \frac{1}{n_b} \sum_{\tau=1}^{n_b} \frac{|V_\tau^B - V_\tau^S|}{V_\tau^B + V_\tau^S}
+\]
+
+**Implemented in:** `BaseMicrostructureClient.aggregate_vpin`, `DatabentoMicrostructureClient`
+
+---
+
+### López de Prado (2018) & Bitemporal Vintage Alignment {#bitemporal-pit}
+
+> López de Prado, M. (2018). *Advances in Financial Machine Learning* (Ch. 2–3: Financial Data Structures & Labeling). Wiley.
+>
+> Federal Reserve Bank of St. Louis (ALFRED) Archival Vintage Series & FINRA OTC Transparency Statutory Reporting Schedules.
+
+**Contribution:** Establishes strict separation between economic observation timestamps (`observation_date`) and public availability timestamps (`release_timestamp` plus statutory publication lags such as FINRA Tier-1 14-day / Tier-2 28-day ATS lags and EDGAR filing acceptance timestamps), eliminating retroactive revision and survivorship lookahead bias.
+
+**Implemented in:** `DecisionClock`, `ExogenousDataset`, `PointInTimeAligner`, `ExogenousFeatureBridge`, `TabularSecurityMasterMapper`, `ALFREDCreditClient`, `FINRAATSClient`, `FINRARegSHOClient`, `NYFedPlumbingClient`, `OFRFundingClient`, `EDGARSharesOutstandingClient`
+
+---
+
+## Orthogonal Portfolio Optimization Paradigms
+
+### Fernholz (2002) — Stochastic Portfolio Theory & Functionally Generated Portfolios {#fernholz-spt-2002}
+
+> Fernholz, E. R. (2002). *Stochastic Portfolio Theory*. Springer.
+>
+> Fernholz, R., Karatzas, I., & Kardaras, C. (2005). Diversity and Relative Arbitrage in Equity Markets. *Finance and Stochastics*, 9(1), 1–27.
+
+**Contribution:** Eliminates expected-return and covariance estimation by constructing portfolios from smooth generating functions \(G(\mu_t)\) of market capitalization weights \(\mu_i(t)\). Fernholz's Master Formula decomposes relative log-wealth into a boundary ratio plus a positive finite-variation drift harvesting the portfolio excess growth rate \(\gamma^*_w(t)\).
+
+**Key formula:**
+\[
+\log \frac{Z_w(T)}{Z_\mu(T)} = \log \frac{G(\mu(T))}{G(\mu(0))} + \int_0^T \gamma^*_w(t)\, c_G(\mu(t))\, dt
+\]
+
+**Implemented in:** `DiversityWeightedAllocator`, `EntropyWeightedAllocator`, `RankBasedFGPAllocator`, `MarketDiversityDiagnostic`
+
+---
+
+### Cover (1991), Helmbold et al. (1998), Agarwal et al. (2006) & Li–Hoi (2012) — Online Portfolio Selection {#olps-cover-ons}
+
+> Cover, T. M. (1991). Universal Portfolios. *Mathematical Finance*, 1(1), 1–29.
+>
+> Helmbold, D. P., Schapire, R. E., Singer, Y., & Warmuth, M. K. (1998). On-Line Portfolio Selection Using Multiplicative Updates (EG). *Mathematical Finance*, 8(4), 325–347.
+>
+> Agarwal, A., Hazan, E., Kale, S., & Schapire, R. E. (2006). Algorithms for Portfolio Management Based on the Newton Method (ONS). *ICML*.
+>
+> Li, B., & Hoi, S. C. H. (2012). On-Line Portfolio Selection with Moving Average Reversion (OLMAR). *ICML*; Li, B., et al. (2012). PAMR. *Machine Learning*, 87, 221–258.
+
+**Contribution:** Establishes distribution-free sequential portfolio learning on price relatives \(x_t = P_t / P_{t-1}\) with worst-case logarithmic regret bounds against the Best Constant Rebalanced Portfolio in hindsight, spanning Bayesian simplex integration (`universal`), Bregman KL multiplicative updates (`eg`), exp-concave Newton projections (`ons`), and passive-aggressive mean reversion (`olmar`, `pamr`).
+
+**Implemented in:** `OLPSAllocator`
+
+---
+
+### Kelly (1956), MacLean–Thorp–Ziemba (2011) & Chekhlov–Uryasev–Zabarankin (2005) — Fractional Kelly & CDaR {#kelly-cdar}
+
+> Kelly, J. L. (1956). A New Interpretation of Information Rate. *Bell System Technical Journal*, 35(4), 917–926.
+>
+> MacLean, L. C., Thorp, E. O., & Ziemba, W. T. (2011). *The Kelly Capital Growth Investment Criterion: Theory and Practice*. World Scientific.
+>
+> Chekhlov, A., Uryasev, S., & Zabarankin, M. (2005). Drawdown Measure in Portfolio Optimization. *International Journal of Theoretical and Applied Finance*, 8(1), 13–58.
+
+**Contribution:** Maximizes ergodic long-run compound log-growth via convex exponential-cone optimization under fractional scaling (`kelly_fraction`) and exact linearizations of maximum drawdown and Conditional Drawdown-at-Risk (\(\text{CDaR}_\alpha\)).
+
+**Implemented in:** `FractionalKellyAllocator`, `CDaRAllocator`
+
+---
+
+### Lyons (1998), Hoff (2014) & Futter, Horvath & Wiese (2023) — Convex Signature Trading {#signature-trading-2023}
+
+> Lyons, T. J. (1998). Differential Equations Driven by Rough Signals. *Revista Matemática Iberoamericana*, 14(2), 215–310.
+>
+> Futter, O., Horvath, B., & Wiese, M. (2023). Signature Trading: A Path-Dependent Extension of the Mean-Variance Framework with Exogenous Signals. [arXiv:2308.15135](https://arxiv.org/abs/2308.15135).
+
+**Contribution:** Parameterizes non-linear, non-Markovian trading policies as linear functionals of truncated Chen path signatures on lead-lag augmented paths, proving that path-dependent mean-variance optimization reduces exactly to a closed-form ridge QP in signature-PnL space without deep-learning training instability.
+
+**Key formula:**
+\[
+w_{i,t} = \langle \ell_i, S^{\le M}(\hat{X})_{t-W, t} \rangle \implies \ell^* = \frac{1}{\gamma}\left(\Sigma_{\text{sig}} + \lambda_{\text{ridge}} I\right)^{-1} \mu_{\text{sig}}
+\]
+
+**Implemented in:** `SignaturePortfolioAllocator`, `compute_truncated_signature`, `augment_lead_lag`
+
+---
+
+### Gârleanu & Pedersen (2013) — Multi-Speed Dynamic Aim Portfolios {#garleanu-pedersen-2013}
+
+> Gârleanu, N., & Pedersen, L. H. (2013). Dynamic Trading with Predictable Returns and Transaction Costs. *The Journal of Finance*, 68(6), 2309–2340.
+> [https://doi.org/10.1111/jofi.12080](https://doi.org/10.1111/jofi.12080)
+
+**Contribution:** Solves infinite-horizon dynamic portfolio control with heterogeneous signal decay speeds and quadratic market impact via the Discrete Algebraic Riccati Equation, yielding partial tracking toward a persistence-weighted forward **Aim Portfolio** that trades aggressively on slow signals and attenuates transient fast signals.
+
+**Implemented in:** `GarleanuPedersenAllocator`
+
+---
+
+### Arjovsky et al. (2019), Sagawa et al. (2020) & Krueger et al. (2021) — IRM, Group DRO & V-REx {#irm-groupdro}
+
+> Arjovsky, M., Bottou, L., Gulrajani, I., & Lopez-Paz, D. (2019). Invariant Risk Minimization. [arXiv:1907.02893](https://arxiv.org/abs/1907.02893).
+>
+> Sagawa, S., Koh, P. W., Hashimoto, T. B., & Liang, P. (2020). Distributionally Robust Neural Networks for Group Shifts (Group DRO). *ICLR*.
+>
+> Krueger, D., et al. (2021). Out-of-Distribution Generalization via Risk Extrapolation (V-REx). *ICML*.
+
+**Contribution:** Suppresses spurious single-regime correlations by partitioning data into macro environments \(e \in \{1, \dots, E\}\) and either filtering cross-regime features via confounder-residualized invariant Rank-IC or minimizing worst-environment loss (Group DRO) and inter-environment risk variance (V-REx).
+
+**Implemented in:** `RegimeInvariantFeatureSelector`, `IRMRegularizedAllocator`
+
+---
+
+## Institutional Mandates: Combinatorial MIQP, Financing, Tax & Multi-Currency FX
+
+### Duran & Grossmann (1986), Dinkelbach (1967) & Bienstock (1996) — Outer Approximation & Fractional MIQP {#combinatorial-oa-dinkelbach}
+
+> Duran, M. A., & Grossmann, I. E. (1986). An Outer-Approximation Algorithm for a Class of Mixed-Integer Nonlinear Programs. *Mathematical Programming*, 36, 307–339.
+>
+> Dinkelbach, W. (1967). On Nonlinear Fractional Programming. *Management Science*, 13(7), 492–498.
+>
+> Bienstock, D. (1996). Computational Study of a Family of Mixed-Integer Quadratic Programming Problems. *Mathematical Programming*, 74(2), 121–140.
+
+**Contribution:** Enables exact joint optimization of cardinality limits, buy-in position thresholds, and minimum-trade deadbands using supporting hyperplane Outer Approximation (`HIGHS` master MILP + `CLARABEL` continuous subproblems) and superlinear Dinkelbach parametric iteration for combinatorial Sharpe maximization without commercial MIQP licenses.
+
+**Implemented in:** `CombinatorialConstraintSpec`, `pyalloq.classical.optimizers._miqp_solver`, `MarkowitzAllocator`, `MeanCVaRAllocator`, `CDaRAllocator`
+
+---
+
+### Pedersen (2015) & Grinold–Kahn (2000) — Financing Plumbing & Pod-Shop Central Books {#financing-central-book}
+
+> Pedersen, L. H. (2015). *Efficiently Inefficient: How Smart Money Invests and Market Prices Are Determined*. Princeton University Press.
+>
+> Grinold, R. C., & Kahn, R. N. (2000). *Active Portfolio Management* (2nd ed.). McGraw-Hill.
+
+**Contribution:** Formalizes prime-brokerage short-borrow schedules, segregated short-proceeds rebates, margin debit interest, dynamic drawdown deleveraging, and multi-manager Central Book internal trade crossing, pairwise cosine crowding throttles, and liquid-ETF factor neutralization QPs.
+
+**Implemented in:** `ScheduleFinancingModel`, `FlatBorrowFinancingModel`, `MarginDeleveragingHook`, `BaseRiskHook`, `CentralBookOptimizer`
+
+---
+
+### Constantinides (1983), Berkin–Ye (2003) & Dammon, Spatt & Zhang (2004) — Direct Indexing & Asset Location {#tax-direct-indexing-location}
+
+> Constantinides, G. M. (1983). Capital Market Equilibrium with Personal Tax. *Econometrica*, 51(3), 611–636.
+>
+> Berkin, A. L., & Ye, J. (2003). Tax Management, Loss Harvesting, and HIFO Accounting. *Financial Analysts Journal*, 59(4), 91–102.
+>
+> Dammon, R. M., Spatt, C. S., & Zhang, H. H. (2004). Optimal Asset Location and Allocation with Taxable and Tax-Deferred Investing. *The Journal of Finance*, 59(3), 999–1037.
+
+**Contribution:** Formulates lot-level HIFO/MIN_TAX tax-loss harvesting under IRS bidirectional \(\pm 30\)-day wash-sale and substantially-identical security locks alongside joint multi-account asset location across taxable, tax-deferred, and tax-exempt household buckets.
+
+**Implemented in:** `TaxLotLedger`, `USTaxRules`, `TaxAwareDirectIndexingAllocator`, `MultiAccountAssetLocationAllocator`, `AccountSpec`, `WalkForwardEngine(tax_ledger=...)`
+
+---
+
+### Black (1989) & Campbell, Serfaty-de Medeiros & Viceira (2010) — Joint Multi-Currency Allocation & FX Hedging {#fx-hedging-cip}
+
+> Black, F. (1989). Universal Hedging: Optimizing Currency Risk and Reward in International Equity Portfolios. *Financial Analysts Journal*, 45(4), 16–22.
+>
+> Campbell, J. Y., Serfaty-de Medeiros, K., & Viceira, L. M. (2010). Global Currency Hedging. *The Journal of Finance*, 65(1), 87–121.
+> [https://doi.org/10.1111/j.1540-6261.2009.01524.x](https://doi.org/10.1111/j.1540-6261.2009.01524.x)
+
+**Contribution:** Proves that optimal currency hedge ratios deviate systematically from 100% due to Covered Interest Parity forward carry and equity–currency covariance \(\Sigma_{FL}\) (under-hedging safe-haven currencies and over-hedging pro-cyclical currencies inside a joint \((N+M)\)-dimensional covariance model).
+
+**Implemented in:** `CurrencyHedgedAllocator`, `MarketData.to_base_currency_prices`

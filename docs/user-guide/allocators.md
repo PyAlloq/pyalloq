@@ -757,3 +757,10 @@ fx_alloc = CurrencyHedgedAllocator(
     hedge_ratio_bounds=(0.0, 1.0),
 )
 ```
+
+---
+
+## Further Reading
+
+- **[Institutional & Orthogonal Paradigms Guide](institutional-and-orthogonal.md)** — complete runnable recipes for SPT, OLPS, Kelly, Signature Trading, Gârleanu–Pedersen, IRM, Combinatorial MIQP, Financing/Central Book, Tax-Aware Direct Indexing, Asset Location, and Multi-Currency FX Hedging.
+- **[Orthogonal Paradigms Mathematics](../mathematics/orthogonal-paradigms.md)** & **[Institutional Mandates Mathematics](../mathematics/institutional-mandates.md)** — full proofs, KKT/DARE/OA derivations, and worked numerical examples.

@@ -28,6 +28,8 @@ results = engine.run(data)
 | `splitter` | `BaseWindowSplitter` | `RollingWindowSplitter(252)` | Controls how historical windows are sliced |
 | `cost_model` | `BaseCostModel` | `FlatBpsCostModel(10.0)` | Transaction cost model applied at each rebalance |
 | `financing_model` | `BaseFinancingModel \| None` | `None` | Optional daily financing model (borrow fees, short rebates, margin interest); overrides scalar `short_borrow_bps` |
+| `risk_hooks` | `Sequence[BaseRiskHook] \| None` | `None` | Optional forced risk-overlay hooks (e.g. `MarginDeleveragingHook`) evaluated against `PortfolioState` and `peak_nav` |
+| `tax_ledger` | `TaxLotLedger \| None` | `None` | Optional lot-level after-tax ledger (FIFO/LIFO/HIFO/MIN_TAX + 30-day IRS wash-sale tracking) |
 | `initial_nav` | `float` | `1.0` | Initial portfolio NAV passed into `PortfolioState` snapshots at each rebalance |
 | `feature_pipeline` | `TemporalFeaturePipeline \| None` | `None` | Optional fold-aware feature pipeline fit strictly on each training slice before inference |
 | `audit_features` | `bool` | `False` | Opt-in runtime check running `CausalLeakageAuditor` on the online pipeline before backtesting |
@@ -265,7 +267,7 @@ To prove whether an allocator's outperformance stems from genuine skill, passive
 2. **Factor-Implied Attribution (`compute_factor_attribution`)**:
    - Regresses active returns against systematic risk premia (`Market`, `Momentum`, `LowVolatility`, plus `Size` and `Value` when available, or custom `factor_returns`) using OLS with **Newey-West HAC** \(t\)-statistics.
 3. **Frictional Drag Accounting (`compute_frictional_drag`, Ma & Smith, 2025)**:
-   - Bridges **Theoretical Paper Return** (un-drifted target weights) \(\rightarrow\) **Alpha Decay & Drift Drag** \(\rightarrow\) **Gross Executed Return** \(\rightarrow\) **Proportional Spread/Commission Drag** \(\rightarrow\) **Almgren-Chriss Square-Root Market Impact Drag** \(\rightarrow\) **Short Borrow Drag** \(\rightarrow\) **Net Realized Return**.
+   - Bridges **Theoretical Paper Return** (un-drifted target weights) \(\rightarrow\) **Alpha Decay & Drift Drag** \(\rightarrow\) **Gross Executed Return** \(\rightarrow\) **Proportional Spread/Commission Drag** \(\rightarrow\) **Almgren-Chriss Square-Root Market Impact Drag** \(\rightarrow\) **Short Borrow / Financing Drag** \(\rightarrow\) **Realized Tax Drag** (`tax_drag`, when `tax_ledger` is attached) \(\rightarrow\) **Net Realized Return**.
 
 ```python
 from pyalloq_backtest import PerformanceAttributor

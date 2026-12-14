@@ -36,8 +36,9 @@ sequenceDiagram
 ```
 
 ### Key State Handoffs
-- **`current_weights` (\(w_{t^-}\))**: At every rebalance date \(t\), `WalkForwardEngine` computes the drifted pre-trade weights \(w_{t^-}\) from the previous holding period and passes them to `StrategyPipeline.generate_weights(data_slice, current_weights=w_prev)`. Turnover-constrained allocators (`MarkowitzAllocator`, `WassersteinDROAllocator`, `MultiPeriodMPCAllocator`, `ConformalSafetyGateAllocator`, `RLAllocator`, `UnifiedE2EPolicyNetwork`) automatically consume `current_weights` to create realistic no-trade zones.
-- **`BacktestResult` fields**: Returns `returns` (net), `gross_returns`, `paper_returns`, `weights` (drifted daily), `target_weights` (rebalance targets), `turnover`, `costs`, `cost_breakdown`, and `tear_sheet`.
+- **`current_weights` (\(w_{t^-}\)) & `PortfolioState`**: At every rebalance date \(t\), `WalkForwardEngine` computes the drifted pre-trade weights \(w_{t^-}\) and constructs an immutable `PortfolioState` snapshot (`nav`, `weights`, open `TaxLot` tuple, `wash_sale_locked` set), passing them into `StrategyPipeline.generate_weights(...)`. Turnover-constrained allocators (`MarkowitzAllocator`, `WassersteinDROAllocator`, `MultiPeriodMPCAllocator`, `ConformalSafetyGateAllocator`, `TaxAwareDirectIndexingAllocator`, `RLAllocator`, `UnifiedE2EPolicyNetwork`) automatically consume `current_weights` / `portfolio_state`.
+- **Financing, Margin Overlays & After-Tax Execution**: When supplied to `WalkForwardEngine`, `BaseRiskHook` instances (such as `MarginDeleveragingHook`) enforce intramonth/rebalance leverage caps, `BaseFinancingModel` (`ScheduleFinancingModel`) books daily short-borrow, short-rebate, and margin interest into net returns, and `TaxLotLedger` realizes FIFO/LIFO/HIFO/MIN_TAX tax drag with bidirectional \(\pm 30\)-day IRS wash-sale tracking.
+- **`BacktestResult` fields**: Returns `returns` (net), `gross_returns`, `paper_returns`, `weights` (drifted daily), `target_weights` (rebalance targets), `turnover`, `costs`, `cost_breakdown`, `tear_sheet`, and optional `metadata["risk_events"]` / `metadata["tax_summary"]`.
 
 ---
 
@@ -162,6 +163,20 @@ flowchart LR
 
     RES --> WFE["WalkForwardEngine\n(executes stage 0 only)"]
     RES --> VIZ["MultiPeriodTearSheet\n(trajectory, alpha decay surface,\nthermodynamic gate)"]
+```
+
+---
+
+## 6. Bitemporal Exogenous & Microstructure Flow
+
+Asynchronous macro plumbing, vintage credit, regulatory short/ATS filings, and intraday LOB reductions flow into `MarketData.features` strictly gated by `release_timestamp + availability_lag <= decision_timestamp`:
+
+```mermaid
+flowchart LR
+    EX["BaseExogenousClient / BaseMicrostructureClient\n(NYFed, OFR, ALFRED, FINRA, Databento, EDGAR, COT, CCXT)"] --> DS["ExogenousDataset\n(observation_date, release_timestamp, scope, role)"]
+    DS --> MAP["Optional BaseEntityMapper\n(TabularSecurityMasterMapper, OpenFIGIMapper,\nSectorETFProxyMapper)"]
+    MAP --> BR["ExogenousFeatureBridge\n+ PointInTimeAligner(DecisionClock)"]
+    BR --> MD["MarketData.features\n(ASSET T×N, MACRO T×K,\n*_age_days, *_revision_delta)"]
 ```
 
 ---
