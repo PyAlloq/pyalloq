@@ -3125,6 +3125,7 @@ x^*_m = \frac{p_m \exp\!\left(-[G^\top \gamma^*]_m\right)}{\sum_{k=1}^M p_k \exp
 <div class="arithmatex">\[
 \sum_{m=1}^M x_m (R_{m, i} - \bar{\mu}_i)(R_{m, j} - \bar{\mu}_j) \;\bowtie\; \rho_{ij}^{\text{target}} \bar{\sigma}_i \bar{\sigma}_j
 \]</div>
+<p>For end-to-end feature-driven allocation over scenario probabilities (<code>F = R X_t / N</code> hurdles -&gt; <code>EntropyPooler</code> -&gt; weighted CVaR / Mean-Variance) and high-dimensional analytical Gaussian Factor Entropy Pooling (<code>FactorEntropyPooler</code> + <code>FeatureRankingViewBuilder</code>), see <a href="../high-dimensional-and-geometric-allocation/">High-Dimensional, Geometric &amp; Feature-to-Weights Optimization</a>.</p>
 <hr />
 <h2 id="4-path-dependent-risk-metrics-scenarioevaluator">4. Path-Dependent Risk Metrics (<code>ScenarioEvaluator</code>)<a class="headerlink" href="#4-path-dependent-risk-metrics-scenarioevaluator" title="Permanent link">&para;</a></h2>
 <p>Let <span class="arithmatex">\(W_{m, t}\)</span> denote the simulated portfolio wealth on path <span class="arithmatex">\(m \in \{1, \dots, M\}\)</span> at time step <span class="arithmatex">\(t \in \{0, \dots, T\}\)</span> with <span class="arithmatex">\(W_{m, 0} = 1\)</span>:</p>
