@@ -97,12 +97,12 @@ PyAlloq is organized as a multi-package `uv` workspace:
 
 | Package | Description |
 |---------|-------------|
-| [`pyalloq-core`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-core) | Interfaces, `MarketData`, `ScenarioMarketData`, `StrategyPipeline`, `ParallelMonteCarloEngine`, Conformal & Meta-Weighting, `DiscreteShareAllocator` |
-| [`pyalloq-data-connector`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-data-connector) | OHLCV feeds, PiT documents, bitemporal repo/credit/COT/EDGAR, FINRA/Databento microstructure, crypto derivatives, and entity mappers |
-| [`pyalloq-backtest`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-backtest) | `WalkForwardEngine`, splitters, `CPCVSplitter`, `PBOEvaluator`, cost models, `MarginDeleveragingHook`, `PerformanceAttributor` (with `tax_drag`/`short_borrow_drag`), DSR & `BenchmarkArena` |
-| [`pyalloq-features`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-features) | Feature engineering: technical, cross-sectional, PIT options MFIV, rough signatures, jump models, rolling scalers |
-| [`pyalloq-simulation`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-simulation) | 8 Monte Carlo & generative engines, `FactorBackcastImputer`, Meucci `EntropyPooler`, `ScenarioEvaluator` |
-| [`pyalloq-viz`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-viz) | Interactive Plotly charts & 6 HTML Tear Sheets (`SimulationTearSheet`, `RobustnessTearSheet`, `MacroRegimeTearSheet`, `AllocationTearSheet`, `MultiPeriodTearSheet`, `ComparisonTearSheet`) |
+| [`pyalloq-core`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-core) | Interfaces, `MarketData`, `ScenarioMarketData`, `StrategyPipeline`, `ParallelMonteCarloEngine`, Conformal & Meta-Weighting, `DiscreteShareAllocator` |
+| [`pyalloq-data-connector`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-data-connector) | OHLCV feeds, PiT documents, bitemporal repo/credit/COT/EDGAR, FINRA/Databento microstructure, crypto derivatives, and entity mappers |
+| [`pyalloq-backtest`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-backtest) | `WalkForwardEngine`, splitters, `CPCVSplitter`, `PBOEvaluator`, cost models, `MarginDeleveragingHook`, `PerformanceAttributor` (with `tax_drag`/`short_borrow_drag`), DSR & `BenchmarkArena` |
+| [`pyalloq-features`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-features) | Feature engineering: technical, cross-sectional, PIT options MFIV, rough signatures, jump models, rolling scalers |
+| [`pyalloq-simulation`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-simulation) | 8 Monte Carlo & generative engines, `FactorBackcastImputer`, Meucci `EntropyPooler`, `ScenarioEvaluator` |
+| [`pyalloq-viz`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-viz) | Interactive Plotly charts & 6 HTML Tear Sheets (`SimulationTearSheet`, `RobustnessTearSheet`, `MacroRegimeTearSheet`, `AllocationTearSheet`, `MultiPeriodTearSheet`, `ComparisonTearSheet`) |
 | `pyalloq` | Classical + ML optimizers, estimators, deep learning (`pyalloq.dl`), and reinforcement learning (`pyalloq.rl`) |
 
 ---

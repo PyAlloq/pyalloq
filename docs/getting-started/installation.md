@@ -48,7 +48,7 @@ pip install "pyalloq[all-ml]"
 Clone the repository and install all workspace packages together:
 
 ```bash
-git clone https://github.com/AlloqAlpha/pyalloq.git
+git clone https://github.com/PyAlloq/pyalloq.git
 cd pyalloq
 
 # Install all workspace packages + dev dependencies

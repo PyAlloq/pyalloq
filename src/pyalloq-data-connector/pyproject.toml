@@ -49,9 +49,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/your-org/qpo"
-Repository = "https://github.com/your-org/qpo"
-Issues = "https://github.com/your-org/qpo/issues"
+Homepage = "https://github.com/PyAlloq/pyalloq"
+Repository = "https://github.com/PyAlloq/pyalloq"
+Issues = "https://github.com/PyAlloq/pyalloq/issues"
 
 [tool.setuptools.packages.find]
 where = ["src/"]

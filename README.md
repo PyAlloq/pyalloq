@@ -6,9 +6,9 @@
 
 [![PyPI](https://img.shields.io/pypi/v/pyalloq?color=blue)](https://pypi.org/project/pyalloq/)
 [![Python](https://img.shields.io/pypi/pyversions/pyalloq)](https://pypi.org/project/pyalloq/)
-[![Tests](https://github.com/AlloqAlpha/pyalloq/actions/workflows/test.yml/badge.svg)](https://github.com/AlloqAlpha/pyalloq/actions/workflows/test.yml)
-[![Docs](https://github.com/AlloqAlpha/pyalloq/actions/workflows/docs.yml/badge.svg)](https://pyalloq.alloq-alpha.com)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/AlloqAlpha/pyalloq/blob/main/LICENSE)
+[![Tests](https://github.com/PyAlloq/pyalloq/actions/workflows/test.yml/badge.svg)](https://github.com/PyAlloq/pyalloq/actions/workflows/test.yml)
+[![Docs](https://github.com/PyAlloq/pyalloq/actions/workflows/docs.yml/badge.svg)](https://pyalloq.alloq-alpha.com)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/PyAlloq/pyalloq/blob/main/LICENSE)
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Checked with mypy](https://img.shields.io/badge/mypy-checked-blue)](https://mypy-lang.org/)
@@ -93,14 +93,14 @@ PyAlloq is a multi-package [`uv`](https://github.com/astral-sh/uv) workspace. In
 
 | Package | What it does | Highlights |
 |---|---|---|
-| [`pyalloq-core`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-core) | Data abstractions and interfaces | `MarketData` (multi-currency FX), `StrategyPipeline`, `CombinatorialConstraintSpec`, `PortfolioState` / `TaxLotLedger`, `ScheduleFinancingModel`, conformal risk, online meta-weighting |
-| [`pyalloq-data-connector`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-data-connector) | Vendor-agnostic data adapters | Yahoo Finance, Alpha Vantage, Finnhub, EOD, NY Fed/OFR repo, ALFRED vintage credit, FINRA/Databento microstructure, COT, EDGAR shares, DeFiLlama/CCXT + `BaseEntityMapper` |
-| [`pyalloq-features`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-features) | Feature engineering | `TemporalFeaturePipeline`, `PointInTimeAligner`, `ExogenousFeatureBridge`, PIT options MFIV, rough vol, log-signatures, jump models, `RegimeInvariantFeatureSelector` |
-| [`pyalloq-simulation`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-simulation) | Scenario generation | 8 generators (GARCH-EVT copula, diffusion, Neural SDE, …), `EntropyPooler`, `ScenarioEvaluator` |
-| [`pyalloq-backtest`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-backtest) | Robust evaluation | `WalkForwardEngine` (financing, `MarginDeleveragingHook`, `TaxLotLedger`), `CPCVSplitter`, `PBOEvaluator`, `PerformanceAttributor` (incl. `tax_drag`), DSR/BenchmarkArena |
-| [`pyalloq-viz`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-viz) | Visualization | 6 HTML tear sheets, spectral contagion networks, SetTransformer diagnostics |
-| [`pyalloq-agents`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq-agents) | Agentic workflows | Agent tools on top of the PyAlloq SDK |
-| [`pyalloq`](https://github.com/AlloqAlpha/pyalloq/tree/main/src/pyalloq) | Main SDK | `classical` · `ml` · `dl` · `rl` (see below) |
+| [`pyalloq-core`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-core) | Data abstractions and interfaces | `MarketData` (multi-currency FX), `StrategyPipeline`, `CombinatorialConstraintSpec`, `PortfolioState` / `TaxLotLedger`, `ScheduleFinancingModel`, conformal risk, online meta-weighting |
+| [`pyalloq-data-connector`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-data-connector) | Vendor-agnostic data adapters | Yahoo Finance, Alpha Vantage, Finnhub, EOD, NY Fed/OFR repo, ALFRED vintage credit, FINRA/Databento microstructure, COT, EDGAR shares, DeFiLlama/CCXT + `BaseEntityMapper` |
+| [`pyalloq-features`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-features) | Feature engineering | `TemporalFeaturePipeline`, `PointInTimeAligner`, `ExogenousFeatureBridge`, PIT options MFIV, rough vol, log-signatures, jump models, `RegimeInvariantFeatureSelector` |
+| [`pyalloq-simulation`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-simulation) | Scenario generation | 8 generators (GARCH-EVT copula, diffusion, Neural SDE, …), `EntropyPooler`, `ScenarioEvaluator` |
+| [`pyalloq-backtest`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-backtest) | Robust evaluation | `WalkForwardEngine` (financing, `MarginDeleveragingHook`, `TaxLotLedger`), `CPCVSplitter`, `PBOEvaluator`, `PerformanceAttributor` (incl. `tax_drag`), DSR/BenchmarkArena |
+| [`pyalloq-viz`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-viz) | Visualization | 6 HTML tear sheets, spectral contagion networks, SetTransformer diagnostics |
+| [`pyalloq-agents`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq-agents) | Agentic workflows | Agent tools on top of the PyAlloq SDK |
+| [`pyalloq`](https://github.com/PyAlloq/pyalloq/tree/main/src/pyalloq) | Main SDK | `classical` · `ml` · `dl` · `rl` (see below) |
 
 ## Model catalog
 
@@ -179,7 +179,7 @@ To build the docs locally, run `uv run mkdocs serve`.
 ## Development
 
 ```bash
-git clone https://github.com/AlloqAlpha/pyalloq.git
+git clone https://github.com/PyAlloq/pyalloq.git
 cd pyalloq
 uv sync --all-extras                 # install all workspace packages
 
@@ -190,4 +190,4 @@ uv run pre-commit run --all-files    # lint & format
 
 ## License
 
-PyAlloq is released under the [MIT License](https://github.com/AlloqAlpha/pyalloq/blob/main/LICENSE).
+PyAlloq is released under the [MIT License](https://github.com/PyAlloq/pyalloq/blob/main/LICENSE).
