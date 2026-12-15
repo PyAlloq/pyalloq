@@ -3,7 +3,7 @@ site_description: A modern Python SDK for quantitative portfolio optimization.
 site_author: Siddeshkanth
 site_url: https://pyalloq.alloq-alpha.com
 repo_name: pyalloq
-repo_url: https://github.com/AlloqAlpha/pyalloq
+repo_url: https://github.com/PyAlloq/pyalloq
 edit_uri: edit/main/docs/
 
 theme:
@@ -44,7 +44,7 @@ theme:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/AlloqAlpha/pyalloq
+      link: https://github.com/PyAlloq/pyalloq
     - icon: fontawesome/brands/python
       link: https://pypi.org/project/pyalloq/
 
