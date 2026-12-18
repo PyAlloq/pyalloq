@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+import datetime as dt
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData
+from pyalloq_data_connector.ken_french import (
+    FactorModel,
+    FrenchFreq,
+    IndustryCount,
+    IndustryWeighting,
+    KenFrenchClient,
+)
 
 _SAMPLE_ETFS: tuple[tuple[str, str, float, float], ...] = (
     ("SPY", "US Equities", 0.10, 0.16),
@@ -70,4 +80,66 @@ def load_sample_etfs(n_days: int = 756, seed: int = 42) -> MarketData:
 
 load_sample_data = load_sample_etfs
 
-__all__ = ["load_sample_data", "load_sample_etfs"]
+
+def load_fama_french_industries(
+    n_industries: IndustryCount = 10,
+    *,
+    freq: FrenchFreq = "daily",
+    weighting: IndustryWeighting = "value",
+    start: str | dt.date | dt.datetime | None = None,
+    end: str | dt.date | dt.datetime | None = None,
+    factors: FactorModel | None = "ff5",
+    dropna_assets: bool = True,
+    cache_dir: str | Path | None = None,
+    force_refresh: bool = False,
+) -> MarketData:
+    """
+    Fetch Kenneth French 10, 30, or 49 Industry Portfolios on demand as ``MarketData``.
+
+    Downloads the public zip archive on first use and caches it locally under
+    ``~/.cache/pyalloq/ken_french`` (zero bundled data in the package wheel).
+    When ``factors`` is ``"ff3"`` or ``"ff5"``, attaches annualized ``RF`` to
+    ``MarketData.risk_free_rate`` and factor returns to ``MarketData.features``.
+    """
+    client = KenFrenchClient(cache_dir=cache_dir)
+    return client.get_industry_market_data(
+        n_industries=n_industries,
+        freq=freq,
+        weighting=weighting,
+        start=start,
+        end=end,
+        factors=factors,
+        dropna_assets=dropna_assets,
+        force_refresh=force_refresh,
+    )
+
+
+def load_fama_french_factors(
+    model: FactorModel = "ff5",
+    *,
+    freq: FrenchFreq = "daily",
+    start: str | dt.date | dt.datetime | None = None,
+    end: str | dt.date | dt.datetime | None = None,
+    cache_dir: str | Path | None = None,
+    force_refresh: bool = False,
+) -> pd.DataFrame:
+    """
+    Fetch Fama-French 3-factor (``"ff3"``) or 5-factor (``"ff5"``) returns plus ``RF``
+    on demand as a decimal periodic returns DataFrame.
+    """
+    client = KenFrenchClient(cache_dir=cache_dir)
+    return client.get_factors(
+        model=model,
+        freq=freq,
+        start=start,
+        end=end,
+        force_refresh=force_refresh,
+    )
+
+
+__all__ = [
+    "load_fama_french_factors",
+    "load_fama_french_industries",
+    "load_sample_data",
+    "load_sample_etfs",
+]

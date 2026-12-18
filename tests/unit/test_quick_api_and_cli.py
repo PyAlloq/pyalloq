@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -240,3 +241,82 @@ def test_quickstart_notebook_valid_nbformat() -> None:
     nb = json.loads(nb_path.read_text(encoding="utf-8"))
     assert nb["nbformat"] == 4
     assert len(nb["cells"]) >= 6
+
+
+def test_quick_fama_french_wrappers_and_factor_exposures(tmp_path: Path) -> None:
+    dates = pd.bdate_range("2022-01-03", periods=150)
+    rng = np.random.default_rng(11)
+    ff5 = pd.DataFrame(
+        {
+            "Mkt-RF": rng.normal(0.0004, 0.01, size=len(dates)),
+            "SMB": rng.normal(0.0001, 0.005, size=len(dates)),
+            "HML": rng.normal(0.0001, 0.005, size=len(dates)),
+            "RMW": rng.normal(0.0001, 0.004, size=len(dates)),
+            "CMA": rng.normal(0.0001, 0.004, size=len(dates)),
+        },
+        index=dates,
+    )
+    asset_rets = ff5.to_numpy()[:, :3] @ rng.normal(0.5, 0.2, size=(3, 4)) + rng.normal(
+        0.0, 0.006, size=(len(dates), 4)
+    )
+    prices = pd.DataFrame(
+        100.0 * np.cumprod(1.0 + asset_rets, axis=0),
+        index=dates,
+        columns=["IndA", "IndB", "IndC", "IndD"],
+    )
+    mock_md = MarketData(
+        prices=prices,
+        features={"ff5_factors": ff5},
+        risk_free_rate=pd.Series(0.02, index=dates),
+    )
+
+    with patch(
+        "pyalloq_data_connector.ken_french.KenFrenchClient.get_industry_market_data",
+        return_value=mock_md,
+    ) as mock_load:
+        loaded = pq.load_fama_french_industries(
+            10, start="2022-01-03", cache_dir=tmp_path
+        )
+        assert loaded is mock_md
+        mock_load.assert_called_once()
+
+    with patch(
+        "pyalloq_data_connector.ken_french.KenFrenchClient.get_factors",
+        return_value=ff5.assign(RF=0.02 / 252.0),
+    ) as mock_fac:
+        fac_df = pq.load_fama_french_factors("ff5", cache_dir=tmp_path)
+        assert "RF" in fac_df.columns
+        mock_fac.assert_called_once()
+
+    report = pq.compare(
+        loaded,
+        strategies=["equal_weight", "hrp"],
+        rebalance="ME",
+    )
+    assert report.factor_returns is not None
+    assert list(report.factor_returns.columns) == ["Mkt-RF", "SMB", "HML", "RMW", "CMA"]
+
+    excess_exp = report.factor_exposures("hrp")
+    assert list(excess_exp.index) == ["Alpha", "Mkt-RF", "SMB", "HML", "RMW", "CMA"]
+    assert {"exposure", "t_stat", "p_value"}.issubset(excess_exp.columns)
+
+    active_exp = report.factor_exposures("hrp", active=True)
+    assert list(active_exp.index) == ["Alpha", "Mkt-RF", "SMB", "HML", "RMW", "CMA"]
+
+    with pytest.raises(KeyError, match="Unknown strategy"):
+        report.factor_exposures("missing_strategy")
+
+
+def test_fama_french_scaling_example_offline(tmp_path: Path) -> None:
+    script_path = REPO_ROOT / "examples" / "05_fama_french_scaling.py"
+    proc = subprocess.run(
+        [sys.executable, str(script_path), "--offline"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"05_fama_french_scaling.py failed:\n{proc.stderr}"
+    assert "10 Industry Portfolios" in proc.stdout
+    assert "49 Industry Portfolios" in proc.stdout
+    assert "49-Industry HRP Fama-French 5-Factor Exposures" in proc.stdout

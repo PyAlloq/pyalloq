@@ -19,10 +19,14 @@ import pyalloq as pq
 # Option A: Built-in offline 6-ETF sample (SPY, QQQ, TLT, GLD, EFA, VNQ)
 data = pq.load_sample_etfs()
 
-# Option B: Download from Yahoo Finance
+# Option B: On-demand Fama-French Industry Portfolios (10, 30, or 49) + FF5 factors & RF
+# (cached locally in ~/.cache/pyalloq/ken_french; nothing bundled in the wheel)
+# data = pq.load_fama_french_industries(10, start="2010-01-01")
+
+# Option C: Download from Yahoo Finance
 # data = pq.load_yahoo(["SPY", "QQQ", "TLT", "GLD"], start="2020-01-01")
 
-# Option C: Wrap your own pandas DataFrame or CSV
+# Option D: Wrap your own pandas DataFrame or CSV
 # data = pq.from_prices(prices_df)
 # data = pq.from_csv("prices.csv")
 

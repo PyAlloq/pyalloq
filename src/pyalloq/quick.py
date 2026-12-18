@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from pyalloq_backtest.attribution import PerformanceAttributor
 from pyalloq_backtest.benchmark import (
     BacktestTracker,
     ComparisonResult,
@@ -63,6 +64,18 @@ def _strategy_display_name(
     if isinstance(strategy, StrategyPipeline):
         return type(strategy.allocator).__name__
     return type(strategy).__name__
+
+
+def _resolve_factor_returns(
+    data: MarketData,
+    factor_returns: pd.DataFrame | None,
+) -> pd.DataFrame | None:
+    if factor_returns is not None:
+        return factor_returns.drop(columns=["RF"], errors="ignore")
+    for key in ("ff5_factors", "ff3_factors"):
+        if key in data.features:
+            return data.features[key].drop(columns=["RF"], errors="ignore")
+    return None
 
 
 def from_prices(
@@ -157,6 +170,7 @@ class QuickComparisonResult:
     comparison: ComparisonResult
     pipelines: dict[str, StrategyPipeline]
     market_data: MarketData
+    factor_returns: pd.DataFrame | None = None
 
     @property
     def summary_table(self) -> pd.DataFrame:
@@ -169,6 +183,34 @@ class QuickComparisonResult:
     def summary(self) -> pd.DataFrame:
         """Return the multi-strategy comparison table."""
         return self.comparison.summary_table
+
+    def factor_exposures(
+        self,
+        strategy: str,
+        *,
+        active: bool = False,
+    ) -> pd.DataFrame:
+        """
+        Return OLS + Newey-West HAC factor regression summary for ``strategy``.
+
+        By default (``active=False``), regresses portfolio excess returns
+        ``R_p - R_f`` against the attached factor returns (e.g., Fama-French 5 factors)
+        to test whether performance is alpha or factor exposure.
+        Pass ``active=True`` to inspect active-return (``R_p - R_bench``) exposures.
+        """
+        if strategy not in self.results:
+            available = ", ".join(self.results.keys())
+            raise KeyError(f"Unknown strategy {strategy!r}. Available: {available}")
+        if active and strategy in self.comparison.attributions:
+            return self.comparison.attributions[strategy].factor.factor_summary
+        attributor = PerformanceAttributor()
+        res = attributor.compute_factor_attribution(
+            backtest_result=self.results[strategy],
+            market_data=self.market_data,
+            benchmark_returns=None,
+            factor_returns=self.factor_returns,
+        )
+        return res.factor_summary
 
     def _build_tearsheet(self) -> ComparisonTearSheet:
         return ComparisonTearSheet(
@@ -291,6 +333,7 @@ def compare(
     rebalance: str = "ME",
     lookback: int | None = None,
     cost_bps: float = 10.0,
+    factor_returns: pd.DataFrame | None = None,
 ) -> QuickComparisonResult:
     """
     Benchmark multiple strategies side-by-side in a single call.
@@ -308,9 +351,14 @@ def compare(
         Rolling estimation window in trading days (auto-sized for short histories).
     cost_bps:
         Flat one-way transaction cost in basis points (default ``10.0`` bps).
+    factor_returns:
+        Optional DataFrame of benchmark factor returns for factor attribution.
+        If omitted, automatically uses ``ff5_factors`` or ``ff3_factors`` from
+        ``data.features`` when present.
     """
     md = _coerce_market_data(data)
     eff_lookback = _resolve_lookback(md, lookback)
+    resolved_factors = _resolve_factor_returns(md, factor_returns)
 
     pipelines: dict[str, StrategyPipeline] = {}
     if isinstance(strategies, Mapping):
@@ -331,6 +379,7 @@ def compare(
         splitter=RollingWindowSplitter(lookback_window=eff_lookback),
         cost_model=FlatBpsCostModel(bps=cost_bps),
         rebalance_freq=rebalance,
+        factor_returns=resolved_factors,
     )
     with BacktestTracker.session(reset=True, restore_on_exit=True):
         comparison = comparator.run(md)
@@ -339,6 +388,7 @@ def compare(
         comparison=comparison,
         pipelines=pipelines,
         market_data=md,
+        factor_returns=resolved_factors,
     )
 
 

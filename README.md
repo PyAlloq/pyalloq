@@ -46,8 +46,10 @@ Everything below runs **offline** in seconds using the built-in 6-ETF sample dat
 ```python
 import pyalloq as pq
 
-# 1. Load data (built-in offline ETFs, or pq.load_yahoo(["SPY", "TLT", "GLD"], start="2020-01-01"))
+# 1. Load data (offline sample ETFs, Fama-French 10/30/49 Industries, or Yahoo Finance)
 data = pq.load_sample_etfs()
+# data = pq.load_fama_french_industries(10, start="2010-01-01")  # survivorship-bias-free + FF5 & RF
+# data = pq.load_yahoo(["SPY", "TLT", "GLD"], start="2020-01-01")
 
 # 2. Get optimal portfolio weights & integer share orders
 weights = pq.allocate(data, strategy="risk_parity")

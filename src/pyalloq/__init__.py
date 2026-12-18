@@ -41,7 +41,7 @@ from pyalloq_core import (
     TaxLotLedger,
     USTaxRules,
 )
-from pyalloq_data_connector import YahooFinanceClient
+from pyalloq_data_connector import KenFrenchClient, YahooFinanceClient
 from pyalloq_viz import AllocationTearSheet, ComparisonTearSheet
 
 from pyalloq.arena import build_unified_arena
@@ -104,7 +104,12 @@ from pyalloq.classical import (
     WassersteinDROAllocator,
     compute_minimum_torsion,
 )
-from pyalloq.datasets import load_sample_data, load_sample_etfs
+from pyalloq.datasets import (
+    load_fama_french_factors,
+    load_fama_french_industries,
+    load_sample_data,
+    load_sample_etfs,
+)
 from pyalloq.ml import (
     BayesianHRPAllocator,
     HERCAllocator,
@@ -185,6 +190,7 @@ __all__ = [
     "ImpliedReturnEstimator",
     "InverseVolatilityAllocator",
     "JamesSteinReturnEstimator",
+    "KenFrenchClient",
     "LedoitWolfShrinkage",
     "MAXSERAllocator",
     "MarketCapWeightAllocator",
@@ -250,6 +256,8 @@ __all__ = [
     "from_csv",
     "from_prices",
     "list_strategies",
+    "load_fama_french_factors",
+    "load_fama_french_industries",
     "load_sample_data",
     "load_sample_etfs",
     "load_yahoo",
