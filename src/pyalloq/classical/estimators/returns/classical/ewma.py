@@ -11,7 +11,7 @@ class EWMAReturnEstimator(BaseReturnEstimator):
     def __init__(
         self,
         span: int = 252,
-        frequency: DataFrequency | str | int | float | None = DataFrequency.DAILY,
+        frequency: DataFrequency | str | float | None = None,
     ) -> None:
         self.span = span
         self.frequency = frequency

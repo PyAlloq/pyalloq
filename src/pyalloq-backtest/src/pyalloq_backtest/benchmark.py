@@ -13,6 +13,7 @@ import pandas as pd
 from pyalloq_core.data import MarketData, ScenarioMarketData
 from pyalloq_core.pipeline import StrategyPipeline
 from pyalloq_core.results import BacktestResult, MonteCarloResult
+from pyalloq_core.utils import resolve_annualization_factor
 
 from pyalloq_backtest.attribution import AttributionResult, PerformanceAttributor
 from pyalloq_backtest.costs import (
@@ -43,6 +44,7 @@ class BacktestTrialRecord:
     skewness: float
     kurtosis: float
     timestamp: str
+    ann_factor: float = 252.0
 
 
 class BacktestTracker:
@@ -139,13 +141,18 @@ class BacktestTracker:
         strategy_name: str,
         returns: pd.Series,
         risk_free_rate: float | pd.Series = 0.0,
-        ann_factor: float = 252.0,
+        ann_factor: float | None = None,
     ) -> BacktestTrialRecord:
         """
         Records an executed backtest return series into the singleton ledger and increments `N`.
         """
         clean = returns.dropna()
         n_obs = len(clean)
+        eff_ann = (
+            float(ann_factor)
+            if ann_factor is not None
+            else resolve_annualization_factor(clean)
+        )
 
         if isinstance(risk_free_rate, pd.Series):
             aligned_rf = risk_free_rate.reindex(clean.index).ffill().fillna(0.0)
@@ -156,15 +163,15 @@ class BacktestTracker:
         if n_obs > 1:
             vals = clean.to_numpy(dtype=np.float64)
             cum_ret = float(np.prod(1.0 + vals) - 1.0)
-            n_years = max(n_obs / ann_factor, 1e-4)
+            n_years = max(n_obs / eff_ann, 1e-4)
             ann_ret = (
                 float((1.0 + cum_ret) ** (1.0 / n_years) - 1.0)
                 if (1.0 + cum_ret) > 0.0
                 else -1.0
             )
-            ann_vol = float(np.std(vals, ddof=1) * np.sqrt(ann_factor))
+            ann_vol = float(np.std(vals, ddof=1) * np.sqrt(eff_ann))
             ann_sr = (ann_ret - rf_annual) / ann_vol if ann_vol > 1e-12 else 0.0
-            daily_sr = ann_sr / float(np.sqrt(ann_factor))
+            daily_sr = ann_sr / float(np.sqrt(eff_ann))
             skew_val = float(cast(Any, clean.skew())) if n_obs > 2 else 0.0
             kurt_val = float(cast(Any, clean.kurtosis())) if n_obs > 3 else 0.0
             skew_val = 0.0 if np.isnan(skew_val) else skew_val
@@ -186,6 +193,7 @@ class BacktestTracker:
                 skewness=float(skew_val),
                 kurtosis=float(kurt_val),
                 timestamp=datetime.now(tz=UTC).isoformat(),
+                ann_factor=float(eff_ann),
             )
             if self._enabled:
                 self._trials.append(rec)
@@ -216,12 +224,18 @@ class BacktestTracker:
         sharpe_std: float | None = None,
         mean_sharpe: float = 0.0,
         annualized: bool = True,
+        ann_factor: float | None = None,
     ) -> float:
         """
         Computes E[max_n SR_n] under the False Strategy Theorem across `n_trials` (defaults to `self.n_trials`).
         """
         with self._lock:
             eff_n = n_trials if n_trials is not None else max(len(self._trials), 1)
+            eff_ann = (
+                float(ann_factor)
+                if ann_factor is not None
+                else (float(self._trials[-1].ann_factor) if self._trials else 252.0)
+            )
             if sharpe_std is None:
                 var_sr = self.sharpe_variance(annualized=annualized)
                 sharpe_std = float(np.sqrt(max(var_sr, 0.0)))
@@ -231,7 +245,7 @@ class BacktestTracker:
                     )
                     se_daily = 1.0 / float(np.sqrt(avg_t - 1))
                     sharpe_std = (
-                        se_daily * float(np.sqrt(252.0)) if annualized else se_daily
+                        se_daily * float(np.sqrt(eff_ann)) if annualized else se_daily
                     )
         return compute_expected_max_sharpe(
             n_trials=eff_n, sharpe_std=sharpe_std, mean_sharpe=mean_sharpe
@@ -243,6 +257,7 @@ class BacktestTracker:
         risk_free_rate: float | pd.Series = 0.0,
         target_sharpe: float = 0.0,
         n_trials: int | None = None,
+        ann_factor: float | None = None,
     ) -> tuple[float, float]:
         """
         Evaluates `(deflated_sharpe_ratio, expected_max_sharpe_ratio)` for a strategy using
@@ -252,12 +267,22 @@ class BacktestTracker:
         with self._lock:
             eff_n = n_trials if n_trials is not None else max(len(self._trials), 1)
             sharpes = [t.annualized_sharpe for t in self._trials]
+            eff_ann = (
+                float(ann_factor)
+                if ann_factor is not None
+                else (
+                    resolve_annualization_factor(returns)
+                    if isinstance(returns, pd.Series)
+                    else (float(self._trials[-1].ann_factor) if self._trials else 252.0)
+                )
+            )
         return compute_deflated_sharpe_ratio(
             portfolio_returns=returns,
             n_trials=eff_n,
             trial_sharpes=sharpes if len(sharpes) >= 2 else None,
             risk_free_rate=risk_free_rate,
             target_sharpe=target_sharpe,
+            ann_factor=eff_ann,
         )
 
     def to_dataframe(self) -> pd.DataFrame:
@@ -329,12 +354,14 @@ class MultiStrategyComparator:
         track_trial: bool = True,
         financing_model: BaseFinancingModel | None = None,
         initial_nav: float = 1.0,
+        ann_factor: float | None = None,
     ) -> None:
         if not pipelines:
             raise ValueError(
                 "`MultiStrategyComparator` requires at least one pipeline or engine."
             )
         self.pipelines = dict(pipelines)
+        self._splitter_is_default = splitter is None
         self.splitter = splitter or RollingWindowSplitter(lookback_window=252)
         self.cost_model = cost_model or FlatBpsCostModel(bps=10.0)
         self.rebalance_freq = rebalance_freq
@@ -350,6 +377,9 @@ class MultiStrategyComparator:
         self.track_trial = track_trial
         self.financing_model = financing_model
         self.initial_nav = float(initial_nav)
+        self.ann_factor: float | None = (
+            float(ann_factor) if ann_factor is not None else None
+        )
         self.last_result: ComparisonResult | None = None
 
     def _build_engine(
@@ -361,7 +391,7 @@ class MultiStrategyComparator:
             return item
         return WalkForwardEngine(
             pipeline=item,
-            splitter=self.splitter,
+            splitter=None if self._splitter_is_default else self.splitter,
             cost_model=self.cost_model,
             rebalance_freq=self.rebalance_freq,
             drift_weights=self.drift_weights,
@@ -371,6 +401,7 @@ class MultiStrategyComparator:
             track_trial=self.track_trial,
             financing_model=self.financing_model,
             initial_nav=self.initial_nav,
+            ann_factor=self.ann_factor,
             benchmark_returns=self.benchmark
             if isinstance(self.benchmark, pd.Series)
             else (
@@ -385,6 +416,7 @@ class MultiStrategyComparator:
         bt_res: BacktestResult,
         scenario_data: ScenarioMarketData,
         risk_free_rate: float = 0.0,
+        ann_factor: float | None = None,
     ) -> MonteCarloResult:
         """
         Evaluates a strategy's terminal/average allocation weights across all M paths of
@@ -420,9 +452,13 @@ class MultiStrategyComparator:
             path_eq_m_t.T, index=scenario_data.timestamps, columns=cols
         )
 
-        ann_factor = 252.0
-        means = returns_df.mean(axis=0) * ann_factor
-        stds = returns_df.std(axis=0) * np.sqrt(ann_factor)
+        eff_ann = (
+            float(ann_factor)
+            if ann_factor is not None
+            else resolve_annualization_factor(returns_df)
+        )
+        means = returns_df.mean(axis=0) * eff_ann
+        stds = returns_df.std(axis=0) * np.sqrt(eff_ann)
         sharpes = ((means - risk_free_rate) / stds.replace(0.0, np.nan)).fillna(0.0)
         tot_rets = equity_df.iloc[-1] - 1.0
         running_max = equity_df.cummax(axis=0).replace(0.0, np.nan)
@@ -513,7 +549,12 @@ class MultiStrategyComparator:
                 for r in ordered_results.values()
             ]
 
-        attributor = PerformanceAttributor()
+        eff_ann_factor = (
+            self.ann_factor
+            if self.ann_factor is not None
+            else resolve_annualization_factor(data.prices)
+        )
+        attributor = PerformanceAttributor(ann_factor=eff_ann_factor)
         attributions: dict[str, AttributionResult] = {}
         summary_rows: dict[str, dict[str, float]] = {}
 
@@ -528,6 +569,7 @@ class MultiStrategyComparator:
                 benchmark_returns=bench_returns,
                 n_trials=total_n_trials,
                 trial_sharpes=all_trial_sharpes,
+                ann_factor=eff_ann_factor,
             )
             bt_res.tear_sheet = updated_ts
 
@@ -571,7 +613,10 @@ class MultiStrategyComparator:
             )
             scenario_results = {
                 name: self._evaluate_on_scenarios(
-                    bt_res, scenario_data, risk_free_rate=rf_scalar
+                    bt_res,
+                    scenario_data,
+                    risk_free_rate=rf_scalar,
+                    ann_factor=eff_ann_factor,
                 )
                 for name, bt_res in ordered_results.items()
             }

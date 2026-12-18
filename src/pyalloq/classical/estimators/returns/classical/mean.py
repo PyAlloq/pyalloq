@@ -18,7 +18,7 @@ class MeanHistoricalReturnEstimator(BaseReturnEstimator):
     def __init__(
         self,
         compounding: bool = False,
-        frequency: DataFrequency | str | int | float | None = DataFrequency.DAILY,
+        frequency: DataFrequency | str | float | None = None,
         window_len: int | None = None,
     ) -> None:
         self.compounding = compounding

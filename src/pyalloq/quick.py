@@ -23,6 +23,7 @@ from pyalloq_core.discrete import DiscreteAllocationResult, DiscreteShareAllocat
 from pyalloq_core.interfaces import BaseAllocator
 from pyalloq_core.pipeline import StrategyPipeline
 from pyalloq_core.results import BacktestResult, OptimizationResult
+from pyalloq_core.utils import resolve_annualization_factor
 from pyalloq_data_connector.yahoo_finance import YahooFinanceClient
 from pyalloq_viz.tearsheets import AllocationTearSheet, ComparisonTearSheet
 
@@ -41,9 +42,17 @@ def _coerce_market_data(data: MarketData | pd.DataFrame) -> MarketData:
 
 def _resolve_lookback(data: MarketData, lookback: int | None) -> int:
     n_rows = len(data.prices)
-    if n_rows < 25:
-        raise ValueError(f"Backtesting requires at least 25 price rows, got {n_rows}.")
+    ann = resolve_annualization_factor(data.prices)
+    min_rows = 12 if ann <= 12.0 else 25
+    if n_rows < min_rows:
+        raise ValueError(
+            f"Backtesting requires at least {min_rows} price rows, got {n_rows}."
+        )
     if lookback is None:
+        if ann <= 12.0:
+            return 60 if n_rows > 72 else max(12, n_rows // 3)
+        if ann <= 52.0:
+            return 52 if n_rows > 65 else max(16, n_rows // 3)
         return 252 if n_rows > 300 else max(20, n_rows // 3)
     eff = int(lookback)
     if eff < 5:
@@ -51,7 +60,7 @@ def _resolve_lookback(data: MarketData, lookback: int | None) -> int:
     if eff >= n_rows:
         raise ValueError(
             f"lookback ({eff}) must be smaller than the number of price rows ({n_rows}). "
-            f"Pass a smaller lookback, e.g. lookback={max(20, n_rows // 3)}."
+            f"Pass a smaller lookback, e.g. lookback={max(10, n_rows // 3)}."
         )
     return eff
 
@@ -203,7 +212,8 @@ class QuickComparisonResult:
             raise KeyError(f"Unknown strategy {strategy!r}. Available: {available}")
         if active and strategy in self.comparison.attributions:
             return self.comparison.attributions[strategy].factor.factor_summary
-        attributor = PerformanceAttributor()
+        ann_factor = resolve_annualization_factor(self.market_data.prices)
+        attributor = PerformanceAttributor(ann_factor=ann_factor)
         res = attributor.compute_factor_attribution(
             backtest_result=self.results[strategy],
             market_data=self.market_data,

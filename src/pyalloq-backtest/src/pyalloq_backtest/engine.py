@@ -8,6 +8,7 @@ from pyalloq_core.financing import BaseFinancingModel
 from pyalloq_core.pipeline import StrategyPipeline
 from pyalloq_core.results import BacktestResult
 from pyalloq_core.state import PortfolioState, TaxLotLedger
+from pyalloq_core.utils import resolve_annualization_factor
 
 from pyalloq_backtest.benchmark import BacktestTracker
 from pyalloq_backtest.costs import BaseCostModel, CostData, FlatBpsCostModel
@@ -37,6 +38,7 @@ class WalkForwardEngine:
         tax_ledger: TaxLotLedger | None = None,
         deduct_taxes_from_returns: bool = True,
         allow_tax_loss_credit: bool = True,
+        ann_factor: float | None = None,
     ) -> None:
         nav_val = float(initial_nav)
         if not np.isfinite(nav_val) or nav_val <= 0.0:
@@ -56,6 +58,9 @@ class WalkForwardEngine:
         self.tax_ledger = tax_ledger
         self.deduct_taxes_from_returns = bool(deduct_taxes_from_returns)
         self.allow_tax_loss_credit = bool(allow_tax_loss_credit)
+        self.ann_factor: float | None = (
+            float(ann_factor) if ann_factor is not None else None
+        )
         if risk_hooks is None:
             self.risk_hooks: tuple[BaseRiskHook, ...] = ()
         elif isinstance(risk_hooks, BaseRiskHook):
@@ -63,6 +68,7 @@ class WalkForwardEngine:
         else:
             self.risk_hooks = tuple(risk_hooks)
 
+        self._splitter_is_default = splitter is None
         self.splitter = splitter or RollingWindowSplitter(lookback_window=252)
         self.cost_model = cost_model or FlatBpsCostModel(bps=10.0)
 
@@ -119,12 +125,27 @@ class WalkForwardEngine:
                     auditor.assert_causal(self.feature_pipeline, working_data)
                 working_data = self.feature_pipeline.run(working_data)
 
+        eff_ann_factor = (
+            self.ann_factor
+            if self.ann_factor is not None
+            else resolve_annualization_factor(working_data.prices)
+        )
+        active_splitter = self.splitter
+        if self._splitter_is_default and eff_ann_factor < 200.0:
+            if eff_ann_factor <= 12.0:
+                default_lb = min(60, max(12, len(working_data.prices) // 3))
+            elif eff_ann_factor <= 52.0:
+                default_lb = min(52, max(16, len(working_data.prices) // 3))
+            else:
+                default_lb = 252
+            active_splitter = RollingWindowSplitter(lookback_window=default_lb)
+
         asset_returns = working_data.prices.pct_change().dropna()
         rebalance_dates = self._resolve_rebalance_dates(working_data.prices)
 
         split_windows: dict[pd.Timestamp, MarketData] = {
             pd.Timestamp(cast(Any, current_date)): data_window
-            for current_date, data_window in self.splitter.split(
+            for current_date, data_window in active_splitter.split(
                 working_data, rebalance_dates
             )
         }
@@ -133,7 +154,9 @@ class WalkForwardEngine:
             empty_ret = pd.Series(dtype=float, index=pd.DatetimeIndex([]))
             empty_w = pd.DataFrame(columns=data.prices.columns, index=data.prices.index)
             tear_sheet = MetricsTearSheet.generate(
-                empty_ret, risk_free_rate=data.risk_free_rate
+                empty_ret,
+                risk_free_rate=data.risk_free_rate,
+                ann_factor=eff_ann_factor,
             )
             return BacktestResult(
                 name=self.pipeline.allocator.__class__.__name__,
@@ -150,14 +173,14 @@ class WalkForwardEngine:
         n_dates = len(all_dates)
         n_assets = len(assets)
 
-        # Daily risk-free rate for uninvested cash balance
+        # Per-period risk-free rate for uninvested cash balance
         if isinstance(data.risk_free_rate, pd.Series):
             rf_daily = (
                 data.risk_free_rate.reindex(all_dates).ffill().fillna(0.0).to_numpy()
-                / 252.0
+                / eff_ann_factor
             )
         else:
-            rf_daily = np.full(n_dates, float(data.risk_free_rate) / 252.0)
+            rf_daily = np.full(n_dates, float(data.risk_free_rate) / eff_ann_factor)
 
         rets_aligned = data.prices.pct_change().fillna(0.0).to_numpy(dtype=np.float64)
         weights_history: list[pd.Series] = []
@@ -187,7 +210,7 @@ class WalkForwardEngine:
         loss_carryforward_pool = 0.0
         current_post_rebalance_w = np.zeros(n_assets, dtype=np.float64)
         current_target_w = np.zeros(n_assets, dtype=np.float64)
-        daily_borrow_rate = (self.short_borrow_bps / 10000.0) / 252.0
+        daily_borrow_rate = (self.short_borrow_bps / 10000.0) / eff_ann_factor
 
         def _apply_tax_rebalance(
             t_idx_step: int,
@@ -268,7 +291,7 @@ class WalkForwardEngine:
                     )
                     fin = self.financing_model.calculate_daily_financing(
                         held_w_series,
-                        risk_free_rate=float(rf_daily[t_idx] * 252.0),
+                        risk_free_rate=float(rf_daily[t_idx] * eff_ann_factor),
                         features_slice=fin_feats,
                         portfolio_state=entering_state,
                     )
@@ -603,6 +626,7 @@ class WalkForwardEngine:
                 strategy_name=strat_name,
                 returns=portfolio_returns,
                 risk_free_rate=data.risk_free_rate,
+                ann_factor=eff_ann_factor,
             )
 
         tear_sheet = MetricsTearSheet.generate(
@@ -613,9 +637,11 @@ class WalkForwardEngine:
             benchmark_returns=self.benchmark_returns,
             n_trials=max(tracker.n_trials, 1),
             trial_sharpes=tracker.trial_sharpes if tracker.n_trials >= 2 else None,
+            ann_factor=eff_ann_factor,
         )
 
         metadata_out: dict[str, Any] = {
+            "ann_factor": eff_ann_factor,
             "financing_breakdown": {
                 "initial_nav": float(self.initial_nav),
                 "terminal_nav": float(nav),

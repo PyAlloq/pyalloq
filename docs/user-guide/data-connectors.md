@@ -32,14 +32,18 @@ import pyalloq as pq
 # Automatically attaches annualized RF -> data.risk_free_rate and FF5 -> data.features["ff5_factors"]
 data = pq.load_fama_french_industries(
     n_industries=49,
-    freq="daily",       # "daily" or "monthly" (Note: WalkForwardEngine currently uses daily 252 annualization)
+    freq="monthly",     # "daily" (252/yr) or "monthly" (12/yr, DeMiguel et al. setup)
     weighting="value",  # "value" or "equal"
-    start="2005-01-01",
+    start="1970-01-01",
     factors="ff5",      # "ff5", "ff3", or None
 )
 
-# Compare allocators and inspect Newey-West HAC factor exposures ("alpha vs. factor beta?")
-report = pq.compare(data, strategies=["equal_weight", "risk_parity", "hrp", "min_vol"])
+# Compare allocators (10-year rolling window = 120 months) and inspect HAC factor betas
+report = pq.compare(
+    data,
+    strategies=["equal_weight", "risk_parity", "hrp", "min_vol"],
+    lookback=120,
+)
 print(report.factor_exposures("hrp"))
 ```
 
@@ -117,14 +121,18 @@ import pyalloq as pq
 # Automatically attaches annualized RF -> data.risk_free_rate and FF5 -> data.features["ff5_factors"]
 data = pq.load_fama_french_industries(
     n_industries=49,
-    freq="daily",       # "daily" or "monthly" (Note: WalkForwardEngine currently uses daily 252 annualization)
+    freq="monthly",     # "daily" (252/yr) or "monthly" (12/yr, DeMiguel et al. setup)
     weighting="value",  # "value" or "equal"
-    start="2005-01-01",
+    start="1970-01-01",
     factors="ff5",      # "ff5", "ff3", or None
 )
 
-# Compare allocators and inspect Newey-West HAC factor exposures ("alpha vs. factor beta?")
-report = pq.compare(data, strategies=["equal_weight", "risk_parity", "hrp", "min_vol"])
+# Compare allocators (10-year rolling window = 120 months) and inspect HAC factor betas
+report = pq.compare(
+    data,
+    strategies=["equal_weight", "risk_parity", "hrp", "min_vol"],
+    lookback=120,
+)
 print(report.factor_exposures("hrp"))
 ```
 
