@@ -8,6 +8,7 @@ import pandas as pd
 from .data import MarketData, ScenarioMarketData
 from .enums import DataFrequency
 from .results import OptimizationResult, RegimeState
+from .utils import resolve_annualization_factor
 
 
 class BaseAllocator(ABC):
@@ -20,30 +21,10 @@ class BaseAllocator(ABC):
     def _resolve_annualization_factor(
         self,
         returns: pd.DataFrame,
-        frequency: DataFrequency | str | int | None = None,
+        frequency: DataFrequency | str | float | None = None,
     ) -> float:
         """Determines annualization factor from Enum, int or inferred pandas index."""
-        if isinstance(frequency, DataFrequency):
-            return float(frequency.value)
-        if isinstance(frequency, (int, float)):
-            return float(frequency)
-        if isinstance(frequency, str):
-            try:
-                return float(DataFrequency[frequency.upper()].value)
-            except KeyError:
-                pass
-
-        if isinstance(returns.index, pd.DatetimeIndex):
-            inferred = pd.infer_freq(returns.index)
-            if inferred:
-                if "W" in inferred:
-                    return DataFrequency.WEEKLY.value
-                if "M" in inferred or "MS" in inferred:
-                    return DataFrequency.MONTHLY.value
-                if "B" in inferred or "D" in inferred:
-                    return DataFrequency.DAILY.value
-
-        return DataFrequency.DAILY.value
+        return resolve_annualization_factor(returns, frequency)
 
     def _prepare_inputs(
         self,

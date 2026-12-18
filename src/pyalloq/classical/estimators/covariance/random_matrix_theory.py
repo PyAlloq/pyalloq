@@ -1,20 +1,29 @@
+from typing import Any
+
 import numpy as np
 import pandas as pd
-from typing import Any
-from pyalloq_core.interfaces import BaseCovarianceEstimator
 from pyalloq_core.data import MarketData
+from pyalloq_core.interfaces import BaseCovarianceEstimator
+from pyalloq_core.utils import resolve_annualization_factor
 
 
 class RandomMatrixTheoryEstimator(BaseCovarianceEstimator):
-    def __init__(self, denoise: bool = True, detone: bool = False):
+    def __init__(
+        self,
+        denoise: bool = True,
+        detone: bool = False,
+        annualization_factor: float | None = None,
+    ) -> None:
         self.denoise = denoise
         self.detone = detone
+        self.annualization_factor = annualization_factor
 
     def estimate(self, data: MarketData, **kwargs: Any) -> pd.DataFrame:
         returns = data.prices.pct_change().dropna()
+        scale = resolve_annualization_factor(returns, self.annualization_factor)
         T, N = returns.shape
 
-        cov_empirical = returns.cov() * 252
+        cov_empirical = returns.cov() * scale
         std_devs = np.sqrt(np.diag(cov_empirical))
         corr_matrix = returns.corr().values
 

@@ -11,6 +11,7 @@ import scipy.cluster.hierarchy as sch
 import scipy.spatial.distance as ssd
 from pyalloq_core.data import MarketData
 from pyalloq_core.results import BacktestResult
+from pyalloq_core.utils import resolve_annualization_factor
 from scipy.stats import t as student_t
 
 
@@ -131,7 +132,7 @@ class PerformanceAttributor:
         n_auto_clusters: int = 3,
         hac_lags: int = 5,
         rolling_factor_window: int = 60,
-        ann_factor: float = 252.0,
+        ann_factor: float | None = None,
     ) -> None:
         if linking_method not in ("carino", "arithmetic"):
             raise ValueError("`linking_method` must be 'carino' or 'arithmetic'.")
@@ -139,7 +140,18 @@ class PerformanceAttributor:
         self.n_auto_clusters = max(2, int(n_auto_clusters))
         self.hac_lags = max(0, int(hac_lags))
         self.rolling_factor_window = max(10, int(rolling_factor_window))
-        self.ann_factor = float(ann_factor)
+        self._explicit_ann_factor: float | None = (
+            float(ann_factor) if ann_factor is not None else None
+        )
+        self.ann_factor = float(ann_factor) if ann_factor is not None else 252.0
+
+    def _resolve_ann_factor(
+        self,
+        obj: pd.Series | pd.DataFrame | pd.Index | None,
+    ) -> float:
+        if self._explicit_ann_factor is not None:
+            return self._explicit_ann_factor
+        return resolve_annualization_factor(obj)
 
     def resolve_sector_map(
         self,
@@ -256,14 +268,15 @@ class PerformanceAttributor:
                 columns=["Market", "Momentum", "LowVolatility"], index=asset_rets.index
             )
 
+        eff_ann = self._resolve_ann_factor(asset_rets)
         rf_daily: pd.Series | float
         if isinstance(market_data.risk_free_rate, pd.Series):
             rf_daily = (
                 market_data.risk_free_rate.reindex(asset_rets.index).ffill().fillna(0.0)
-                / self.ann_factor
+                / eff_ann
             )
         else:
-            rf_daily = float(market_data.risk_free_rate) / self.ann_factor
+            rf_daily = float(market_data.risk_free_rate) / eff_ann
 
         factors_dict: dict[str, pd.Series] = {}
 
@@ -675,6 +688,7 @@ class PerformanceAttributor:
             )
 
         y_port = port_ret.loc[common_dates].to_numpy(dtype=np.float64)
+        eff_ann = self._resolve_ann_factor(port_ret)
         if benchmark_returns is not None:
             b_ser = (
                 benchmark_returns.returns
@@ -692,12 +706,12 @@ class PerformanceAttributor:
                     .ffill()
                     .fillna(0.0)
                     .to_numpy(dtype=np.float64)
-                    / self.ann_factor
+                    / eff_ann
                 )
             else:
                 rf_arr = np.full(
                     len(common_dates),
-                    float(market_data.risk_free_rate) / self.ann_factor,
+                    float(market_data.risk_free_rate) / eff_ann,
                 )
             y_target = y_port - rf_arr
 
@@ -710,17 +724,17 @@ class PerformanceAttributor:
         )
 
         alpha_daily = float(beta[0])
-        ann_alpha = alpha_daily * self.ann_factor
+        ann_alpha = alpha_daily * eff_ann
         factor_betas = beta[1:]
 
-        ann_factor_premia = np.mean(F_mat, axis=0) * self.ann_factor
+        ann_factor_premia = np.mean(F_mat, axis=0) * eff_ann
         ann_factor_contrib = factor_betas * ann_factor_premia
 
         all_exposures = np.concatenate([[alpha_daily], factor_betas])
-        all_premia = np.concatenate([[self.ann_factor], ann_factor_premia])
+        all_premia = np.concatenate([[eff_ann], ann_factor_premia])
         all_contrib = np.concatenate([[ann_alpha], ann_factor_contrib])
 
-        total_ann_active = float(np.mean(y_target) * self.ann_factor)
+        total_ann_active = float(np.mean(y_target) * eff_ann)
         denom_active = total_ann_active if abs(total_ann_active) > 1e-10 else 1.0
         pct_active = all_contrib / denom_active
 
@@ -898,7 +912,8 @@ class PerformanceAttributor:
         tot_cost = tot_spread + tot_impact + tot_borrow + tot_tax
         tot_net = float(net_ret.sum())
 
-        n_years = max(len(idx) / self.ann_factor, 1e-4)
+        eff_ann = self._resolve_ann_factor(idx)
+        n_years = max(len(idx) / eff_ann, 1e-4)
         cum_paper = float(np.prod(1.0 + paper_ret.to_numpy(dtype=np.float64)) - 1.0)
         cum_gross = float(np.prod(1.0 + gross_ret.to_numpy(dtype=np.float64)) - 1.0)
         cum_net = float(np.prod(1.0 + net_ret.to_numpy(dtype=np.float64)) - 1.0)

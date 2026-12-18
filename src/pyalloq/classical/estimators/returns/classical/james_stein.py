@@ -11,7 +11,7 @@ from pyalloq_core.utils import resolve_annualization_factor
 class JamesSteinReturnEstimator(BaseReturnEstimator):
     def __init__(
         self,
-        frequency: DataFrequency | str | int | float | None = DataFrequency.DAILY,
+        frequency: DataFrequency | str | float | None = None,
     ) -> None:
         self.frequency = frequency
 

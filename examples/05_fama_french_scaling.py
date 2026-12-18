@@ -4,8 +4,9 @@ Demonstrates how estimation error grows as asset count N increases (DeMiguel et 
 and tests whether portfolio performance is true alpha or Fama-French 5-factor exposure.
 
 Usage:
-    uv run python examples/05_fama_french_scaling.py            # live fetch (cached locally)
-    uv run python examples/05_fama_french_scaling.py --offline  # deterministic synthetic fallback
+    uv run python examples/05_fama_french_scaling.py                         # live daily fetch (cached)
+    uv run python examples/05_fama_french_scaling.py --freq monthly          # canonical DeMiguel et al. monthly setup
+    uv run python examples/05_fama_french_scaling.py --offline               # deterministic synthetic fallback
 """
 
 from __future__ import annotations
@@ -30,20 +31,33 @@ from pyalloq import (
 def _make_synthetic_industry_panel(
     n_industries: int,
     *,
-    n_days: int = 756,
+    freq: Literal["daily", "monthly"] = "daily",
     seed: int = 42,
 ) -> MarketData:
     """Offline fallback generating a correlated factor + idiosyncratic industry panel."""
     rng = np.random.default_rng(seed + n_industries)
-    dates = pd.bdate_range("2018-01-02", periods=n_days)
+    if freq == "monthly":
+        n_periods = 240
+        dates = pd.date_range("2004-01-31", periods=n_periods, freq="ME")
+        ann = 12.0
+        mkt_mean, mkt_sd = 0.008, 0.042
+        fac_mean, fac_sd = 0.002, 0.022
+        idio_sd = 0.032
+    else:
+        n_periods = 756
+        dates = pd.bdate_range("2018-01-02", periods=n_periods)
+        ann = 252.0
+        mkt_mean, mkt_sd = 0.0006, 0.008
+        fac_mean, fac_sd = 0.0001, 0.0035
+        idio_sd = 0.007
 
     ff5 = pd.DataFrame(
         {
-            "Mkt-RF": rng.normal(0.0006, 0.008, size=n_days),
-            "SMB": rng.normal(0.0001, 0.004, size=n_days),
-            "HML": rng.normal(0.0001, 0.004, size=n_days),
-            "RMW": rng.normal(0.00015, 0.003, size=n_days),
-            "CMA": rng.normal(0.0001, 0.003, size=n_days),
+            "Mkt-RF": rng.normal(mkt_mean, mkt_sd, size=n_periods),
+            "SMB": rng.normal(fac_mean, fac_sd, size=n_periods),
+            "HML": rng.normal(fac_mean, fac_sd, size=n_periods),
+            "RMW": rng.normal(fac_mean, fac_sd * 0.85, size=n_periods),
+            "CMA": rng.normal(fac_mean, fac_sd * 0.85, size=n_periods),
         },
         index=dates,
     )
@@ -58,8 +72,8 @@ def _make_synthetic_industry_panel(
             rng.normal(0.0, 0.25, size=n_industries),
         ]
     )
-    idio = rng.normal(0.0, 0.007, size=(n_days, n_industries))
-    rets = ff5.to_numpy() @ betas.T + idio + (rf_annual.to_numpy()[:, None] / 252.0)
+    idio = rng.normal(0.0, idio_sd, size=(n_periods, n_industries))
+    rets = ff5.to_numpy() @ betas.T + idio + (rf_annual.to_numpy()[:, None] / ann)
     rets[0, :] = 0.0
     prices = pd.DataFrame(
         100.0 * np.cumprod(1.0 + rets, axis=0),
@@ -76,22 +90,23 @@ def _make_synthetic_industry_panel(
 def _load_panel(
     n_industries: Literal[10, 30, 49],
     *,
+    freq: Literal["daily", "monthly"],
     offline: bool,
     start: str,
 ) -> MarketData:
     if offline:
-        return _make_synthetic_industry_panel(n_industries)
+        return _make_synthetic_industry_panel(n_industries, freq=freq)
     try:
         return pq.load_fama_french_industries(
             n_industries=n_industries,
-            freq="daily",
+            freq=freq,
             weighting="value",
             start=start,
             factors="ff5",
         )
     except RuntimeError as exc:
         print(f"[Offline fallback for {n_industries} industries: {exc}]")
-        return _make_synthetic_industry_panel(n_industries)
+        return _make_synthetic_industry_panel(n_industries, freq=freq)
 
 
 def main() -> None:
@@ -104,11 +119,19 @@ def main() -> None:
         help="Use deterministic synthetic data instead of fetching from Kenneth French.",
     )
     parser.add_argument(
+        "--freq",
+        choices=("daily", "monthly"),
+        default="daily",
+        help="Return cadence to benchmark ('daily' or 'monthly').",
+    )
+    parser.add_argument(
         "--start",
         default="2010-01-01",
         help="Start date YYYY-MM-DD when fetching live Kenneth French data.",
     )
     args = parser.parse_args()
+    freq: Literal["daily", "monthly"] = args.freq
+    lookback = 120 if freq == "monthly" else 252
 
     mean_variance = StrategyPipeline(
         allocator=MarkowitzAllocator(objective=ObjectiveFunction.MAX_RETURN),
@@ -133,11 +156,12 @@ def main() -> None:
 
     last_report = None
     for n_ind in (10, 30, 49):
-        data = _load_panel(n_ind, offline=args.offline, start=args.start)
+        data = _load_panel(n_ind, freq=freq, offline=args.offline, start=args.start)
         report = pq.compare(
             data,
             strategies=strategies,
             rebalance="ME",
+            lookback=lookback,
             cost_bps=10.0,
         )
         last_report = report
