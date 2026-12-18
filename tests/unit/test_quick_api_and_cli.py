@@ -1,0 +1,242 @@
+"""Unit tests for the PyAlloq Express API, datasets, presets, CLI, and starter examples."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import pyalloq as pq
+from pyalloq import (
+    BacktestResult,
+    BaseAllocator,
+    EqualWeightAllocator,
+    HERCAllocator,
+    MarketData,
+    OptimizationResult,
+    QuickBacktestResult,
+    QuickComparisonResult,
+    StrategyPipeline,
+)
+from pyalloq.cli import main as cli_main
+from pyalloq.presets import STRATEGY_REGISTRY
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_market_data_from_prices_and_csv(tmp_path: Path) -> None:
+    dates = ["2023-01-04", "2023-01-02", "2023-01-03"]
+    df = pd.DataFrame(
+        {"AAA": [101.0, 100.0, 100.5], "BBB": [52.0, 50.0, 51.0]},
+        index=dates,
+    )
+    md = MarketData.from_prices(df, sectors={"AAA": "Tech", "BBB": "Bonds"})
+    assert isinstance(md.prices.index, pd.DatetimeIndex)
+    assert md.prices.index.is_monotonic_increasing
+    assert md.assets == ["AAA", "BBB"]
+    assert md.cross_sectional is not None
+    assert md.cross_sectional.loc["AAA", "sector"] == "Tech"
+
+    csv_path = tmp_path / "prices.csv"
+    df.to_csv(csv_path)
+    md_csv = pq.from_csv(csv_path, sectors={"AAA": "Tech", "BBB": "Bonds"})
+    assert isinstance(md_csv.prices.index, pd.DatetimeIndex)
+    assert md_csv.assets == ["AAA", "BBB"]
+
+    with pytest.raises(ValueError, match="non-empty"):
+        MarketData.from_prices(pd.DataFrame())
+
+
+def test_load_sample_etfs_deterministic() -> None:
+    d1 = pq.load_sample_etfs(n_days=120, seed=42)
+    d2 = pq.load_sample_data(n_days=120, seed=42)
+    assert d1.assets == ["SPY", "QQQ", "TLT", "GLD", "EFA", "VNQ"]
+    assert d1.prices.shape == (120, 6)
+    assert d1.cross_sectional is not None
+    assert "sector" in d1.cross_sectional.columns
+    pd.testing.assert_frame_equal(d1.prices, d2.prices)
+
+    with pytest.raises(ValueError, match="at least 2"):
+        pq.load_sample_etfs(n_days=1)
+
+
+def test_list_strategies_and_make_pipeline() -> None:
+    all_df = pq.list_strategies()
+    assert set(all_df["strategy"]) == set(STRATEGY_REGISTRY.keys())
+    assert pq.catalog().equals(all_df)
+
+    beg_df = pq.list_strategies(level="beginner")
+    assert not beg_df.empty
+    assert set(beg_df["level"]) == {"beginner"}
+
+    with pytest.raises(ValueError, match="Unknown level"):
+        pq.list_strategies(level="phd")  # type: ignore[arg-type]
+
+    for preset_name in STRATEGY_REGISTRY:
+        pipe = pq.make_pipeline(preset_name)
+        assert isinstance(pipe, StrategyPipeline)
+
+    custom_pipe = pq.make_pipeline(EqualWeightAllocator())
+    assert isinstance(custom_pipe, StrategyPipeline)
+    assert pq.make_pipeline(custom_pipe) is custom_pipe
+
+    with pytest.raises(ValueError, match="Unknown strategy preset"):
+        pq.make_pipeline("non_existent_strategy")
+
+
+def test_herc_optional_tickers() -> None:
+    data = pq.load_sample_etfs(n_days=90)
+    herc = HERCAllocator()
+    pipe = pq.make_pipeline(herc)
+    weights = pipe.generate_weights(data)
+    assert np.isclose(weights.sum(), 1.0, atol=1e-4)
+    assert list(weights.index) == data.assets
+
+
+@pytest.mark.parametrize(
+    "preset",
+    ["equal_weight", "inverse_vol", "risk_parity", "hrp", "min_vol"],
+)
+def test_allocate_presets_with_market_data_and_dataframe(preset: str) -> None:
+    data = pq.load_sample_etfs(n_days=150)
+    w_md = pq.allocate(data, strategy=preset)
+    w_df = pq.allocate(data.prices, strategy=preset)
+    assert list(w_md.index) == data.assets
+    assert np.isclose(w_md.sum(), 1.0, atol=1e-4)
+    assert np.all(w_md >= -1e-6)
+    pd.testing.assert_series_equal(w_md, w_df, atol=1e-6)
+
+
+def test_to_shares_from_series_and_optimization_result() -> None:
+    data = pq.load_sample_etfs(n_days=60)
+    w = pq.allocate(data, strategy="equal_weight")
+    orders_series = pq.to_shares(w, data, capital=50_000.0)
+    assert orders_series.total_portfolio_value == 50_000.0
+    assert orders_series.leftover_cash >= 0.0
+    assert sum(orders_series.shares.values()) > 0
+
+    opt_res = OptimizationResult(weights=w, status="OPTIMAL")
+    orders_opt = pq.to_shares(opt_res, data.prices, capital=50_000.0)
+    assert orders_opt.shares == orders_series.shares
+
+
+def test_quick_backtest_and_tearsheet(tmp_path: Path) -> None:
+    data = pq.load_sample_etfs(n_days=120)
+    res = pq.backtest(data, strategy="hrp", rebalance="ME", cost_bps=10.0)
+    assert isinstance(res, QuickBacktestResult)
+    assert isinstance(res, BacktestResult)
+    assert not res.summary().empty
+    pd.testing.assert_frame_equal(res.summary(), res["tear_sheet"])
+
+    orders = res.to_shares(capital=100_000.0)
+    assert sum(orders.shares.values()) > 0
+
+    html_path = tmp_path / "bt.html"
+    html = res.to_html(path=html_path)
+    assert html_path.exists()
+    assert "<html" in html.lower()
+
+    fig = res.plot()
+    assert len(fig.data) > 0
+
+    with pytest.raises(ValueError, match="smaller than the number of price rows"):
+        pq.backtest(data, strategy="hrp", lookback=252)
+
+
+def test_quick_compare_with_custom_allocator(tmp_path: Path) -> None:
+    class SimpleInvVol(BaseAllocator):
+        requires_cov = False
+        requires_returns = False
+
+        def allocate(
+            self,
+            data: MarketData,
+            cov_matrix: pd.DataFrame | None = None,
+            expected_returns: pd.Series | None = None,
+            **kwargs: Any,
+        ) -> OptimizationResult:
+            vols = data.prices.pct_change().dropna().std()
+            inv = 1.0 / vols.replace(0.0, np.nan).fillna(1.0)
+            return OptimizationResult(weights=inv / inv.sum(), status="OPTIMAL")
+
+    data = pq.load_sample_etfs(n_days=120)
+    report = pq.compare(
+        data,
+        strategies={
+            "Equal Weight": "equal_weight",
+            "HRP": "hrp",
+            "Custom InvVol": SimpleInvVol(),
+        },
+        rebalance="ME",
+    )
+    assert isinstance(report, QuickComparisonResult)
+    summary = report.summary()
+    assert list(summary.index) == ["Equal Weight", "HRP", "Custom InvVol"]
+
+    html_path = tmp_path / "cmp.html"
+    html = report.to_html(path=html_path)
+    assert html_path.exists()
+    assert "<html" in html.lower()
+
+    fig = report.plot()
+    assert len(fig.data) > 0
+
+
+def test_cli_commands(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli_main(["list", "--level", "beginner"]) == 0
+    out_list = capsys.readouterr().out
+    assert "risk_parity" in out_list
+    assert "multi_period" not in out_list
+
+    demo_html = tmp_path / "demo.html"
+    assert cli_main(["demo", "--output", str(demo_html)]) == 0
+    assert demo_html.exists()
+    out_demo = capsys.readouterr().out
+    assert "PyAlloq Offline ETF Demo" in out_demo
+
+    bt_html = tmp_path / "cli_bt.html"
+    assert (
+        cli_main(
+            ["backtest", "--sample", "--strategy", "hrp", "--output", str(bt_html)]
+        )
+        == 0
+    )
+    assert bt_html.exists()
+    out_bt = capsys.readouterr().out
+    assert "Latest Target Weights" in out_bt
+
+    assert cli_main(["backtest"]) == 2
+
+
+@pytest.mark.parametrize(
+    "script_name",
+    [
+        "01_first_portfolio.py",
+        "02_backtest_and_compare.py",
+        "03_real_world_constraints.py",
+        "04_custom_strategy.py",
+    ],
+)
+def test_beginner_examples_run_offline(script_name: str, tmp_path: Path) -> None:
+    script_path = REPO_ROOT / "examples" / script_name
+    proc = subprocess.run(
+        [sys.executable, str(script_path)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"{script_name} failed:\n{proc.stderr}"
+
+
+def test_quickstart_notebook_valid_nbformat() -> None:
+    nb_path = REPO_ROOT / "examples" / "00_quickstart.ipynb"
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    assert nb["nbformat"] == 4
+    assert len(nb["cells"]) >= 6

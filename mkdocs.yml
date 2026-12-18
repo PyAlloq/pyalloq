@@ -107,6 +107,7 @@ nav:
   - Getting Started:
       - getting-started/installation.md
       - getting-started/quickstart.md
+      - Choosing a Strategy: getting-started/choosing-a-strategy.md
   - Architecture:
       - architecture/system-overview.md
       - architecture/data-and-execution-flows.md
@@ -117,27 +118,31 @@ nav:
       - concepts/market-data.md
       - concepts/swapping-components.md
   - User Guide:
-      - user-guide/data-connectors.md
-      - user-guide/return-estimators.md
-      - user-guide/covariance-estimators.md
-      - user-guide/allocators.md
-      - user-guide/institutional-and-orthogonal.md
-      - user-guide/multi-period-optimization.md
-      - user-guide/deep-learning.md
-      - user-guide/reinforcement-learning.md
-      - user-guide/strategy-pipeline.md
-      - user-guide/backtesting.md
-      - user-guide/feature-engineering.md
-      - user-guide/monte-carlo-simulation.md
-      - user-guide/visualization.md
-      - user-guide/agents.md
-      - user-guide/agents-byom.md
-      - user-guide/agents-leakage-and-limitations.md
-      - user-guide/agents-concurrency.md
-      - user-guide/document-corpus.md
-      - user-guide/agent-observability.md
-      - user-guide/benchmark-arena.md
-      - user-guide/code-evolution.md
+      - Essentials:
+          - user-guide/data-connectors.md
+          - user-guide/allocators.md
+          - user-guide/strategy-pipeline.md
+          - user-guide/backtesting.md
+          - user-guide/visualization.md
+      - Estimators & Analysis:
+          - user-guide/return-estimators.md
+          - user-guide/covariance-estimators.md
+          - user-guide/feature-engineering.md
+          - user-guide/monte-carlo-simulation.md
+          - user-guide/benchmark-arena.md
+      - Institutional & Multi-Period:
+          - user-guide/institutional-and-orthogonal.md
+          - user-guide/multi-period-optimization.md
+      - Deep Learning, RL & Agents:
+          - user-guide/deep-learning.md
+          - user-guide/reinforcement-learning.md
+          - user-guide/agents.md
+          - user-guide/agents-byom.md
+          - user-guide/agents-leakage-and-limitations.md
+          - user-guide/agents-concurrency.md
+          - user-guide/document-corpus.md
+          - user-guide/agent-observability.md
+          - user-guide/code-evolution.md
   - Mathematics:
       - mathematics/notation-glossary.md
       - mathematics/portfolio-theory.md

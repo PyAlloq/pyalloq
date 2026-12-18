@@ -220,3 +220,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local example outputs
+examples_output/
+pyalloq_demo_report.html

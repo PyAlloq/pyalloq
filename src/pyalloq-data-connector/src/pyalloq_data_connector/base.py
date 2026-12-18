@@ -36,14 +36,16 @@ class BaseDataClient(ABC):
     def get_market_data(
         self,
         tickers: list[str],
-        start: dt.datetime,
-        end: dt.datetime,
+        start: dt.datetime | dt.date | str,
+        end: dt.datetime | dt.date | str,
     ) -> MarketData:
         """
         The orchestrator method. Standardizes whatever chaotic data the vendor
         returns into mathematically pure T x N matrices, perfectly aligned in time.
         """
-        raw_dict = self.fetch_raw_data(tickers, start, end)
+        start_dt = pd.Timestamp(start).to_pydatetime()
+        end_dt = pd.Timestamp(end).to_pydatetime()
+        raw_dict = self.fetch_raw_data(tickers, start_dt, end_dt)
 
         closes, volumes, opens, highs, lows = {}, {}, {}, {}, {}
         all_dates = pd.DatetimeIndex([])

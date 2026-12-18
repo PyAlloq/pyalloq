@@ -86,6 +86,9 @@ Homepage = "https://github.com/PyAlloq/pyalloq"
 Repository = "https://github.com/PyAlloq/pyalloq"
 Issues = "https://github.com/PyAlloq/pyalloq/issues"
 
+[project.scripts]
+pyalloq = "pyalloq.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
