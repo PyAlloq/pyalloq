@@ -34,6 +34,7 @@ from pyalloq_data_connector.exogenous_base import (
 )
 from pyalloq_data_connector.finnhub import FinnhubClient
 from pyalloq_data_connector.fundamentals import EDGARSharesOutstandingClient
+from pyalloq_data_connector.ken_french import KenFrenchClient
 from pyalloq_data_connector.mappers import (
     BaseEntityMapper,
     EDGARCIKMapper,
@@ -78,6 +79,7 @@ __all__ = [
     "FinnhubClient",
     "FinnhubNewsClient",
     "InstitutionalCreditAdapter",
+    "KenFrenchClient",
     "LocalDocumentClient",
     "NYFedPlumbingClient",
     "OFRFundingClient",

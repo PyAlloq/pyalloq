@@ -1,153 +1,124 @@
 # Quickstart
 
-This guide walks you through building and backtesting a complete portfolio strategy end-to-end.
+This guide walks you through PyAlloq in two stages:
+
+1. **Part 1 — Express API (60 seconds):** One-line functions (`allocate`, `backtest`, `compare`) with zero boilerplate.
+2. **Part 2 — Modular API:** Wiring your own `StrategyPipeline` and `WalkForwardEngine` when you need custom estimators or constraints.
 
 ---
 
-## Step 1 — Fetch Market Data
+## Part 1 — Express API (60 Seconds)
 
-Use a data connector to download prices. All connectors return a standardized `MarketData` object.
+### Step 1 — Load Market Data
+
+You can start offline with the built-in 6-ETF dataset, wrap any `pandas.DataFrame` of prices, load a CSV, or download from Yahoo Finance:
 
 ```python
-from pyalloq_data_connector.yahoo_finance import YahooFinanceClient
+import pyalloq as pq
 
-client = YahooFinanceClient()
-data = client.get_market_data(
-    tickers=["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA"],
-    start="2020-01-01",
-    end="2024-01-01",
+# Option A: Built-in offline 6-ETF sample (SPY, QQQ, TLT, GLD, EFA, VNQ)
+data = pq.load_sample_etfs()
+
+# Option B: On-demand Fama-French Industry Portfolios (10, 30, or 49) + FF5 factors & RF
+# (cached locally in ~/.cache/pyalloq/ken_french; nothing bundled in the wheel)
+# data = pq.load_fama_french_industries(10, start="2010-01-01")
+
+# Option C: Download from Yahoo Finance
+# data = pq.load_yahoo(["SPY", "QQQ", "TLT", "GLD"], start="2020-01-01")
+
+# Option D: Wrap your own pandas DataFrame or CSV
+# data = pq.from_prices(prices_df)
+# data = pq.from_csv("prices.csv")
+
+print(data.assets)        # ['SPY', 'QQQ', 'TLT', 'GLD', 'EFA', 'VNQ']
+print(data.prices.shape)  # (756, 6)
+```
+
+### Step 2 — Compute Portfolio Weights & Integer Share Orders
+
+Pick any built-in strategy preset (call `pq.list_strategies()` to see all options):
+
+```python
+weights = pq.allocate(data, strategy="risk_parity")
+print(weights.round(4))
+
+# Convert continuous weights into integer share counts for a $100,000 account
+orders = pq.to_shares(weights, data, capital=100_000)
+print(orders.shares)
+print(f"Leftover cash: ${orders.leftover_cash:.2f}")
+```
+
+### Step 3 — Run a Walk-Forward Backtest
+
+`pq.backtest()` runs a zero-lookahead rolling walk-forward simulation with transaction costs:
+
+```python
+result = pq.backtest(data, strategy="hrp", rebalance="ME", cost_bps=10.0)
+print(result.summary())
+```
+
+Export an interactive HTML tear sheet or display it in a notebook:
+
+```python
+result.to_html("hrp_tearsheet.html")
+# result.plot().show()  # opens interactive Plotly figure
+```
+
+### Step 4 — Compare Multiple Strategies Side by Side
+
+Always benchmark your strategy against simple baselines like `equal_weight` and `risk_parity`:
+
+```python
+report = pq.compare(
+    data,
+    strategies=["equal_weight", "risk_parity", "hrp", "min_vol"],
+    rebalance="ME",
+    cost_bps=10.0,
+)
+print(report.summary())
+report.to_html("strategy_comparison.html")
+```
+
+---
+
+## Part 2 — Graduating to the Modular API
+
+When you want custom return/covariance estimators, weight bounds, sector caps, or specialized backtest splitters, wire `StrategyPipeline` and `WalkForwardEngine` directly. Every core class can be imported straight from `pyalloq`:
+
+```python
+from pyalloq import (
+    FlatBpsCostModel,
+    JamesSteinReturnEstimator,
+    LedoitWolfShrinkage,
+    MarkowitzAllocator,
+    ObjectiveFunction,
+    RollingWindowSplitter,
+    StrategyPipeline,
+    WalkForwardEngine,
+    load_sample_etfs,
 )
 
-print(data.assets)   # ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA']
-print(data.prices.shape)  # (1006, 5)
-```
+data = load_sample_etfs()
 
----
-
-## Step 2 — Choose an Allocator
-
-Pick any allocator from `pyalloq.classical.optimizers` or `pyalloq.ml.optimizers`. Every allocator implements the same `BaseAllocator` interface.
-
-```python
-from pyalloq.classical.optimizers.risk_parity import RiskParityAllocator
-
-allocator = RiskParityAllocator(tickers=data.assets)
-```
-
----
-
-## Step 3 — Build a Strategy Pipeline
-
-`StrategyPipeline` wires together your **return estimator**, **covariance estimator**, and **allocator**. Defaults are EWMA returns and empirical covariance.
-
-```python
-from pyalloq_core.pipeline import StrategyPipeline
-
-pipeline = StrategyPipeline(allocator=allocator)
-```
-
-To customize the estimators:
-
-```python
-from pyalloq.classical.estimators.covariance.ledoit_wolf import LedoitWolfShrinkage
-from pyalloq.classical.estimators.returns.classical.james_stein import JamesSteinReturnEstimator
-
+# Customize estimator + allocator + constraints
 pipeline = StrategyPipeline(
-    allocator=allocator,
+    allocator=MarkowitzAllocator(
+        objective=ObjectiveFunction.MAX_SHARPE,
+        weight_bounds=(0.05, 0.35),
+    ),
     returns_estimator=JamesSteinReturnEstimator(),
     cov_estimator=LedoitWolfShrinkage(),
 )
-```
 
----
-
-## Step 4 — Run a Walk-Forward Backtest
-
-`WalkForwardEngine` runs your pipeline on rolling windows of historical data, rebalancing at a specified frequency, and accounts for transaction costs.
-
-```python
-from pyalloq_backtest.engine import WalkForwardEngine
-
+# Customize rolling window and transaction cost model
 engine = WalkForwardEngine(
     pipeline=pipeline,
-    rebalance_freq="ME",  # Monthly rebalancing
+    splitter=RollingWindowSplitter(lookback_window=252),
+    cost_model=FlatBpsCostModel(bps=10.0),
+    rebalance_freq="ME",
 )
 
 results = engine.run(data)
-```
-
----
-
-## Step 5 — Inspect Results
-
-The engine returns a dictionary with portfolio returns, daily weights, and a performance tear sheet.
-
-```python
-print(results["tear_sheet"])
-```
-
-```
-                       Value
-total_return            1.23
-annualized_return       0.21
-annualized_volatility   0.14
-sharpe_ratio            1.45
-maximum_drawdown       -0.18
-calmar_ratio            1.17
-```
-
-You can also access the raw returns and weight history:
-
-```python
-portfolio_returns = results["returns"]     # pd.Series
-weight_history    = results["weights"]     # pd.DataFrame
-```
-
----
-
-## Step 6 — Convert Continuous Weights into Integer Share Orders
-
-When ready to execute live trades, use `DiscreteShareAllocator` to convert your latest target weights into exact integer share counts and residual cash:
-
-```python
-from pyalloq import DiscreteShareAllocator
-
-latest_weights = pipeline.generate_weights(data)
-disc = DiscreteShareAllocator(total_portfolio_value=100_000.0)
-allocation = disc.allocate(latest_weights, latest_prices=data, method="greedy")
-
-print(allocation.shares)         # {'AAPL': 112, 'MSFT': 54, ...}
-print(allocation.leftover_cash)  # Remaining uninvested cash
-```
-
----
-
-## Complete Example
-
-```python
-from pyalloq_data_connector.yahoo_finance import YahooFinanceClient
-from pyalloq.classical.optimizers.risk_parity import RiskParityAllocator
-from pyalloq.classical.estimators.covariance.ledoit_wolf import LedoitWolfShrinkage
-from pyalloq_core.pipeline import StrategyPipeline
-from pyalloq_backtest.engine import WalkForwardEngine
-
-# 1. Fetch data
-data = YahooFinanceClient().get_market_data(
-    tickers=["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA"],
-    start="2020-01-01",
-    end="2024-01-01",
-)
-
-# 2. Build pipeline
-pipeline = StrategyPipeline(
-    allocator=RiskParityAllocator(tickers=data.assets),
-    cov_estimator=LedoitWolfShrinkage(),
-)
-
-# 3. Run backtest
-results = WalkForwardEngine(pipeline=pipeline, rebalance_freq="ME").run(data)
-
-# 4. Review performance
 print(results["tear_sheet"])
 ```
 
@@ -155,6 +126,7 @@ print(results["tear_sheet"])
 
 ## Next Steps
 
-- [Concepts: Building Blocks](../concepts/building-blocks.md) — Understand the full architecture
-- [Swapping Components](../concepts/swapping-components.md) — Experiment with different strategies
-- [All Allocators](../user-guide/allocators.md) — See every available allocator
+- [Choosing a Strategy](choosing-a-strategy.md) — Plain-English decision tree for picking an allocator
+- [Concepts: Building Blocks](../concepts/building-blocks.md) — How `MarketData`, estimators, and allocators fit together
+- [Swapping Components](../concepts/swapping-components.md) — Experiment with different estimators and constraints
+- [All Allocators](../user-guide/allocators.md) — Detailed reference for every allocator

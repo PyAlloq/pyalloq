@@ -2,6 +2,9 @@
 
 Allocators solve for optimal portfolio weights given market data, a covariance matrix, and optionally expected returns. All allocators implement `BaseAllocator` and can be dropped into any `StrategyPipeline`.
 
+!!! tip "Not sure which allocator to pick?"
+    Check the [Choosing a Strategy](../getting-started/choosing-a-strategy.md) decision guide or call `pyalloq.list_strategies()` in Python for a plain-English table of beginner, intermediate, and advanced presets.
+
 ---
 
 ## Classical Allocators

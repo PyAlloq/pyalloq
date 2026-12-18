@@ -6,7 +6,7 @@ from pyalloq.ml.optimizers.hrp import HRPAllocator
 
 
 class HERCAllocator(HRPAllocator):
-    def __init__(self, tickers: list[str]) -> None:
+    def __init__(self, tickers: list[str] | None = None) -> None:
         super().__init__(tickers)
         self.erc_solver = RiskParityAllocator(tickers)
 

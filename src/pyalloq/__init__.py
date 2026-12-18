@@ -1,3 +1,15 @@
+from importlib.metadata import PackageNotFoundError, version
+
+from pyalloq_backtest import (
+    AlmgrenChrissCostModel,
+    BenchmarkSuite,
+    ExpandingWindowSplitter,
+    FlatBpsCostModel,
+    MultiStrategyComparator,
+    ProportionalSpreadCostModel,
+    RollingWindowSplitter,
+    WalkForwardEngine,
+)
 from pyalloq_core import (
     BacktestResult,
     BaseAllocator,
@@ -29,6 +41,8 @@ from pyalloq_core import (
     TaxLotLedger,
     USTaxRules,
 )
+from pyalloq_data_connector import KenFrenchClient, YahooFinanceClient
+from pyalloq_viz import AllocationTearSheet, ComparisonTearSheet
 
 from pyalloq.arena import build_unified_arena
 from pyalloq.classical import (
@@ -90,6 +104,12 @@ from pyalloq.classical import (
     WassersteinDROAllocator,
     compute_minimum_torsion,
 )
+from pyalloq.datasets import (
+    load_fama_french_factors,
+    load_fama_french_industries,
+    load_sample_data,
+    load_sample_etfs,
+)
 from pyalloq.ml import (
     BayesianHRPAllocator,
     HERCAllocator,
@@ -97,11 +117,33 @@ from pyalloq.ml import (
     NCOAllocator,
     SpectralLaplacianHRPAllocator,
 )
+from pyalloq.presets import (
+    StrategyInfo,
+    catalog,
+    list_strategies,
+    make_pipeline,
+)
+from pyalloq.quick import (
+    QuickBacktestResult,
+    QuickComparisonResult,
+    allocate,
+    backtest,
+    compare,
+    from_csv,
+    from_prices,
+    load_yahoo,
+    to_shares,
+)
 
-__version__ = "0.1.0.dev1"
+try:
+    __version__ = version("pyalloq")
+except PackageNotFoundError:
+    __version__ = "0.1.29"
 
 __all__ = [
     "AccountSpec",
+    "AllocationTearSheet",
+    "AlmgrenChrissCostModel",
     "AlphaDecayReturnEstimator",
     "BacktestResult",
     "BaseAllocator",
@@ -111,6 +153,7 @@ __all__ = [
     "BaseScenarioGenerator",
     "BaseViewGenerator",
     "BayesianHRPAllocator",
+    "BenchmarkSuite",
     "BlackLittermanCovarianceEstimator",
     "BlackLittermanEstimator",
     "BlackLittermanReturnEstimator",
@@ -118,6 +161,7 @@ __all__ = [
     "CDaRAllocator",
     "CentralBookOptimizer",
     "CombinatorialConstraintSpec",
+    "ComparisonTearSheet",
     "ConstraintType",
     "CovariateKey",
     "CovariateMode",
@@ -133,8 +177,10 @@ __all__ = [
     "EntropyPoolingAllocator",
     "EntropyWeightedAllocator",
     "EqualWeightAllocator",
+    "ExpandingWindowSplitter",
     "FactorEntropyPoolingAllocator",
     "FeatureProjectionAllocator",
+    "FlatBpsCostModel",
     "FractionalKellyAllocator",
     "GarleanuPedersenAllocator",
     "HERCAllocator",
@@ -144,6 +190,7 @@ __all__ = [
     "ImpliedReturnEstimator",
     "InverseVolatilityAllocator",
     "JamesSteinReturnEstimator",
+    "KenFrenchClient",
     "LedoitWolfShrinkage",
     "MAXSERAllocator",
     "MarketCapWeightAllocator",
@@ -160,6 +207,7 @@ __all__ = [
     "MultiFactorReturnEstimator",
     "MultiPeriodMPCAllocator",
     "MultiPeriodOptimizationResult",
+    "MultiStrategyComparator",
     "NCOAllocator",
     "OLPSAllocator",
     "ObjectiveFunction",
@@ -168,6 +216,9 @@ __all__ = [
     "ParametricPolicyAllocator",
     "PolytopeCenterAllocator",
     "PortfolioState",
+    "ProportionalSpreadCostModel",
+    "QuickBacktestResult",
+    "QuickComparisonResult",
     "RandomAllocator",
     "RandomMatrixTheoryEstimator",
     "RankBasedFGPAllocator",
@@ -176,12 +227,14 @@ __all__ = [
     "ResidualMomentumEstimator",
     "RiskBudgetingAllocator",
     "RiskParityAllocator",
+    "RollingWindowSplitter",
     "ScenarioMarketData",
     "ScheduleFinancingModel",
     "SemiCovariance",
     "SignaturePortfolioAllocator",
     "SpectralLaplacianHRPAllocator",
     "StochasticScenarioMPCAllocator",
+    "StrategyInfo",
     "StrategyPipeline",
     "TaxAwareDirectIndexingAllocator",
     "TaxExecutionSummary",
@@ -190,8 +243,24 @@ __all__ = [
     "USTaxRules",
     "VarianceRiskPremiumEstimator",
     "VolatilityScaledMultiHorizonEstimator",
+    "WalkForwardEngine",
     "WassersteinDROAllocator",
+    "YahooFinanceClient",
     "__version__",
+    "allocate",
+    "backtest",
     "build_unified_arena",
+    "catalog",
+    "compare",
     "compute_minimum_torsion",
+    "from_csv",
+    "from_prices",
+    "list_strategies",
+    "load_fama_french_factors",
+    "load_fama_french_industries",
+    "load_sample_data",
+    "load_sample_etfs",
+    "load_yahoo",
+    "make_pipeline",
+    "to_shares",
 ]

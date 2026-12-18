@@ -4735,7 +4735,7 @@ memory = [
 
 [[package]]
 name = "pyalloq"
-version = "0.1.26"
+version = "0.1.29"
 source = { editable = "." }
 dependencies = [
     { name = "cvxopt", marker = "sys_platform != 'win32'" },
@@ -4874,7 +4874,7 @@ dev = [
 
 [[package]]
 name = "pyalloq-agents"
-version = "0.1.26"
+version = "0.1.29"
 source = { editable = "src/pyalloq-agents" }
 dependencies = [
     { name = "httpx" },
@@ -4962,7 +4962,7 @@ dev = [
 
 [[package]]
 name = "pyalloq-backtest"
-version = "0.1.26"
+version = "0.1.29"
 source = { editable = "src/pyalloq-backtest" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -4994,7 +4994,7 @@ dev = [
 
 [[package]]
 name = "pyalloq-core"
-version = "0.1.26"
+version = "0.1.29"
 source = { editable = "src/pyalloq-core" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -5027,7 +5027,7 @@ dev = [
 
 [[package]]
 name = "pyalloq-data-connector"
-version = "0.1.26"
+version = "0.1.29"
 source = { editable = "src/pyalloq-data-connector" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -5102,7 +5102,7 @@ dev = [
 
 [[package]]
 name = "pyalloq-features"
-version = "0.1.26"
+version = "0.1.29"
 source = { editable = "src/pyalloq-features" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -5150,7 +5150,7 @@ dev = [
 
 [[package]]
 name = "pyalloq-simulation"
-version = "0.1.26"
+version = "0.1.29"
 source = { editable = "src/pyalloq-simulation" }
 dependencies = [
     { name = "arch" },
@@ -5189,7 +5189,7 @@ dev = [
 
 [[package]]
 name = "pyalloq-viz"
-version = "0.1.26"
+version = "0.1.29"
 source = { editable = "src/pyalloq-viz" }
 dependencies = [
     { name = "jinja2" },

@@ -1,5 +1,7 @@
 # PyAlloq Example Scripts
 
+> **New to PyAlloq?** Start with [`examples/`](../examples/README.md) first for 5-line beginner tutorials and a starter Jupyter notebook. This folder contains advanced institutional & frontier-research benchmarks.
+
 This folder contains runnable end-to-end scripts demonstrating `pyalloq` workflows. All scripts include an automatic offline synthetic fallback if live market data APIs (e.g., Yahoo Finance) are unreachable.
 
 ## Available Scripts

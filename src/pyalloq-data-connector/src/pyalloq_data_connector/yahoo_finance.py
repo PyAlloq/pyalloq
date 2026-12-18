@@ -15,7 +15,10 @@ class YahooFinanceClient(BaseDataClient):
         super().__init__(api_key=None)
 
     def fetch_raw_data(
-        self, tickers: list[str], start: dt.datetime, end: dt.datetime
+        self,
+        tickers: list[str],
+        start: dt.datetime | dt.date | str,
+        end: dt.datetime | dt.date | str,
     ) -> dict[str, pd.DataFrame]:
         raw_dict = {}
         for t in tickers:
@@ -31,6 +34,9 @@ class YahooFinanceClient(BaseDataClient):
         return raw_dict
 
     def fetch_historical_prices(
-        self, tickers: list[str], start_date: dt.datetime, end_date: dt.datetime
+        self,
+        tickers: list[str],
+        start_date: dt.datetime | dt.date | str,
+        end_date: dt.datetime | dt.date | str,
     ) -> MarketData:
         return self.get_market_data(tickers, start_date, end_date)

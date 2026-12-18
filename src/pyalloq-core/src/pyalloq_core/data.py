@@ -1,5 +1,6 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
@@ -44,6 +45,70 @@ class MarketData:
         if not self.assets and self.prices is not None and not self.prices.empty:
             self.assets = list(self.prices.columns)
         self.validate_alignment()
+
+    @classmethod
+    def from_prices(
+        cls,
+        prices: pd.DataFrame,
+        *,
+        risk_free_rate: float | pd.Series = 0.0,
+        sectors: Mapping[str, str] | pd.Series | None = None,
+        features: dict[str, pd.DataFrame] | None = None,
+    ) -> "MarketData":
+        """
+        Convenience constructor that wraps a price DataFrame into a validated
+        `MarketData` container (coercing string/date indices to a sorted `DatetimeIndex`).
+        """
+        if not isinstance(prices, pd.DataFrame) or prices.empty:
+            raise ValueError("'prices' must be a non-empty pandas DataFrame.")
+
+        clean_prices = prices.copy()
+        if not isinstance(clean_prices.index, pd.DatetimeIndex):
+            try:
+                clean_prices.index = pd.to_datetime(clean_prices.index)
+            except (TypeError, ValueError):
+                pass
+        clean_prices = clean_prices.sort_index()
+
+        cross_sectional: pd.DataFrame | None = None
+        if sectors is not None:
+            sector_series = (
+                sectors
+                if isinstance(sectors, pd.Series)
+                else pd.Series(dict(sectors), dtype="object")
+            )
+            cross_sectional = pd.DataFrame(
+                {"sector": sector_series.reindex(clean_prices.columns)},
+                index=clean_prices.columns,
+            )
+
+        return cls(
+            prices=clean_prices,
+            features=dict(features) if features is not None else {},
+            cross_sectional=cross_sectional,
+            risk_free_rate=risk_free_rate,
+        )
+
+    @classmethod
+    def from_csv(
+        cls,
+        path: str | Path,
+        *,
+        date_col: str | int = 0,
+        risk_free_rate: float | pd.Series = 0.0,
+        sectors: Mapping[str, str] | pd.Series | None = None,
+        **read_csv_kwargs: Any,
+    ) -> "MarketData":
+        """
+        Loads a wide CSV file of asset prices (dates as index, tickers as columns)
+        directly into a `MarketData` container.
+        """
+        df = pd.read_csv(path, index_col=date_col, parse_dates=True, **read_csv_kwargs)
+        return cls.from_prices(
+            df,
+            risk_free_rate=risk_free_rate,
+            sectors=sectors,
+        )
 
     def validate_alignment(self) -> None:
         """

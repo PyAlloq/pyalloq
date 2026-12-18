@@ -21,6 +21,40 @@ data = client.get_market_data(
 
 ---
 
+## Kenneth French Data Library (`KenFrenchClient`)
+
+Fetch survivorship-bias-free **10, 30, or 49 Industry Portfolios** and **Fama-French 3- or 5-Factor** datasets on demand directly from Dartmouth Tuck (zero bundled data in the wheel; archives are cached locally under `~/.cache/pyalloq/ken_french/`):
+
+```python
+import pyalloq as pq
+
+# 10 (fast demo), 30, or 49 (DeMiguel et al. benchmark) Industry Portfolios
+# Automatically attaches annualized RF -> data.risk_free_rate and FF5 -> data.features["ff5_factors"]
+data = pq.load_fama_french_industries(
+    n_industries=49,
+    freq="daily",       # "daily" or "monthly" (Note: WalkForwardEngine currently uses daily 252 annualization)
+    weighting="value",  # "value" or "equal"
+    start="2005-01-01",
+    factors="ff5",      # "ff5", "ff3", or None
+)
+
+# Compare allocators and inspect Newey-West HAC factor exposures ("alpha vs. factor beta?")
+report = pq.compare(data, strategies=["equal_weight", "risk_parity", "hrp", "min_vol"])
+print(report.factor_exposures("hrp"))
+```
+
+You can also use `KenFrenchClient` directly for raw decimal factor or industry return DataFrames:
+
+```python
+from pyalloq import KenFrenchClient
+
+kf = KenFrenchClient()
+ff5_df = kf.get_factors("ff5", freq="monthly", start="1990-01-01")
+ind49_df = kf.get_industry_returns(49, freq="monthly", weighting="value")
+```
+
+---
+
 ## Alpha Vantage (`AlphaVantageClient`)
 
 Requires a free or premium API key from [alphavantage.co](https://www.alphavantage.co/).
@@ -68,6 +102,40 @@ data = client.get_market_data(
     start="2020-01-01",
     end="2024-01-01",
 )
+```
+
+---
+
+## Kenneth French Data Library (`KenFrenchClient`)
+
+Fetch survivorship-bias-free **10, 30, or 49 Industry Portfolios** and **Fama-French 3- or 5-Factor** datasets on demand directly from Dartmouth Tuck (zero bundled data in the wheel; archives are cached locally under `~/.cache/pyalloq/ken_french/`):
+
+```python
+import pyalloq as pq
+
+# 10 (fast demo), 30, or 49 (DeMiguel et al. benchmark) Industry Portfolios
+# Automatically attaches annualized RF -> data.risk_free_rate and FF5 -> data.features["ff5_factors"]
+data = pq.load_fama_french_industries(
+    n_industries=49,
+    freq="daily",       # "daily" or "monthly" (Note: WalkForwardEngine currently uses daily 252 annualization)
+    weighting="value",  # "value" or "equal"
+    start="2005-01-01",
+    factors="ff5",      # "ff5", "ff3", or None
+)
+
+# Compare allocators and inspect Newey-West HAC factor exposures ("alpha vs. factor beta?")
+report = pq.compare(data, strategies=["equal_weight", "risk_parity", "hrp", "min_vol"])
+print(report.factor_exposures("hrp"))
+```
+
+You can also use `KenFrenchClient` directly for raw decimal factor or industry return DataFrames:
+
+```python
+from pyalloq import KenFrenchClient
+
+kf = KenFrenchClient()
+ff5_df = kf.get_factors("ff5", freq="monthly", start="1990-01-01")
+ind49_df = kf.get_industry_returns(49, freq="monthly", weighting="value")
 ```
 
 ---
