@@ -1,6 +1,14 @@
+import math
+
 import numpy as np
 import pandas as pd
-from pyalloq_backtest.metrics import MetricsTearSheet
+from pyalloq_backtest.benchmark import BacktestTracker
+from pyalloq_backtest.metrics import (
+    MetricsTearSheet,
+    compute_deflated_sharpe_ratio,
+    compute_location_scale_dsr,
+    ledoit_wolf_sharpe_diff,
+)
 
 
 class TestMetrics:
@@ -75,3 +83,70 @@ class TestMetrics:
         sheet = MetricsTearSheet.generate(empty)
         assert sheet.loc["total_return", "Value"] == 0.0
         assert sheet.loc["sharpe_ratio", "Value"] == 0.0
+
+    def test_loss_exceeding_100_percent_does_not_crash(self) -> None:
+        dates = pd.date_range("2020-01-31", periods=5, freq="ME")
+        # Cumulative wealth crosses below zero and stays negative
+        rets = pd.Series([-1.2, 0.1, -0.5, 0.2, -0.1], index=dates)
+        sheet = MetricsTearSheet.generate(rets, risk_free_rate=0.02)
+        vals = sheet["Value"].to_dict()
+
+        assert vals["total_return"] < -1.0
+        assert vals["annualized_return"] == -1.0
+        assert np.isfinite(vals["sharpe_ratio"])
+        assert np.isreal(vals["sharpe_ratio"])
+        assert vals["maximum_drawdown"] <= 0.0
+        for k, v in vals.items():
+            assert not isinstance(v, complex), f"{k} must not be complex"
+
+        # First-period wealth positive, then dips below zero, then flips positive again
+        rets_dip = pd.Series([0.2, -1.5, -2.0, 0.1], index=dates[:4])
+        sheet_dip = MetricsTearSheet.generate(rets_dip, risk_free_rate=0.02)
+        assert sheet_dip.loc["annualized_return", "Value"] == -1.0
+        assert sheet_dip.loc["maximum_drawdown", "Value"] <= -1.0
+
+    def test_standard_arithmetic_sharpe_consistency(self) -> None:
+        rng = np.random.default_rng(7)
+        dates = pd.date_range("2015-01-31", periods=60, freq="ME")
+        rets = pd.Series(rng.normal(0.012, 0.04, size=60), index=dates)
+        rets_b = pd.Series(rng.normal(0.005, 0.03, size=60), index=dates)
+        rf_scalar = 0.03
+        rf_series = pd.Series(
+            np.linspace(0.01, 0.05, len(dates)), index=dates, dtype=float
+        )
+
+        for rf in (rf_scalar, rf_series):
+            rf_per = rf / 12.0
+            excess = rets - rf_per
+            expected_sr = float((excess.mean() / excess.std(ddof=1)) * math.sqrt(12.0))
+            sheet = MetricsTearSheet.generate(rets, risk_free_rate=rf)
+            np.testing.assert_allclose(
+                sheet.loc["sharpe_ratio", "Value"], expected_sr, rtol=1e-10
+            )
+
+            # BacktestTracker uses the same standard Sharpe ratio
+            with BacktestTracker.session(reset=True, restore_on_exit=True) as tracker:
+                rec = tracker.record("strat", rets, risk_free_rate=rf)
+                np.testing.assert_allclose(
+                    rec.annualized_sharpe, expected_sr, rtol=1e-10
+                )
+
+            # Ledoit-Wolf supports both scalar and Series rf (ddof=0 internally)
+            lw = ledoit_wolf_sharpe_diff(rets, rets_b, risk_free_rate=rf)
+            expected_lw_sr = expected_sr * math.sqrt(len(rets) / (len(rets) - 1))
+            np.testing.assert_allclose(lw.sharpe_a, expected_lw_sr, rtol=1e-10)
+
+            # DSR functions agree with each other on standard excess-return Sharpe
+            dsr_classic, sr0_classic = compute_deflated_sharpe_ratio(
+                rets, n_trials=1, risk_free_rate=rf
+            )
+            _dsr_ls, dsr_lo, sr0_ls = compute_location_scale_dsr(
+                rets, n_trials=1, risk_free_rate=rf
+            )
+            np.testing.assert_allclose(dsr_classic, dsr_lo, rtol=1e-10)
+            np.testing.assert_allclose(sr0_classic, sr0_ls, rtol=1e-10)
+            np.testing.assert_allclose(
+                sheet.loc["probabilistic_sharpe_ratio", "Value"],
+                dsr_classic,
+                rtol=1e-10,
+            )

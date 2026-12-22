@@ -44,6 +44,70 @@ class TestReturnEstimators:
         assert np.var(js_returns.values) <= np.var(raw_rets.values) + 1e-6
         assert list(js_returns.index) == sample_assets
 
+    def test_james_stein_shrinkage_scales_with_sample_size_t(self) -> None:
+        assets = ["A", "B", "C", "D", "E"]
+        base_rets = np.array(
+            [
+                [0.03, 0.01, -0.01, 0.02, 0.00],
+                [-0.01, 0.02, 0.03, -0.01, 0.01],
+                [0.02, -0.02, 0.01, 0.03, -0.01],
+                [0.04, 0.00, -0.02, 0.01, 0.02],
+                [0.01, 0.03, 0.00, -0.02, 0.01],
+                [0.02, 0.01, 0.02, 0.00, -0.02],
+                [-0.02, 0.00, 0.01, 0.02, 0.03],
+                [0.03, -0.01, 0.00, 0.01, 0.00],
+                [0.01, 0.02, -0.01, 0.00, 0.02],
+                [0.02, 0.01, 0.01, 0.02, -0.01],
+                [0.00, -0.01, 0.02, 0.01, 0.01],
+                [0.03, 0.02, -0.02, 0.00, 0.01],
+            ],
+            dtype=np.float64,
+        )
+        # Repeat the exact 12-month block 10 times -> identical sample mean, 10x sample size T
+        long_rets = np.tile(base_rets, (10, 1))
+
+        def _to_md(rets: np.ndarray) -> MarketData:
+            prices = np.vstack(
+                [
+                    np.full((1, rets.shape[1]), 100.0),
+                    100.0 * np.cumprod(1.0 + rets, axis=0),
+                ]
+            )
+            dates = pd.date_range("2010-01-31", periods=len(prices), freq="ME")
+            return MarketData(prices=pd.DataFrame(prices, index=dates, columns=assets))
+
+        md_12 = _to_md(base_rets)
+        md_120 = _to_md(long_rets)
+
+        est = JamesSteinReturnEstimator()
+        mu_12 = est.estimate(md_12)
+        mu_120 = est.estimate(md_120)
+
+        raw_ann = pd.Series(base_rets.mean(axis=0) * 12.0, index=assets)
+        grand_mean = float(raw_ann.mean())
+
+        # Compute exact implied shrinkage weights relative to raw mean and grand mean
+        spread_raw = float(np.linalg.norm(raw_ann.to_numpy() - grand_mean))
+        w_12 = 1.0 - float(np.linalg.norm(mu_12.to_numpy() - grand_mean)) / spread_raw
+        w_120 = 1.0 - float(np.linalg.norm(mu_120.to_numpy() - grand_mean)) / spread_raw
+
+        # With T=120 monthly returns, shrinkage weight must NOT saturate at 1.0
+        assert 0.0 < w_120 < 1.0
+        assert w_120 < w_12
+        # Verify exact theoretical formula w = min(max((N - 2) / (T * diff^T Sigma^-1 diff), 0), 1)
+        diff = base_rets.mean(axis=0) - base_rets.mean()
+        cov_120 = np.cov(long_rets, rowvar=False, ddof=1)
+        expected_w_120 = min(
+            max(
+                (len(assets) - 2)
+                / (len(long_rets) * float(diff.T @ np.linalg.pinv(cov_120) @ diff)),
+                0.0,
+            ),
+            1.0,
+        )
+        np.testing.assert_allclose(w_120, expected_w_120, rtol=1e-6)
+        assert not np.allclose(mu_120.to_numpy(), grand_mean)
+
     def test_volatility_scaled_momentum_requires_sufficient_history(
         self, sample_assets: list[str]
     ) -> None:

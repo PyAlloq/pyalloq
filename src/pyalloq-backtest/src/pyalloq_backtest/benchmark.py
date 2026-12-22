@@ -156,24 +156,18 @@ class BacktestTracker:
 
         if isinstance(risk_free_rate, pd.Series):
             aligned_rf = risk_free_rate.reindex(clean.index).ffill().fillna(0.0)
-            rf_annual = float(aligned_rf.mean()) if len(aligned_rf) > 0 else 0.0
+            period_rf: pd.Series | float = aligned_rf / eff_ann
         else:
-            rf_annual = float(risk_free_rate)
+            period_rf = float(risk_free_rate) / eff_ann
 
         if n_obs > 1:
-            vals = clean.to_numpy(dtype=np.float64)
-            cum_ret = float(np.prod(1.0 + vals) - 1.0)
-            n_years = max(n_obs / eff_ann, 1e-4)
-            ann_ret = (
-                float((1.0 + cum_ret) ** (1.0 / n_years) - 1.0)
-                if (1.0 + cum_ret) > 0.0
-                else -1.0
-            )
-            ann_vol = float(np.std(vals, ddof=1) * np.sqrt(eff_ann))
-            ann_sr = (ann_ret - rf_annual) / ann_vol if ann_vol > 1e-12 else 0.0
-            daily_sr = ann_sr / float(np.sqrt(eff_ann))
-            skew_val = float(cast(Any, clean.skew())) if n_obs > 2 else 0.0
-            kurt_val = float(cast(Any, clean.kurtosis())) if n_obs > 3 else 0.0
+            excess = clean - period_rf
+            ex_vals = excess.to_numpy(dtype=np.float64)
+            std_per = float(np.std(ex_vals, ddof=1))
+            daily_sr = float(np.mean(ex_vals)) / std_per if std_per > 1e-12 else 0.0
+            ann_sr = daily_sr * float(np.sqrt(eff_ann))
+            skew_val = float(cast(Any, excess.skew())) if n_obs > 2 else 0.0
+            kurt_val = float(cast(Any, excess.kurtosis())) if n_obs > 3 else 0.0
             skew_val = 0.0 if np.isnan(skew_val) else skew_val
             kurt_val = 0.0 if np.isnan(kurt_val) else kurt_val
         else:

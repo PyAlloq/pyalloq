@@ -307,7 +307,9 @@ class KenFrenchClient:
         """
         Load Kenneth French industry portfolios as a ``MarketData`` object.
 
-        Converts periodic returns into cumulative wealth indices (starting at 100.0).
+        Converts periodic returns into cumulative wealth indices anchored at 100.0
+        one period before ``rets.index[0]`` so that ``MarketData.get_returns()`` recovers
+        every requested period's return including the first.
         When ``factors`` is ``"ff3"`` or ``"ff5"``, attaches annualized ``RF`` to
         ``MarketData.risk_free_rate`` and factor returns (excluding ``RF``) to
         ``MarketData.features[f"{factors}_factors"]``.
@@ -360,20 +362,49 @@ class KenFrenchClient:
                 "Selected date range produced an empty industry return panel."
             )
 
+        first_ts = pd.Timestamp(rets.index[0])
+        anchor_ts = (
+            first_ts - pd.offsets.MonthEnd(1)
+            if freq == "monthly"
+            else first_ts - pd.offsets.BDay(1)
+        )
+        full_index = pd.DatetimeIndex([anchor_ts], name=rets.index.name).append(
+            rets.index
+        )
+
         if dropna_assets:
-            prices = 100.0 * (1.0 + rets).cumprod()
+            wealth = 100.0 * (1.0 + rets).cumprod()
+            anchor_row = pd.DataFrame(
+                100.0,
+                index=pd.DatetimeIndex([anchor_ts], name=rets.index.name),
+                columns=rets.columns,
+                dtype=float,
+            )
+            prices = pd.concat([anchor_row, wealth])
         else:
             price_cols: dict[str, pd.Series] = {}
             for col in rets.columns:
                 s = rets[col].dropna()
                 if s.empty:
                     price_cols[str(col)] = pd.Series(
-                        np.nan, index=rets.index, dtype=float
+                        np.nan, index=full_index, dtype=float
                     )
                 else:
-                    wealth = 100.0 * (1.0 + s).cumprod()
-                    price_cols[str(col)] = wealth.reindex(rets.index)
-            prices = pd.DataFrame(price_cols, index=rets.index)
+                    col_wealth = 100.0 * (1.0 + s).cumprod()
+                    col_series = col_wealth.reindex(full_index)
+                    pos = full_index.get_loc(s.index[0])
+                    assert isinstance(pos, int)
+                    col_series.iloc[pos - 1] = 100.0
+                    price_cols[str(col)] = col_series
+            prices = pd.DataFrame(price_cols, index=full_index)
+
+        if isinstance(risk_free_rate, pd.Series):
+            risk_free_rate = risk_free_rate.reindex(full_index).bfill()
+        if features:
+            features = {
+                k: df_f.reindex(full_index, fill_value=0.0)
+                for k, df_f in features.items()
+            }
 
         return MarketData(
             prices=prices,

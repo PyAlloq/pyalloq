@@ -22,6 +22,26 @@ def _resolve_ann_factor(
     return 252.0
 
 
+def _compute_excess_returns_and_sharpe(
+    clean: pd.Series,
+    risk_free_rate: float | pd.Series,
+    eff_ann: float,
+) -> tuple[pd.Series, float, float, float]:
+    """Compute per-period excess returns, mean, sample std (ddof=1), and periodic Sharpe."""
+    if isinstance(risk_free_rate, pd.Series):
+        aligned_rf = risk_free_rate.reindex(clean.index).ffill().fillna(0.0)
+        period_rf: pd.Series | float = aligned_rf / eff_ann
+    else:
+        period_rf = float(risk_free_rate) / eff_ann
+
+    excess = clean - period_rf
+    ex_vals = excess.to_numpy(dtype=np.float64)
+    mean_per = float(np.mean(ex_vals)) if len(ex_vals) > 0 else 0.0
+    std_per = float(np.std(ex_vals, ddof=1)) if len(ex_vals) > 1 else 0.0
+    sr_per = mean_per / std_per if std_per > 1e-12 else 0.0
+    return excess, mean_per, std_per, sr_per
+
+
 @dataclass(frozen=True, slots=True)
 class SharpeDifferenceResult:
     """Result of paired Ledoit-Wolf (2008) HAC Sharpe-ratio difference test."""
@@ -54,16 +74,18 @@ def ledoit_wolf_sharpe_diff(
     returns_a: pd.Series | np.ndarray,
     returns_b: pd.Series | np.ndarray,
     *,
-    risk_free_rate: float = 0.0,
+    risk_free_rate: float | pd.Series = 0.0,
     ann_factor: float | None = None,
     n_lags: int | None = None,
     alpha: float = 0.05,
 ) -> SharpeDifferenceResult:
     """Two-sided Ledoit-Wolf (2008) HAC test for ``H0: SR_A == SR_B``."""
     eff_ann: float
+    aligned_index: pd.Index | None = None
     if isinstance(returns_a, pd.Series) and isinstance(returns_b, pd.Series):
         aligned = pd.concat([returns_a, returns_b], axis=1, join="inner").dropna()
         eff_ann = _resolve_ann_factor(aligned.iloc[:, 0], ann_factor)
+        aligned_index = aligned.index
         ra = aligned.iloc[:, 0].to_numpy(dtype=np.float64)
         rb = aligned.iloc[:, 1].to_numpy(dtype=np.float64)
     else:
@@ -78,9 +100,22 @@ def ledoit_wolf_sharpe_diff(
         ra, rb = ra[mask], rb[mask]
 
     t_len = len(ra)
-    rf_daily = float(risk_free_rate) / eff_ann
-    exa = ra - rf_daily
-    exb = rb - rf_daily
+    if isinstance(risk_free_rate, pd.Series):
+        if aligned_index is not None:
+            rf_per: np.ndarray | float = (
+                risk_free_rate.reindex(aligned_index)
+                .ffill()
+                .fillna(0.0)
+                .to_numpy(dtype=np.float64)
+                / eff_ann
+            )
+        else:
+            rf_vals = risk_free_rate.dropna().to_numpy(dtype=np.float64)
+            rf_per = float(np.mean(rf_vals)) / eff_ann if len(rf_vals) > 0 else 0.0
+    else:
+        rf_per = float(risk_free_rate) / eff_ann
+    exa = ra - rf_per
+    exb = rb - rf_per
 
     if t_len < 5:
         return SharpeDifferenceResult(
@@ -253,18 +288,12 @@ def compute_minimum_track_record_length(
     if n_obs <= 2:
         return float("inf")
 
-    if isinstance(risk_free_rate, pd.Series):
-        aligned_rf = risk_free_rate.reindex(clean.index).ffill().fillna(0.0)
-        excess = clean - (aligned_rf / eff_ann)
-    else:
-        excess = clean - (float(risk_free_rate) / eff_ann)
-
-    vals = excess.to_numpy(dtype=np.float64)
-    std_daily = float(np.std(vals, ddof=1))
+    excess, _mean_daily, std_daily, sr_daily = _compute_excess_returns_and_sharpe(
+        clean, risk_free_rate, eff_ann
+    )
     if std_daily <= 1e-12:
         return float("inf")
 
-    sr_daily = float(np.mean(vals)) / std_daily
     sr_star_daily = float(target_sharpe) / math.sqrt(eff_ann)
     if sr_daily <= sr_star_daily + 1e-8:
         return float("inf")
@@ -339,29 +368,12 @@ def compute_location_scale_dsr(
     if n_obs <= 2:
         return 0.0, 0.0, float(target_sharpe)
 
-    if isinstance(risk_free_rate, pd.Series):
-        aligned_rf = risk_free_rate.reindex(clean.index).ffill().fillna(0.0)
-        rf_annual = float(aligned_rf.mean()) if len(aligned_rf) > 0 else 0.0
-        excess_daily = clean - (aligned_rf / eff_ann)
-    else:
-        rf_annual = float(risk_free_rate)
-        excess_daily = clean - (rf_annual / eff_ann)
-
-    vals = clean.to_numpy(dtype=np.float64)
-    cum_return = float(np.prod(1.0 + vals) - 1.0)
-    n_years = max(n_obs / eff_ann, 1e-4)
-    ann_ret = (
-        float((1.0 + cum_return) ** (1.0 / n_years) - 1.0)
-        if (1.0 + cum_return) > 0.0
-        else -1.0
+    excess_daily, mean_daily, std_daily, sr_daily = _compute_excess_returns_and_sharpe(
+        clean, risk_free_rate, eff_ann
     )
-    ann_vol = float(np.std(vals, ddof=1) * math.sqrt(eff_ann))
-    if ann_vol <= 1e-12:
-        val = 1.0 if (ann_ret - rf_annual) > 0.0 else 0.0
+    if std_daily <= 1e-12:
+        val = 1.0 if mean_daily > 0.0 else 0.0
         return val, val, float(target_sharpe)
-
-    sr_annual = (ann_ret - rf_annual) / ann_vol
-    sr_daily = sr_annual / math.sqrt(eff_ann)
 
     skew_val = float(cast(Any, excess_daily.skew())) if n_obs > 2 else 0.0
     kurt_val = float(cast(Any, excess_daily.kurtosis())) if n_obs > 3 else 0.0
@@ -443,29 +455,14 @@ def compute_deflated_sharpe_ratio(
     if n_obs <= 2:
         return 0.0, float(target_sharpe)
 
-    if isinstance(risk_free_rate, pd.Series):
-        aligned_rf = risk_free_rate.reindex(clean.index).ffill().fillna(0.0)
-        rf_annual = float(aligned_rf.mean()) if len(aligned_rf) > 0 else 0.0
-    else:
-        rf_annual = float(risk_free_rate)
-
-    vals = clean.to_numpy(dtype=np.float64)
-    cum_return = float(np.prod(1.0 + vals) - 1.0)
-    n_years = max(n_obs / eff_ann, 1e-4)
-    ann_ret = (
-        float((1.0 + cum_return) ** (1.0 / n_years) - 1.0)
-        if (1.0 + cum_return) > 0.0
-        else -1.0
+    excess_daily, mean_daily, std_daily, sr_daily = _compute_excess_returns_and_sharpe(
+        clean, risk_free_rate, eff_ann
     )
-    ann_vol = float(np.std(vals, ddof=1) * math.sqrt(eff_ann))
-    if ann_vol <= 1e-12:
-        return (1.0 if cum_return > 0.0 else 0.0), float(target_sharpe)
+    if std_daily <= 1e-12:
+        return (1.0 if mean_daily > 0.0 else 0.0), float(target_sharpe)
 
-    sr_annual = (ann_ret - rf_annual) / ann_vol
-    sr_daily = sr_annual / math.sqrt(eff_ann)
-
-    skew_val = float(cast(Any, clean.skew())) if n_obs > 2 else 0.0
-    kurt_val = float(cast(Any, clean.kurtosis())) if n_obs > 3 else 0.0
+    skew_val = float(cast(Any, excess_daily.skew())) if n_obs > 2 else 0.0
+    kurt_val = float(cast(Any, excess_daily.kurtosis())) if n_obs > 3 else 0.0
     skew_val = 0.0 if math.isnan(skew_val) else skew_val
     kurt_val = 0.0 if math.isnan(kurt_val) else kurt_val
     pearson_kurt = kurt_val + 3.0
@@ -522,14 +519,11 @@ class MetricsTearSheet:
         clean_returns = portfolio_returns.dropna()
         eff_ann_factor = _resolve_ann_factor(clean_returns, ann_factor)
 
-        daily_rf: pd.Series | float
         if isinstance(risk_free_rate, pd.Series):
             aligned_rf = risk_free_rate.reindex(clean_returns.index).ffill().fillna(0.0)
             rf_annual = float(aligned_rf.mean()) if len(aligned_rf) > 0 else 0.0
-            daily_rf = aligned_rf / eff_ann_factor
         else:
             rf_annual = float(risk_free_rate)
-            daily_rf = rf_annual / eff_ann_factor
 
         metrics: dict[str, float] = {}
 
@@ -563,23 +557,27 @@ class MetricsTearSheet:
             return pd.DataFrame.from_dict(metrics, orient="index", columns=["Value"])
 
         cum_return = (1.0 + clean_returns).cumprod()
-        metrics["total_return"] = float(cum_return.iloc[-1] - 1.0)
+        terminal_wealth = float(cum_return.iloc[-1])
+        metrics["total_return"] = float(terminal_wealth - 1.0)
 
         n_years = max(len(clean_returns) / eff_ann_factor, 1e-4)
-        metrics["annualized_return"] = float(
-            (1.0 + metrics["total_return"]) ** (1.0 / n_years) - 1.0
+        metrics["annualized_return"] = (
+            float(terminal_wealth ** (1.0 / n_years) - 1.0)
+            if (terminal_wealth > 0.0 and bool((cum_return > 0.0).all()))
+            else -1.0
         )
         metrics["annualized_volatility"] = float(
             clean_returns.std() * np.sqrt(eff_ann_factor)
         )
 
-        excess_return = metrics["annualized_return"] - rf_annual
-        metrics["sharpe_ratio"] = float(
-            excess_return / metrics["annualized_volatility"]
-            if metrics["annualized_volatility"] > 0
-            else 0.0
+        excess_daily, mean_daily, std_daily, sr_per = (
+            _compute_excess_returns_and_sharpe(
+                clean_returns, risk_free_rate, eff_ann_factor
+            )
         )
+        metrics["sharpe_ratio"] = float(sr_per * math.sqrt(eff_ann_factor))
 
+        excess_return = metrics["annualized_return"] - rf_annual
         negative_returns = clean_returns[clean_returns < 0]
         downside_vol = float(negative_returns.std() * np.sqrt(eff_ann_factor))
         metrics["sortino_ratio"] = float(
@@ -589,8 +587,17 @@ class MetricsTearSheet:
         )
 
         rolling_max = cum_return.cummax()
-        drawdown = (cum_return - rolling_max) / rolling_max.replace(0.0, np.nan)
-        drawdown = drawdown.fillna(0.0)
+        rm_arr = rolling_max.to_numpy(dtype=np.float64)
+        cr_arr = cum_return.to_numpy(dtype=np.float64)
+        drawdown = pd.Series(
+            np.where(
+                rm_arr > 0.0,
+                (cr_arr - rm_arr) / np.where(rm_arr > 0.0, rm_arr, 1.0),
+                cr_arr - 1.0,
+            ),
+            index=cum_return.index,
+            dtype=np.float64,
+        ).fillna(0.0)
         metrics["maximum_drawdown"] = float(drawdown.min())
 
         metrics["calmar_ratio"] = float(
@@ -603,7 +610,6 @@ class MetricsTearSheet:
         metrics["ulcer_index"] = float(np.sqrt(np.mean(np.square(drawdown.to_numpy()))))
 
         # Omega Ratio above daily risk-free threshold
-        excess_daily = clean_returns - daily_rf
         gains_above = float(excess_daily[excess_daily > 0].sum())
         losses_below = float(np.abs(excess_daily[excess_daily < 0].sum()))
         metrics["omega_ratio"] = (
@@ -634,25 +640,27 @@ class MetricsTearSheet:
         metrics["tail_ratio"] = abs(q_95 / var_95) if abs(var_95) > 1e-12 else 0.0
 
         # Probabilistic Sharpe Ratio (PSR, Bailey & Lopez de Prado)
-        # Uses non-annualized sample Sharpe & target Sharpe over T observations
+        # Uses non-annualized sample excess-return Sharpe & target Sharpe over T observations
         n_obs = len(clean_returns)
-        if n_obs > 2 and metrics["annualized_volatility"] > 1e-12:
-            sr_daily = metrics["sharpe_ratio"] / math.sqrt(eff_ann_factor)
+        if n_obs > 2 and std_daily > 1e-12:
+            sr_daily = sr_per
             sr_star_daily = target_sharpe / math.sqrt(eff_ann_factor)
+            ex_skew_raw = float(cast(Any, excess_daily.skew()))
+            ex_kurt_raw = (
+                float(cast(Any, excess_daily.kurtosis())) if n_obs > 3 else 0.0
+            )
+            ex_skew = 0.0 if math.isnan(ex_skew_raw) else ex_skew_raw
+            ex_kurt = 0.0 if math.isnan(ex_kurt_raw) else ex_kurt_raw
             # Excess kurtosis is pandas .kurtosis(), Pearson kurtosis is kurt + 3
-            pearson_kurt = metrics["kurtosis"] + 3.0
+            pearson_kurt = ex_kurt + 3.0
             denom_sq = (
-                1.0
-                - metrics["skewness"] * sr_daily
-                + ((pearson_kurt - 1.0) / 4.0) * (sr_daily**2)
+                1.0 - ex_skew * sr_daily + ((pearson_kurt - 1.0) / 4.0) * (sr_daily**2)
             )
             denom = math.sqrt(max(denom_sq, 1e-12))
             z_stat = (sr_daily - sr_star_daily) * math.sqrt(n_obs - 1) / denom
             metrics["probabilistic_sharpe_ratio"] = float(norm.cdf(z_stat))
         else:
-            metrics["probabilistic_sharpe_ratio"] = (
-                1.0 if metrics["total_return"] > 0 else 0.0
-            )
+            metrics["probabilistic_sharpe_ratio"] = 1.0 if mean_daily > 0.0 else 0.0
 
         dsr_loc_scale, dsr_loc_only, sr0_ann = compute_location_scale_dsr(
             clean_returns,

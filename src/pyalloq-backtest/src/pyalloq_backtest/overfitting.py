@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData
 from pyalloq_core.results import BacktestResult, MonteCarloResult
+from pyalloq_core.utils import resolve_annualization_factor
 
 
 @dataclass
@@ -74,6 +75,7 @@ class CPCVSplitter:
         embargo_pct: float = 0.01,
         max_paths: int = 250,
         random_state: int | None = 42,
+        ann_factor: float | None = None,
     ) -> None:
         if n_groups < 2:
             raise ValueError("`n_groups` must be >= 2.")
@@ -85,6 +87,9 @@ class CPCVSplitter:
         self.embargo_pct = embargo_pct
         self.max_paths = max_paths
         self.random_state = random_state
+        self.ann_factor: float | None = (
+            float(ann_factor) if ann_factor is not None else None
+        )
 
     @property
     def n_splits(self) -> int:
@@ -308,12 +313,21 @@ class CPCVSplitter:
         block_orders: list[tuple[int, ...]],
         historical_returns: pd.Series | None = None,
         risk_free_rate: float = 0.0,
+        ann_factor: float | None = None,
     ) -> CPCVResult:
-        ann_factor = 252.0
+        eff_ann = (
+            float(ann_factor)
+            if ann_factor is not None
+            else (
+                self.ann_factor
+                if self.ann_factor is not None
+                else resolve_annualization_factor(returns_df)
+            )
+        )
         equity_curves = (1.0 + returns_df).cumprod()
 
-        means = returns_df.mean(axis=0) * ann_factor
-        stds = returns_df.std(axis=0) * np.sqrt(ann_factor)
+        means = returns_df.mean(axis=0) * eff_ann
+        stds = returns_df.std(axis=0) * np.sqrt(eff_ann)
         sharpes = ((means - risk_free_rate) / stds.replace(0.0, np.nan)).fillna(0.0)
 
         running_max = equity_curves.cummax(axis=0)
@@ -324,8 +338,8 @@ class CPCVSplitter:
         hist_eq: pd.Series | None = None
         if historical_returns is not None and len(historical_returns) > 1:
             hist_eq = (1.0 + historical_returns).cumprod()
-            h_std = float(historical_returns.std() * np.sqrt(ann_factor))
-            h_mean = float(historical_returns.mean() * ann_factor)
+            h_std = float(historical_returns.std() * np.sqrt(eff_ann))
+            h_mean = float(historical_returns.mean() * eff_ann)
             hist_sharpe = (h_mean - risk_free_rate) / h_std if h_std > 0 else 0.0
 
         return CPCVResult(
@@ -354,15 +368,56 @@ class PBOEvaluator:
        simulated (`MonteCarloResult`) or scrambled (`CPCVResult`) Sharpe ratios.
     """
 
-    def __init__(self, n_partitions: int = 8, risk_free_rate: float = 0.0) -> None:
+    def __init__(
+        self,
+        n_partitions: int = 8,
+        risk_free_rate: float = 0.0,
+        ann_factor: float | None = None,
+    ) -> None:
         if n_partitions < 2 or n_partitions % 2 != 0:
             raise ValueError("`n_partitions` must be an even integer >= 2.")
         self.n_partitions = n_partitions
         self.risk_free_rate = risk_free_rate
+        self.ann_factor: float | None = (
+            float(ann_factor) if ann_factor is not None else None
+        )
+
+    def _resolve_ann_factor(
+        self,
+        source: pd.DataFrame
+        | pd.Series
+        | np.ndarray
+        | BacktestResult
+        | MonteCarloResult
+        | Sequence[BacktestResult],
+    ) -> float:
+        if self.ann_factor is not None:
+            return self.ann_factor
+        if isinstance(source, (pd.DataFrame, pd.Series)):
+            return resolve_annualization_factor(source)
+        if isinstance(source, BacktestResult):
+            meta_ann = source.metadata.get("ann_factor")
+            if meta_ann is not None:
+                return float(meta_ann)
+            return resolve_annualization_factor(source.returns)
+        if isinstance(source, MonteCarloResult):
+            return resolve_annualization_factor(source.returns_matrix)
+        if (
+            isinstance(source, Sequence)
+            and not isinstance(source, (str, bytes))
+            and len(source) > 0
+        ):
+            first = source[0]
+            if isinstance(first, BacktestResult):
+                return self._resolve_ann_factor(first)
+        return 252.0
 
     @staticmethod
-    def _annualized_sharpes(returns_2d: np.ndarray, rf: float = 0.0) -> np.ndarray:
-        ann_factor = 252.0
+    def _annualized_sharpes(
+        returns_2d: np.ndarray,
+        rf: float = 0.0,
+        ann_factor: float = 252.0,
+    ) -> np.ndarray:
         means = np.nanmean(returns_2d, axis=0) * ann_factor
         stds = np.nanstd(returns_2d, axis=0, ddof=1) * np.sqrt(ann_factor)
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -376,6 +431,7 @@ class PBOEvaluator:
         """
         Calculates exact PBO via Combinatorial Symmetric Cross-Validation (CSCV) across M trials.
         """
+        eff_ann = self._resolve_ann_factor(strategy_returns)
         if isinstance(strategy_returns, pd.DataFrame):
             M_mat = (
                 strategy_returns.dropna(how="all")
@@ -416,8 +472,8 @@ class PBOEvaluator:
             J_is = np.vstack([submatrices[i] for i in is_group_tuple])
             J_oos = np.vstack([submatrices[i] for i in oos_group_tuple])
 
-            R_is = self._annualized_sharpes(J_is, self.risk_free_rate)
-            R_oos = self._annualized_sharpes(J_oos, self.risk_free_rate)
+            R_is = self._annualized_sharpes(J_is, self.risk_free_rate, eff_ann)
+            R_oos = self._annualized_sharpes(J_oos, self.risk_free_rate, eff_ann)
 
             best_m = int(np.argmax(R_is))
             is_best_sr = float(R_is[best_m])
@@ -448,7 +504,7 @@ class PBOEvaluator:
         else:
             slope, intercept = 0.0, float(np.mean(oos_arr))
 
-        full_sharpes = self._annualized_sharpes(M_mat, self.risk_free_rate)
+        full_sharpes = self._annualized_sharpes(M_mat, self.risk_free_rate, eff_ann)
         best_overall_sharpe = float(np.max(full_sharpes))
 
         return PBOResult(
@@ -477,15 +533,21 @@ class PBOEvaluator:
                 val = historical.tear_sheet.loc["sharpe_ratio", "Value"]
                 hist_sr = float(val)  # type: ignore[arg-type]
             else:
+                eff_ann_h = self._resolve_ann_factor(historical)
                 hist_sr = float(
                     self._annualized_sharpes(
-                        historical.returns.to_numpy()[:, None], self.risk_free_rate
+                        historical.returns.to_numpy()[:, None],
+                        self.risk_free_rate,
+                        eff_ann_h,
                     )[0]
                 )
         elif isinstance(historical, pd.Series):
+            eff_ann_h = self._resolve_ann_factor(historical)
             hist_sr = float(
                 self._annualized_sharpes(
-                    historical.dropna().to_numpy()[:, None], self.risk_free_rate
+                    historical.dropna().to_numpy()[:, None],
+                    self.risk_free_rate,
+                    eff_ann_h,
                 )[0]
             )
         else:
@@ -497,9 +559,11 @@ class PBOEvaluator:
                     dtype=np.float64
                 )
             else:
+                eff_ann_s = self._resolve_ann_factor(synthetic)
                 sim_srs = self._annualized_sharpes(
                     synthetic.returns_matrix.to_numpy(dtype=np.float64),
                     self.risk_free_rate,
+                    eff_ann_s,
                 )
         elif isinstance(synthetic, CPCVResult):
             sim_srs = synthetic.sharpe_ratios.to_numpy(dtype=np.float64)

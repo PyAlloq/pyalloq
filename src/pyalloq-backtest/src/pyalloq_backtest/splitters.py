@@ -17,6 +17,13 @@ class BaseWindowSplitter(ABC):
 
 
 class RollingWindowSplitter(BaseWindowSplitter):
+    """Yield rolling windows of ``lookback_window`` price observations (rows).
+
+    Note: ``lookback_window`` counts price rows rather than returns, so
+    ``lookback_window=120`` provides ``119`` periodic returns to estimators.
+    Pass ``121`` when exactly ``120`` returns are required.
+    """
+
     def __init__(self, lookback_window: int = 252, horizon_steps: int = 0) -> None:
         self.lookback_window = lookback_window
         self.horizon_steps = horizon_steps
@@ -38,6 +45,12 @@ class RollingWindowSplitter(BaseWindowSplitter):
 
 
 class ExpandingWindowSplitter(BaseWindowSplitter):
+    """Yield expanding windows containing at least ``min_periods`` price observations (rows).
+
+    Note: ``min_periods`` counts price rows rather than returns, so
+    ``min_periods=120`` provides at least ``119`` periodic returns.
+    """
+
     def __init__(self, min_periods: int = 252, horizon_steps: int = 0) -> None:
         self.min_periods = min_periods
         self.horizon_steps = horizon_steps

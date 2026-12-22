@@ -193,6 +193,9 @@ class MarketData:
     ) -> "MarketData":
         """
         Returns a new MarketData instance safely sliced for a backtest window.
+
+        Note: ``lookback`` counts price observations (rows), not returns, so
+        ``lookback=120`` yields ``119`` periodic returns (pass ``121`` for ``120`` returns).
         """
         sliced_prices = self.prices.loc[:end_date]
         if lookback is not None:

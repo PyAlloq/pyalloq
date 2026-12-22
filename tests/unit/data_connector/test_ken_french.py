@@ -191,12 +191,26 @@ def test_ken_french_market_data_roundtrip_and_factors(tmp_path: Path) -> None:
     assert isinstance(md_daily.risk_free_rate, pd.Series)
     assert np.allclose(md_daily.risk_free_rate.to_numpy(), 0.0002 * 252.0)
 
-    # Cumulative wealth index reproduces original decimal returns on pct_change()
+    # Cumulative wealth index anchored at 100.0 reproduces EVERY decimal return incl. first period
     reconstructed = md_daily.get_returns()
-    assert np.isclose(reconstructed.iloc[0, 0], 0.0055, atol=1e-10)
+    assert len(reconstructed) == 5
+    assert np.isclose(reconstructed.iloc[0, 0], 0.0050, atol=1e-10)
+    assert np.isclose(reconstructed.iloc[1, 0], 0.0055, atol=1e-10)
+    assert np.allclose(md_daily.prices.iloc[0].to_numpy(), 100.0)
 
-    # Monthly RF annualizes by 12
+    # Monthly RF annualizes by 12 and includes base-100 anchor row
     assert len(md_monthly.assets) == 49
+    assert len(md_monthly.prices) == 5  # 1 anchor + 4 months
+    assert md_monthly.prices.index[0] == pd.Timestamp("2023-12-31")
+    assert np.isclose(
+        md_monthly.prices["Ind1"].pct_change().dropna().iloc[0], 0.01, atol=1e-10
+    )
+    # Ind49 had -999 on month 0 (2024-01-31) and starts on 2024-02-29 (1.0% + 0.2*48 + 0.1*1 = 10.7%)
+    assert np.isnan(md_monthly.prices["Ind49"].iloc[0])
+    assert np.isclose(md_monthly.prices["Ind49"].iloc[1], 100.0)
+    assert np.isclose(
+        md_monthly.prices["Ind49"].pct_change().dropna().iloc[0], 0.107, atol=1e-10
+    )
     assert "ff3_factors" in md_monthly.features
     assert isinstance(md_monthly.risk_free_rate, pd.Series)
     assert np.allclose(md_monthly.risk_free_rate.to_numpy(), 0.004 * 12.0)
@@ -204,6 +218,8 @@ def test_ken_french_market_data_roundtrip_and_factors(tmp_path: Path) -> None:
     # factors=None leaves risk_free_rate=0.0 and empty features
     assert md_no_fac.features == {}
     assert md_no_fac.risk_free_rate == 0.0
+    assert len(md_no_fac.get_returns()) == 5
+    assert np.isclose(md_no_fac.get_returns().iloc[0, 0], 0.0050, atol=1e-10)
 
 
 def test_ken_french_disk_cache_and_force_refresh(tmp_path: Path) -> None:
