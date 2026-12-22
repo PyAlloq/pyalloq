@@ -299,7 +299,9 @@ def backtest(
     rebalance:
         Pandas resample frequency string for rebalancing (default ``"ME"`` monthly).
     lookback:
-        Rolling estimation window in trading days (auto-sized for short histories).
+        Rolling estimation window in price observations (rows), not returns
+        (auto-sized for short histories). Because returns require price changes,
+        ``lookback=120`` yields ``119`` periodic returns; pass ``121`` for ``120`` returns.
     cost_bps:
         Flat one-way transaction cost in basis points (default ``10.0`` bps).
     """
@@ -358,7 +360,9 @@ def compare(
     rebalance:
         Rebalance frequency string (default ``"ME"``).
     lookback:
-        Rolling estimation window in trading days (auto-sized for short histories).
+        Rolling estimation window in price observations (rows), not returns
+        (auto-sized for short histories). Because returns require price changes,
+        ``lookback=120`` yields ``119`` periodic returns; pass ``121`` for ``120`` returns.
     cost_bps:
         Flat one-way transaction cost in basis points (default ``10.0`` bps).
     factor_returns:

@@ -254,6 +254,10 @@ def test_classical_estimators_auto_infer_monthly_vs_daily() -> None:
     np.testing.assert_allclose(
         js_auto_d.to_numpy(), js_explicit_d.to_numpy(), rtol=1e-12
     )
+    # Frequency-invariance: daily annualized JS estimate must equal monthly * (252 / 12)
+    np.testing.assert_allclose(
+        js_auto_d.to_numpy(), js_auto_m.to_numpy() * (252.0 / 12.0), rtol=1e-6
+    )
 
     # Explicit override still wins
     forced_cov = LedoitWolfShrinkage(annualization_factor=252.0).estimate(monthly_md)
@@ -298,3 +302,59 @@ def test_quick_api_monthly_demiguel_49_assets() -> None:
     assert len(cmp.summary()) == 4
     exp = cmp.factor_exposures("hrp")
     assert list(exp.index) == ["Alpha", "Mkt-RF", "SMB", "HML", "RMW", "CMA"]
+
+
+def test_pbo_and_cpcv_frequency_aware_annualization() -> None:
+    from pyalloq_backtest.overfitting import CPCVSplitter, PBOEvaluator
+    from pyalloq_core.results import BacktestResult
+
+    rng = np.random.default_rng(42)
+    n_months = 48
+    dates = pd.date_range("2018-01-31", periods=n_months, freq="ME")
+    mat = rng.normal(0.008, 0.035, size=(n_months, 4))
+    df_monthly = pd.DataFrame(mat, index=dates, columns=["S1", "S2", "S3", "S4"])
+
+    pbo_auto = PBOEvaluator(n_partitions=4).evaluate_cscv(df_monthly)
+    pbo_12 = PBOEvaluator(n_partitions=4, ann_factor=12.0).evaluate_cscv(mat)
+    pbo_252 = PBOEvaluator(n_partitions=4, ann_factor=252.0).evaluate_cscv(mat)
+
+    assert pbo_auto.historical_sharpe is not None
+    assert pbo_12.historical_sharpe is not None
+    assert pbo_252.historical_sharpe is not None
+    np.testing.assert_allclose(
+        pbo_auto.historical_sharpe, pbo_12.historical_sharpe, rtol=1e-12
+    )
+    np.testing.assert_allclose(pbo_auto.is_sharpes, pbo_12.is_sharpes, rtol=1e-12)
+    np.testing.assert_allclose(pbo_auto.oos_sharpes, pbo_12.oos_sharpes, rtol=1e-12)
+    np.testing.assert_allclose(
+        pbo_auto.historical_sharpe,
+        pbo_252.historical_sharpe * math.sqrt(12.0 / 252.0),
+        rtol=1e-12,
+    )
+
+    # Sequence[BacktestResult] respects metadata["ann_factor"]
+    bt_list = [
+        BacktestResult(
+            name=col,
+            returns=df_monthly[col],
+            weights=pd.DataFrame(),
+            tear_sheet=pd.DataFrame(),
+            metadata={"ann_factor": 12.0},
+        )
+        for col in df_monthly.columns
+    ]
+    pbo_bt = PBOEvaluator(n_partitions=4).evaluate_cscv(bt_list)
+    np.testing.assert_allclose(
+        pbo_bt.historical_sharpe, pbo_12.historical_sharpe, rtol=1e-12
+    )
+
+    # CPCVSplitter auto-infers 12.0 for monthly returns
+    s_monthly = df_monthly["S1"]
+    cpcv_res = CPCVSplitter(
+        n_groups=4, max_paths=6, random_state=42
+    ).scramble_timelines(s_monthly)
+    expected_hist_sr = float(
+        (s_monthly.mean() / s_monthly.std(ddof=1)) * math.sqrt(12.0)
+    )
+    assert cpcv_res.historical_sharpe is not None
+    np.testing.assert_allclose(cpcv_res.historical_sharpe, expected_hist_sr, rtol=1e-10)

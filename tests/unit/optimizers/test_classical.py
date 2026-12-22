@@ -100,6 +100,64 @@ class TestClassicalOptimizers:
         assert np.isclose(res.weights.sum(), 1.0, atol=1e-4)
         assert np.all(res.weights.values >= -1e-6)
 
+    def test_markowitz_max_sharpe_all_below_rf_holds_cash(
+        self, synthetic_market_data: MarketData, sample_assets: list[str]
+    ) -> None:
+        from pyalloq_backtest import (
+            FlatBpsCostModel,
+            RollingWindowSplitter,
+            WalkForwardEngine,
+        )
+        from pyalloq_core.interfaces import BaseReturnEstimator
+        from pyalloq_core.pipeline import StrategyPipeline
+
+        cov = EmpiricalCovariance().estimate(synthetic_market_data)
+        mu_low = pd.Series([0.01, 0.02, -0.01, 0.00], index=sample_assets)
+        md_rf = MarketData(
+            prices=synthetic_market_data.prices,
+            risk_free_rate=0.05,
+        )
+        allocator = MarkowitzAllocator(
+            tickers=sample_assets, objective=ObjectiveFunction.MAX_SHARPE
+        )
+        res = allocator.allocate(md_rf, cov_matrix=cov, expected_returns=mu_low)
+
+        assert res.status == "ALL_CASH_FALLBACK"
+        assert np.allclose(res.weights.to_numpy(), 0.0)
+        assert res.expected_return == 0.05
+        assert res.volatility == 0.0
+        assert res.sharpe_ratio == 0.0
+
+        # End-to-end WalkForwardEngine holds cash and earns risk-free rate
+        class LowReturnEstimator(BaseReturnEstimator):
+            def estimate(self, data: MarketData, **kwargs) -> pd.Series:
+                return pd.Series(-0.02, index=data.prices.columns)
+
+        dates = pd.date_range("2020-01-31", periods=36, freq="ME")
+        prices = pd.DataFrame(
+            {
+                "A": 100.0 * (1.01 ** np.arange(len(dates))),
+                "B": 100.0 * (1.02 ** np.arange(len(dates))),
+            },
+            index=dates,
+        )
+        md_m = MarketData(prices=prices, risk_free_rate=0.06)
+        pipe = StrategyPipeline(
+            allocator=MarkowitzAllocator(objective=ObjectiveFunction.MAX_SHARPE),
+            returns_estimator=LowReturnEstimator(),
+            cov_estimator=EmpiricalCovariance(),
+        )
+        engine = WalkForwardEngine(
+            pipeline=pipe,
+            splitter=RollingWindowSplitter(lookback_window=12),
+            cost_model=FlatBpsCostModel(bps=0.0),
+            rebalance_freq="ME",
+            track_trial=False,
+        )
+        bt_res = engine.run(md_m)
+        assert not bt_res.returns.empty
+        assert np.allclose(bt_res.returns.to_numpy(), 0.06 / 12.0, atol=1e-12)
+
     def test_risk_parity_equal_risk_contributions(
         self, synthetic_market_data: MarketData, sample_assets: list[str]
     ) -> None:

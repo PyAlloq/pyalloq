@@ -98,6 +98,8 @@ def load_fama_french_industries(
 
     Downloads the public zip archive on first use and caches it locally under
     ``~/.cache/pyalloq/ken_french`` (zero bundled data in the package wheel).
+    Prepends a base-100 anchor price row one period before ``start`` so that
+    ``MarketData.get_returns()`` preserves the first period's return.
     When ``factors`` is ``"ff3"`` or ``"ff5"``, attaches annualized ``RF`` to
     ``MarketData.risk_free_rate`` and factor returns to ``MarketData.features``.
     """

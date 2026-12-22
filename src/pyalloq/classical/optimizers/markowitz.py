@@ -422,8 +422,17 @@ class MarkowitzAllocator(BaseAllocator):
             mu_excess = mu_vals - (0.0 if self.market_neutral else rf)
 
             if np.all(mu_excess <= 0) and not self.market_neutral and np.all(lb >= 0):
-                raise ValueError(
-                    "All expected returns are <= risk-free rate. Max Sharpe undefined."
+                return OptimizationResult(
+                    name=f"Markowitz_{self.objective.name}",
+                    weights=pd.Series(0.0, index=cov_matrix.index),
+                    status="ALL_CASH_FALLBACK",
+                    expected_return=rf,
+                    volatility=0.0,
+                    sharpe_ratio=0.0,
+                    metadata={
+                        "fallback_reason": "all_expected_returns_below_risk_free_rate",
+                        "risk_free_rate": rf,
+                    },
                 )
 
             if not has_custom_sharpe_constraints:

@@ -22,24 +22,29 @@ class JamesSteinReturnEstimator(BaseReturnEstimator):
     ) -> pd.Series:
         returns = data.prices.pct_change().dropna()
         scale_factor = resolve_annualization_factor(returns, self.frequency)
-        hist_mu = returns.mean() * scale_factor
+        per_mu = returns.mean()
+        hist_mu = per_mu * scale_factor
 
         N = len(hist_mu)
-        if N < 3:
+        T = len(returns)
+        if N < 3 or T < 2:
             return hist_mu
 
-        grand_mean = hist_mu.mean()
-        target = np.full(N, grand_mean)
+        # Compute shrinkage in periodic (un-annualized) units with sample size T
+        # so the shrinkage weight is invariant to annualization frequency.
+        per_mu_array = per_mu.to_numpy(dtype=np.float64)
+        grand_mean = float(np.mean(per_mu_array))
+        target = np.full(N, grand_mean, dtype=np.float64)
 
-        cov_matrix = returns.cov() * scale_factor
-        inv_cov = np.linalg.pinv(cov_matrix.values)
+        per_cov = returns.cov().to_numpy(dtype=np.float64)
+        inv_cov = np.linalg.pinv(per_cov)
 
-        denom = (hist_mu.values - target).T @ inv_cov @ (hist_mu.values - target)
+        diff = per_mu_array - target
+        denom = float(T * (diff.T @ inv_cov @ diff))
 
-        w = (N - 2) / denom if denom > 0 else 1.0
+        w = (N - 2) / denom if (np.isfinite(denom) and denom > 0.0) else 1.0
         w = min(max(w, 0.0), 1.0)
 
-        hist_mu_array = hist_mu.to_numpy()
-        shrunk_mu = (1.0 - w) * hist_mu_array + w * target
+        shrunk_per_mu = (1.0 - w) * per_mu_array + w * target
 
-        return pd.Series(shrunk_mu, index=data.prices.columns)
+        return pd.Series(shrunk_per_mu * scale_factor, index=data.prices.columns)
