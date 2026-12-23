@@ -204,7 +204,9 @@ class BaseScenarioGenerator(ABC):
             }
 
     def _simulate_exogenous_features(
-        self, synthetic_returns: np.ndarray
+        self,
+        synthetic_returns: np.ndarray,
+        rng: np.random.Generator | None = None,
     ) -> tuple[dict[str, np.ndarray], dict[str, list[str]]]:
         """
         Synthesizes 3D feature tensors (M, T, K_f) conditioned on synthetic_returns (M, T, N).
@@ -229,8 +231,12 @@ class BaseScenarioGenerator(ABC):
             resid_std = meta["resid_std"].astype(out_dtype)
             initial = meta["initial"].astype(out_dtype)
 
-            noise = np.random.standard_normal(size=(n_paths, horizon, k_f)).astype(
-                out_dtype
+            noise = (
+                rng.standard_normal(size=(n_paths, horizon, k_f)).astype(out_dtype)
+                if rng is not None
+                else np.random.standard_normal(size=(n_paths, horizon, k_f)).astype(
+                    out_dtype
+                )
             )
             dx_sim = dx_mean + np.matmul(R_centered, beta) + noise * resid_std
             feat_paths = initial + np.cumsum(dx_sim, axis=1)

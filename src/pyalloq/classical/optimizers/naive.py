@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
@@ -118,6 +118,9 @@ class RandomAllocator(BaseAllocator):
     """
     Generate random weights that sum to 1 using Dirichlet distribution.
     """
+
+    requires_cov: ClassVar[bool] = False
+    requires_returns: ClassVar[bool] = False
 
     def __init__(
         self, tickers: list[str] | None = None, seed: int | None = None

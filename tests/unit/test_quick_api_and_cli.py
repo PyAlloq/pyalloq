@@ -23,6 +23,8 @@ from pyalloq import (
     OptimizationResult,
     QuickBacktestResult,
     QuickComparisonResult,
+    QuickSimulationResult,
+    ScenarioMarketData,
     StrategyPipeline,
 )
 from pyalloq.cli import main as cli_main
@@ -102,7 +104,7 @@ def test_herc_optional_tickers() -> None:
 
 @pytest.mark.parametrize(
     "preset",
-    ["equal_weight", "inverse_vol", "risk_parity", "hrp", "min_vol"],
+    ["equal_weight", "random", "inverse_vol", "risk_parity", "hrp", "min_vol"],
 )
 def test_allocate_presets_with_market_data_and_dataframe(preset: str) -> None:
     data = pq.load_sample_etfs(n_days=150)
@@ -320,3 +322,93 @@ def test_fama_french_scaling_example_offline(tmp_path: Path) -> None:
     assert "10 Industry Portfolios" in proc.stdout
     assert "49 Industry Portfolios" in proc.stdout
     assert "49-Industry HRP Fama-French 5-Factor Exposures" in proc.stdout
+
+
+def test_quick_simulate_scenarios_and_single_strategy(tmp_path: Path) -> None:
+    daily = pq.load_sample_etfs(n_days=120)
+    scen_1 = pq.simulate(daily, n_paths=50, seed=42)
+    scen_2 = pq.simulate(daily, n_paths=50, seed=42)
+    assert isinstance(scen_1, ScenarioMarketData)
+    assert scen_1.returns.shape == (50, 252, len(daily.assets))
+    np.testing.assert_allclose(scen_1.returns, scen_2.returns)
+
+    monthly_dates = pd.date_range("2020-01-31", periods=48, freq="ME")
+    monthly_prices = pd.DataFrame(
+        100.0
+        * np.cumprod(
+            1.0 + np.random.default_rng(7).normal(0.005, 0.03, (48, 3)), axis=0
+        ),
+        index=monthly_dates,
+        columns=["A", "B", "C"],
+    )
+    monthly_md = pq.from_prices(monthly_prices)
+    scen_m = pq.simulate(monthly_md, n_paths=30, seed=42)
+    assert scen_m.returns.shape == (30, 12, 3)
+
+    sim_res = pq.simulate(daily, strategy="risk_parity", n_paths=40, seed=42)
+    assert isinstance(sim_res, QuickSimulationResult)
+    summary = sim_res.summary()
+    assert list(summary.columns) == ["Value"]
+    assert {
+        "expected_return",
+        "median_return",
+        "p10_return",
+        "p90_return",
+        "cvar_95",
+        "median_sharpe",
+        "median_max_drawdown",
+        "prob_gain",
+        "prob_ruin_20pct",
+    }.issubset(summary.index)
+    fig = sim_res.plot()
+    assert len(fig.data) > 0
+    html_path = tmp_path / "sim.html"
+    html = sim_res.to_html(path=html_path)
+    assert html_path.exists()
+    assert "<html" in html.lower()
+
+    custom_w = {a: 1.0 / len(daily.assets) for a in daily.assets}
+    sim_w = pq.simulate(daily, weights=custom_w, n_paths=40, seed=42)
+    assert isinstance(sim_w, QuickSimulationResult)
+    assert sim_w.name == "Custom Weights"
+
+    with pytest.raises(ValueError, match="not both"):
+        pq.simulate(daily, strategy="risk_parity", weights=custom_w)
+
+
+def test_quick_compare_defaults_include_random_and_1y_simulation(
+    tmp_path: Path,
+) -> None:
+    data = pq.load_sample_etfs(n_days=120)
+    report = pq.compare(data, n_paths=60, simulation_seed=42)
+    assert "random" in report.summary().index
+    assert report.scenario_results is not None
+    assert set(report.scenario_results.keys()) == set(report.summary().index)
+
+    for col in ("sim_median_return", "sim_cvar_95", "sim_prob_gain"):
+        assert col in report.summary().columns
+
+    sim_tbl = report.simulation_summary()
+    assert sim_tbl.index.name == "Strategy"
+    assert list(sim_tbl.index) == list(report.summary().index)
+    assert {
+        "median_return",
+        "mean_return",
+        "p10_return",
+        "p90_return",
+        "cvar_95",
+        "median_max_drawdown",
+        "prob_gain",
+        "median_sharpe",
+    }.issubset(sim_tbl.columns)
+
+    html_path = tmp_path / "comparison_report.html"
+    html = report.to_html(path=html_path)
+    assert html_path.exists()
+    assert "1Y" in html
+    assert "Sim Median" in html
+
+    no_sim = pq.compare(data, simulate=False)
+    assert no_sim.scenario_results is None
+    with pytest.raises(ValueError, match="No simulation results available"):
+        no_sim.simulation_summary()

@@ -342,7 +342,7 @@ def plot_multi_strategy_fan_chart(
     fig.add_vline(x=1.0, line_dash="dot", line_color=palette.border_color, row=1, col=2)
 
     subtitle = (
-        " | ".join(outperf_notes[:4])
+        " | ".join(outperf_notes[:6])
         if outperf_notes
         else "Multi-Strategy Synthetic Cone Comparison"
     )

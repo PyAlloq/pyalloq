@@ -126,12 +126,14 @@ from pyalloq.presets import (
 from pyalloq.quick import (
     QuickBacktestResult,
     QuickComparisonResult,
+    QuickSimulationResult,
     allocate,
     backtest,
     compare,
     from_csv,
     from_prices,
     load_yahoo,
+    simulate,
     to_shares,
 )
 
@@ -219,6 +221,7 @@ __all__ = [
     "ProportionalSpreadCostModel",
     "QuickBacktestResult",
     "QuickComparisonResult",
+    "QuickSimulationResult",
     "RandomAllocator",
     "RandomMatrixTheoryEstimator",
     "RankBasedFGPAllocator",
@@ -262,5 +265,6 @@ __all__ = [
     "load_sample_etfs",
     "load_yahoo",
     "make_pipeline",
+    "simulate",
     "to_shares",
 ]
