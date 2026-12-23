@@ -88,15 +88,17 @@ class AllocationTearSheet(BaseTearSheet):
         w_ser = self._active_weights_series()
         if len(w_ser) > 0:
             w_arr = w_ser.to_numpy(dtype=np.float64)
-            eff_n = float(1.0 / max(float(np.sum(np.square(w_arr))), 1e-12))
+            sum_sq_w = float(np.sum(np.square(w_arr)))
+            eff_n = float(1.0 / sum_sq_w) if sum_sq_w > 1e-12 else 0.0
             kpis["Active Assets"] = str(int((w_arr > 1e-4).sum()))
             kpis["Effective Bets (1/∑w²)"] = f"{eff_n:.2f}"
             kpis["Max Asset Weight"] = f"{float(np.max(w_arr)):.1%}"
 
         if self.cov_matrix is not None and len(w_ser) > 0:
             rc = compute_risk_contributions(w_ser, self.cov_matrix)
-            pcrc = np.clip(rc["pcrc"].to_numpy(dtype=np.float64), 1e-12, None)
-            encb = float(1.0 / np.sum(np.square(pcrc)))
+            raw_pcrc = rc["pcrc"].to_numpy(dtype=np.float64)
+            sum_sq_pcrc = float(np.sum(np.square(raw_pcrc)))
+            encb = float(1.0 / sum_sq_pcrc) if sum_sq_pcrc > 1e-12 else 0.0
             kpis["Effective Risk Bets (ENCB)"] = f"{encb:.2f}"
             kpis["Ex-Ante Volatility"] = f"{float(np.sum(rc['crc'])):.2%}"
 

@@ -66,7 +66,7 @@ logging.getLogger("pyalloq_agents").addHandler(logging.NullHandler())
 try:
     __version__ = version("pyalloq-agents")
 except PackageNotFoundError:  # pragma: no cover
-    __version__ = "0.1.26"
+    __version__ = "0.1.31"
 
 
 class ExperimentalWarning(UserWarning):

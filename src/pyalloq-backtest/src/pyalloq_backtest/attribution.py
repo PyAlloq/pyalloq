@@ -429,7 +429,8 @@ class PerformanceAttributor:
 
         # Normalize row sums of W_p if needed so Brinson identity holds cleanly
         row_sums_p = np.sum(W_p, axis=1, keepdims=True)
-        W_p = np.where(np.abs(row_sums_p) > 1e-12, W_p / row_sums_p, 1.0 / N)
+        safe_sums_p = np.where(np.abs(row_sums_p) > 1e-12, row_sums_p, 1.0)
+        W_p = np.where(np.abs(row_sums_p) > 1e-12, W_p / safe_sums_p, 1.0 / N)
 
         # Resolve benchmark weights W_b of shape (T, N)
         if benchmark_weights is None:
@@ -460,7 +461,8 @@ class PerformanceAttributor:
             W_b = np.tile(bw_ser, (T, 1))
 
         row_sums_b = np.sum(W_b, axis=1, keepdims=True)
-        W_b = np.where(np.abs(row_sums_b) > 1e-12, W_b / row_sums_b, 1.0 / N)
+        safe_sums_b = np.where(np.abs(row_sums_b) > 1e-12, row_sums_b, 1.0)
+        W_b = np.where(np.abs(row_sums_b) > 1e-12, W_b / safe_sums_b, 1.0 / N)
 
         n_sectors = len(sectors)
         # Binary membership matrix M of shape (N, n_sectors)

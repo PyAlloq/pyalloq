@@ -29,6 +29,9 @@ class MarkowitzAllocator(BaseAllocator):
     - Constraints: custom per-asset or global `weight_bounds`, `market_neutral` (dollar-neutral),
       gross `max_leverage`, single-period `max_turnover`, `sector_lower`/`sector_upper` group bounds,
       and L2 diversification regularization (`l2_gamma`).
+    - All-cash fallback: for long-only `MAX_SHARPE` (non-`market_neutral`), when every expected
+      return is at or below the risk-free rate, returns all-zero asset weights with
+      `status="ALL_CASH_FALLBACK"` representing 100% cash.
     """
 
     def __init__(
@@ -436,18 +439,52 @@ class MarkowitzAllocator(BaseAllocator):
                 )
 
             if not has_custom_sharpe_constraints:
+                mu_scale = float(np.max(mu_excess))
+                mu_scaled = mu_excess / mu_scale
                 y = cp.Variable(n_assets)
                 prob = cp.Problem(
                     cp.Minimize(cp.quad_form(y, Sigma_vals)),
-                    [mu_excess @ y == 1, y >= 0],
+                    [mu_scaled @ y == 1.0, y >= 0],
                 )
                 try:
                     prob.solve()
                 except cp.SolverError:
                     prob.solve(solver=cp.SCS)
+                if (
+                    prob.status not in ("optimal", "optimal_inaccurate")
+                    or y.value is None
+                ):
+                    for fallback_solver in (cp.CLARABEL, cp.SCS):
+                        try:
+                            prob.solve(solver=fallback_solver)
+                        except cp.SolverError:
+                            continue
+                        if (
+                            prob.status in ("optimal", "optimal_inaccurate")
+                            and y.value is not None
+                        ):
+                            break
                 if y.value is not None and abs(float(np.sum(y.value))) > 1e-12:
                     weights = np.asarray(y.value, dtype=float) / float(np.sum(y.value))
             else:
+                mu_scale = float(np.max(np.abs(mu_excess)))
+                if mu_scale <= 1e-12:
+                    return OptimizationResult(
+                        name=f"Markowitz_{self.objective.name}",
+                        weights=pd.Series(0.0, index=cov_matrix.index),
+                        status="ALL_CASH_FALLBACK",
+                        expected_return=rf,
+                        volatility=0.0,
+                        sharpe_ratio=0.0,
+                        metadata={
+                            "fallback_reason": "all_expected_returns_below_risk_free_rate",
+                            "risk_free_rate": rf,
+                        },
+                    )
+                mu_scaled = mu_excess / mu_scale
+                borrow_scaled = (
+                    borrow_vec / mu_scale if borrow_vec is not None else None
+                )
                 # General homogenized Cornuejols-Tutuncu transformation with auxiliary scale kappa >= 0
                 y = cp.Variable(n_assets)
                 kappa = cp.Variable(nonneg=True)
@@ -455,12 +492,12 @@ class MarkowitzAllocator(BaseAllocator):
                     y >= lb * kappa,
                     y <= ub * kappa,
                 ]
-                if borrow_vec is not None:
+                if borrow_scaled is not None:
                     s_y = cp.Variable(n_assets, nonneg=True)
                     homog_constraints.append(s_y >= -y)
-                    homog_constraints.append(mu_excess @ y - borrow_vec @ s_y >= 1.0)
+                    homog_constraints.append(mu_scaled @ y - borrow_scaled @ s_y >= 1.0)
                 else:
-                    homog_constraints.append(mu_excess @ y == 1.0)
+                    homog_constraints.append(mu_scaled @ y == 1.0)
                 if self.market_neutral:
                     homog_constraints.append(cp.sum(y) == 0.0)
                     lev = self.max_leverage if self.max_leverage is not None else 1.0
@@ -495,6 +532,34 @@ class MarkowitzAllocator(BaseAllocator):
                     prob.solve()
                 except cp.SolverError:
                     prob.solve(solver=cp.SCS)
+                if (
+                    prob.status
+                    not in (
+                        "optimal",
+                        "optimal_inaccurate",
+                        "infeasible",
+                        "infeasible_inaccurate",
+                    )
+                    or y.value is None
+                    or kappa.value is None
+                ):
+                    for fallback_solver in (cp.CLARABEL, cp.SCS):
+                        try:
+                            prob.solve(solver=fallback_solver)
+                        except cp.SolverError:
+                            continue
+                        if (
+                            prob.status
+                            in (
+                                "optimal",
+                                "optimal_inaccurate",
+                                "infeasible",
+                                "infeasible_inaccurate",
+                            )
+                            and y.value is not None
+                            and kappa.value is not None
+                        ):
+                            break
                 if (
                     y.value is not None
                     and kappa.value is not None
@@ -882,6 +947,23 @@ class MarkowitzAllocator(BaseAllocator):
         else:
             raise NotImplementedError(
                 f"Objective: {self.objective} is not implemented."
+            )
+
+        if solve_res.status == "ALL_CASH_FALLBACK":
+            return OptimizationResult(
+                name=f"Markowitz_{self.objective.name}",
+                weights=pd.Series(0.0, index=cov_matrix.index),
+                status="ALL_CASH_FALLBACK",
+                expected_return=rf,
+                volatility=0.0,
+                sharpe_ratio=0.0,
+                metadata={
+                    "fallback_reason": "all_expected_returns_below_risk_free_rate",
+                    "risk_free_rate": rf,
+                    "backend": solve_res.backend,
+                    "solver_used": solve_res.solver_used,
+                    "iterations": solve_res.iterations,
+                },
             )
 
         if (

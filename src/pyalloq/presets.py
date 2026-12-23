@@ -224,7 +224,7 @@ STRATEGY_REGISTRY: dict[str, StrategyInfo] = {
         label="Max Sharpe (Shrunk)",
         level="intermediate",
         best_for="Return-per-unit-risk optimization with shrinkage",
-        summary="Maximizes Sharpe ratio using James-Stein returns and Ledoit-Wolf covariance.",
+        summary="Maximizes Sharpe ratio using James-Stein returns and Ledoit-Wolf covariance (holds 100% cash if all expected returns <= risk-free rate).",
         needs_return_forecast=True,
         allocator_name="MarkowitzAllocator",
         builder=_build_max_sharpe,

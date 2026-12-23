@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "pyalloq-viz"
-version = "0.1.30"
+version = "0.1.31"
 description = "Interactive and static visualization tear sheets for PyAlloq portfolio optimization, backtesting, and simulation."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -18,9 +18,9 @@ dependencies = [
   "matplotlib>=3.7",
   "seaborn>=0.13",
   "jinja2>=3.1",
-  "pyalloq-core",
-  "pyalloq-backtest",
-  "pyalloq-simulation",
+  "pyalloq-core>=0.1.31",
+  "pyalloq-backtest>=0.1.31",
+  "pyalloq-simulation>=0.1.31",
 ]
 
 [dependency-groups]

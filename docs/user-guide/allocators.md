@@ -80,6 +80,9 @@ from pyalloq import MarkowitzAllocator, ObjectiveFunction
     )
     ```
 
+    !!! note "All-Cash Fallback"
+        When every asset's expected return is at or below the risk-free rate (for example, after a market drawdown), no risky mix beats holding cash. Rather than raising an error, `MarkowitzAllocator(objective=ObjectiveFunction.MAX_SHARPE)` moves to **100% cash** (all-zero asset weights with `status="ALL_CASH_FALLBACK"`), and `WalkForwardEngine` earns the risk-free rate for that period.
+
 === "Max Return (Utility)"
     Maximizes mean-variance utility, controlled by `risk_aversion` in `MarketData`.
 

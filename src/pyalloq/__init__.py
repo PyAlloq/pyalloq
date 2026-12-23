@@ -140,7 +140,7 @@ from pyalloq.quick import (
 try:
     __version__ = version("pyalloq")
 except PackageNotFoundError:
-    __version__ = "0.1.29"
+    __version__ = "0.1.31"
 
 __all__ = [
     "AccountSpec",
