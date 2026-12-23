@@ -112,12 +112,13 @@ All swappable components inherit from an abstract base class with a single, narr
 
 Four design invariants hold across the entire SDK:
 
-### 1. Zero-Lookahead Point-in-Time (PIT) Slicing
+### 1. Point-in-Time (PIT) Slicing & Execution Timing
 - `MarketData.validate_alignment()` enforces that every DataFrame in `features` shares the exact `DatetimeIndex` of `prices`, while separating `ASSET` (\(T \times N\)), `MACRO` (\(T \times K\)), and sparse `RelationalTensor` (`RELATIONAL`, \(T \times N \times N\)) contracts via `FeatureMeta`.
 - `DecisionClock` and `PointInTimeAligner` enforce bitemporal release cutoffs (`release_timestamp <= decision_timestamp`) and emit paired `*_age_days` staleness channels, while `TemporalFeaturePipeline.run()` and `CausalLeakageAuditor` guard against in-sample fit and prefix-truncation leakage.
 - `MarketData.slice_time(end_date, lookback=None, horizon_steps=0)` strictly truncates `prices`, `features`, and `relational_features` at `end_date`. Only explicitly declared **known-future covariates** in `MarketData.future_features` (such as calendar events or scheduled earnings dates) may extend up to `horizon_steps` past `end_date`.
 - `MarketDataset(allow_ragged=True)` computes Point-in-Time tradability masks \(M_t \in \{0, 1\}^N\) strictly inside `[idx, idx + lookback_window)` without inspecting the target window `y`, and avoids backward-filling pre-IPO prices.
 - `PITOptionsMFIVTransformer` filters option chains strictly on `quote_timestamp <= decision_timestamp`.
+- In `WalkForwardEngine`, weights use only past data. Trades are assumed to fill at that day's close.
 
 ### 2. Dual-Role Composability
 Several components intentionally implement **two** interfaces so they can slot into multiple parts of a pipeline without adapter boilerplate:

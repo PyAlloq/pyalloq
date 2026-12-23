@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "pyalloq-features"
-version = "0.1.30"
+version = "0.1.31"
 description = "Feature Transformations and pipelines for pyalloq."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,7 +15,7 @@ dependencies = [
   "pandas>=2.0",
   "scikit-learn>=1.3.0",
   "scipy>=1.10.0",
-  "pyalloq-core>=0.1.0"
+  "pyalloq-core>=0.1.31"
 ]
 
 [project.optional-dependencies]

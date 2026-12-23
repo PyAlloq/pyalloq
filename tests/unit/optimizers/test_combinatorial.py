@@ -420,3 +420,26 @@ def test_cdar_combinatorial_milp_and_walk_forward_integration() -> None:
         act = np.abs(vals) > 1e-6
         assert int(np.sum(act)) <= 3
         assert np.all(vals[act] >= 0.10 - 1e-5)
+
+
+def test_markowitz_combinatorial_max_sharpe_all_cash_fallback() -> None:
+    import pyalloq as pq
+
+    data, cov_df, _ = _make_synthetic_market(n_assets=6, n_days=120, seed=11)
+    mu_low = pd.Series(-0.02, index=data.assets)
+    spec = CombinatorialConstraintSpec(max_assets=3)
+    alloc = MarkowitzAllocator(
+        tickers=data.assets,
+        objective=ObjectiveFunction.MAX_SHARPE,
+        combinatorial_constraints=spec,
+    )
+    res = alloc.allocate(data, cov_matrix=cov_df, expected_returns=mu_low)
+    assert res.status == "ALL_CASH_FALLBACK"
+    assert np.allclose(res.weights.to_numpy(dtype=float), 0.0)
+    assert res.expected_return == data.risk_free_rate
+    assert res.volatility == 0.0
+    assert res.sharpe_ratio == 0.0
+
+    sample = pq.load_sample_etfs()
+    bt = pq.backtest(sample, "max_sharpe", combinatorial_constraints=spec)
+    assert not bt.returns.empty

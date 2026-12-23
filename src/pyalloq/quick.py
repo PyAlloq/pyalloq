@@ -109,6 +109,8 @@ def _generate_scenarios(
 def _normalize_weights_series(
     weights: pd.Series | OptimizationResult | Mapping[str, float],
     assets: Sequence[str],
+    *,
+    allow_all_cash: bool = False,
 ) -> pd.Series:
     raw = (
         weights.weights
@@ -118,6 +120,8 @@ def _normalize_weights_series(
     aligned = raw.reindex(list(assets)).fillna(0.0).astype(float)
     denom = float(aligned.abs().sum())
     if denom <= 1e-12:
+        if allow_all_cash:
+            return aligned
         raise ValueError("weights must contain at least one non-zero allocation.")
     return aligned / denom
 
@@ -415,7 +419,7 @@ def backtest(
     **allocator_kwargs: Any,
 ) -> QuickBacktestResult:
     """
-    Run a zero-lookahead walk-forward backtest in one call.
+    Run a walk-forward backtest in one call. Weights use only past data. Trades are assumed to fill at that day's close.
 
     Parameters
     ----------
@@ -537,11 +541,11 @@ def simulate(
 
     if strategy is not None:
         raw_w = allocate(md, strategy=strategy, **allocator_kwargs)
-        port_w = _normalize_weights_series(raw_w, md.assets)
+        port_w = _normalize_weights_series(raw_w, md.assets, allow_all_cash=True)
         name = _strategy_display_name(strategy)
     else:
         assert weights is not None
-        port_w = _normalize_weights_series(weights, md.assets)
+        port_w = _normalize_weights_series(weights, md.assets, allow_all_cash=True)
         name = "Custom Weights"
 
     rf_scalar = (

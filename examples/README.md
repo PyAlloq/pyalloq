@@ -1,6 +1,6 @@
 # PyAlloq Beginner Examples
 
-New to PyAlloq? Work through these 4 short scripts (or open the interactive notebook) in order. Every example runs **offline in a few seconds** using the built-in 6-ETF sample dataset.
+New to PyAlloq? Work through these 4 short scripts (or open the interactive notebook) in order. Every example runs **offline in a few seconds** using the built-in simulated 6-ETF sample dataset (synthetic prices using real ETF tickers as labels only).
 
 ## Learning Path
 

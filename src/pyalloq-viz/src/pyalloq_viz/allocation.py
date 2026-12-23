@@ -581,7 +581,8 @@ def plot_hierarchical_composition(
         col=2,
     )
 
-    eff_n = float(1.0 / np.sum(np.square(w_series.to_numpy(dtype=np.float64))))
+    sum_sq_w = float(np.sum(np.square(w_series.to_numpy(dtype=np.float64))))
+    eff_n = float(1.0 / sum_sq_w) if sum_sq_w > 1e-12 else 0.0
     subtitle = (
         f"Active Assets: {len(w_series)} | "
         f"Effective Number of Bets (1 / ∑w²): {eff_n:.2f} | "
@@ -670,14 +671,15 @@ def plot_risk_contributions(
         )
     )
 
-    pcrc_vals = np.clip(rc_df["pcrc"].to_numpy(dtype=np.float64), 1e-12, None)
-    eff_risk_bets = float(1.0 / np.sum(np.square(pcrc_vals)))
+    raw_pcrc = rc_df["pcrc"].to_numpy(dtype=np.float64)
+    sum_sq_pcrc = float(np.sum(np.square(raw_pcrc)))
+    eff_risk_bets = float(1.0 / sum_sq_pcrc) if sum_sq_pcrc > 1e-12 else 0.0
     port_vol = float(np.sum(rc_df["crc"]))
 
     subtitle = (
         f"Portfolio Volatility: {port_vol:.2%} | "
         f"Effective Number of Risk Bets (ENCB): {eff_risk_bets:.2f} / {N} | "
-        f"Max Risk Concentration: {float(np.max(pcrc_vals)):.1%}"
+        f"Max Risk Concentration: {float(np.max(raw_pcrc)):.1%}"
     )
 
     apply_plotly_theme(fig, theme=theme, title=title, subtitle=subtitle, height=480)

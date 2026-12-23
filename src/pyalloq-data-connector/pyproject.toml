@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "pyalloq-data-connector"
-version = "0.1.30"
+version = "0.1.31"
 description = "Vendor-agnostic data adapters for PyAlloq."
 readme = "README.md"
 authors = [
@@ -27,7 +27,7 @@ dependencies = [
   "pandas>=2.0",
   "yfinance>=1.6.0",
   "requests>=2.31",
-  "pyalloq-core"
+  "pyalloq-core>=0.1.31"
 ]
 
 [project.optional-dependencies]

@@ -834,9 +834,13 @@ def solve_dinkelbach_max_sharpe(
     )
     ret0 = float(mu_excess @ w_best) - borrow0
     if ret0 <= 1e-12:
-        raise ValueError(
-            "All feasible expected returns are <= risk-free rate under combinatorial "
-            "constraints. Max Sharpe undefined."
+        return CombinatorialSolveResult(
+            weights=np.zeros(n_assets, dtype=np.float64),
+            status="ALL_CASH_FALLBACK",
+            objective_value=0.0,
+            solver_used=sol0,
+            backend="dinkelbach",
+            iterations=0,
         )
 
     vol0 = max(float(np.linalg.norm(L_T @ w_best)), 1e-12)

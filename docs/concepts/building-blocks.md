@@ -92,9 +92,9 @@ data = YahooFinanceClient().get_market_data(
 | `risk_free_rate` | `pd.Series \| float` | Constant or time-varying risk-free rate |
 | `risk_aversion` | `pd.Series \| float` | 0 = most aggressive, 1 = most conservative |
 
-!!! info "Zero-Lookahead Guarantee"
+!!! info "Point-in-Time Slicing & Execution Timing"
     `MarketData.validate_alignment()` raises an error if any feature index doesn't perfectly align with the price index.
-    `MarketData.slice_time(end_date, lookback)` creates a safe time-window slice for each backtest period, preventing future data from leaking into the estimation window.
+    `MarketData.slice_time(end_date, lookback)` slices each backtest estimation window through `end_date`. Weights use only past data. Trades are assumed to fill at that day's close.
 
 ---
 
@@ -184,7 +184,7 @@ weights = pipeline.generate_weights(data)  # → pd.Series
 
 **Package:** `pyalloq-backtest`
 
-The engine runs your `StrategyPipeline` across rolling or expanding historical windows, applying transaction costs on each rebalance. It enforces the zero-lookahead guarantee by slicing `MarketData` before each pipeline call.
+The engine runs your `StrategyPipeline` across rolling or expanding historical windows, applying transaction costs on each rebalance. It slices `MarketData` before each pipeline call so weights use only past data. Trades are assumed to fill at that day's close.
 
 ```python
 from pyalloq_backtest.engine import WalkForwardEngine

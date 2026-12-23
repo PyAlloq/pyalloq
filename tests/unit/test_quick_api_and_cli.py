@@ -412,3 +412,43 @@ def test_quick_compare_defaults_include_random_and_1y_simulation(
     assert no_sim.scenario_results is None
     with pytest.raises(ValueError, match="No simulation results available"):
         no_sim.simulation_summary()
+
+
+def test_max_sharpe_all_cash_simulate_compare_and_tearsheet_no_warnings(
+    tmp_path: Path,
+) -> None:
+    import warnings
+
+    data_252 = pq.load_sample_etfs(n_days=252)
+    sim_cash = pq.simulate(data_252, strategy="max_sharpe", n_paths=40, seed=42)
+    assert isinstance(sim_cash, QuickSimulationResult)
+    assert np.allclose(sim_cash.weights.to_numpy(dtype=float), 0.0)
+    assert np.isclose(float(sim_cash.summary().loc["expected_return", "Value"]), 0.0)
+    html_sim = sim_cash.to_html(path=tmp_path / "sim_cash.html")
+    assert "<html" in html_sim.lower()
+
+    data_rf = pq.from_prices(data_252.prices, risk_free_rate=0.04)
+    sim_rf = pq.simulate(data_rf, strategy="max_sharpe", n_paths=20, seed=42)
+    expected_term = (1.0 + 0.04 / 252.0) ** 252 - 1.0
+    assert np.isclose(
+        float(sim_rf.summary().loc["expected_return", "Value"]),
+        expected_term,
+        atol=1e-6,
+    )
+
+    data_500 = pq.load_sample_etfs(n_days=500)
+    data_756 = pq.load_sample_etfs()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        bt_html = pq.backtest(data_500, "max_sharpe").to_html(
+            path=tmp_path / "bt_cash.html"
+        )
+        bt_html_low = bt_html.lower()
+        assert "<html" in bt_html_low
+        if "effective bets" in bt_html_low:
+            assert "inf" not in bt_html_low.split("effective bets", maxsplit=1)[1][:60]
+
+        cmp_res = pq.compare(
+            data_756, strategies=["equal_weight", "max_sharpe"], n_paths=40
+        )
+        assert "max_sharpe" in cmp_res.summary().index

@@ -154,7 +154,7 @@ Because `pyalloq` models execution cost via Almgren-Chriss impact, feeding execu
 
 ### Technical Indicators (`technical.py`)
 
-**`TechnicalIndicator`** wraps TA-Lib indicators with zero look-ahead. `TA-Lib` is an **optional extra** (`pip install pyalloq-features[talib]`) imported lazily when `TechnicalIndicator` runs, so core OHLCV workflows run with pure NumPy/SciPy when C extensions are unavailable:
+**`TechnicalIndicator`** wraps TA-Lib indicators causally (using only past observations). `TA-Lib` is an **optional extra** (`pip install pyalloq-features[talib]`) imported lazily when `TechnicalIndicator` runs, so core OHLCV workflows run with pure NumPy/SciPy when C extensions are unavailable:
 
 ```python
 from pyalloq_features import TechnicalIndicator

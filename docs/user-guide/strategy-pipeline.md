@@ -78,7 +78,7 @@ engine = WalkForwardEngine(pipeline=pipeline, rebalance_freq="ME")
 results = engine.run(data)
 ```
 
-The engine handles windowing, lookahead prevention, and cost accounting. The pipeline handles estimation and optimization.
+The engine handles windowing, point-in-time slicing, and cost accounting (weights use only past data; trades are assumed to fill at that day's close). The pipeline handles estimation and optimization.
 
 ---
 

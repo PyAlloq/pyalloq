@@ -1,6 +1,6 @@
 # pyalloq-backtest
 
-`pyalloq-backtest` provides zero-lookahead historical simulation engines, rolling window splitters, transaction cost modeling, and quantitative performance metrics for **PyAlloq**.
+`pyalloq-backtest` provides walk-forward historical simulation engines, rolling window splitters, transaction cost modeling, and quantitative performance metrics for **PyAlloq**. Weights use only past data. Trades are assumed to fill at that day's close.
 
 ## Key Modules
 
@@ -15,7 +15,7 @@
 from pyalloq_backtest.engine import BacktestEngine
 from pyalloq_backtest.costs import linear_cost
 
-# Initialize zero-lookahead backtest engine
+# Initialize walk-forward backtest engine
 engine = BacktestEngine(
     rebalance_frequency=21,  # Monthly rebalancing (21 trading days)
     cost_model=linear_cost(bps=10.0)  # 10 bps transaction cost

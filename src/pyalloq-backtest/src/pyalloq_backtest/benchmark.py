@@ -432,9 +432,19 @@ class MultiStrategyComparator:
         if w_sum > 1e-12:
             w_arr = w_arr / w_sum
 
+        eff_ann = (
+            float(ann_factor)
+            if ann_factor is not None
+            else resolve_annualization_factor(scenario_data.timestamps)
+        )
+        cash_w = max(0.0, 1.0 - float(np.sum(w_arr)))
+        rf_step = float(risk_free_rate) / max(eff_ann, 1e-12)
         # scenario_data.returns has shape (M, T, N)
-        path_rets_m_t = np.tensordot(
-            scenario_data.returns.astype(np.float64), w_arr, axes=([2], [0])
+        path_rets_m_t = (
+            np.tensordot(
+                scenario_data.returns.astype(np.float64), w_arr, axes=([2], [0])
+            )
+            + cash_w * rf_step
         )  # (M, T)
         path_eq_m_t = np.cumprod(1.0 + path_rets_m_t, axis=1)
 
@@ -446,11 +456,6 @@ class MultiStrategyComparator:
             path_eq_m_t.T, index=scenario_data.timestamps, columns=cols
         )
 
-        eff_ann = (
-            float(ann_factor)
-            if ann_factor is not None
-            else resolve_annualization_factor(returns_df)
-        )
         means = returns_df.mean(axis=0) * eff_ann
         stds = returns_df.std(axis=0) * np.sqrt(eff_ann)
         sharpes = ((means - risk_free_rate) / stds.replace(0.0, np.nan)).fillna(0.0)

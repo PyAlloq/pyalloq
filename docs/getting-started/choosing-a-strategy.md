@@ -60,6 +60,9 @@ Move here once you have a baseline backtest and want to control tail losses, imp
 | `min_cvar` | `MeanCVaRAllocator` | Directly minimizing worst 5% daily losses (CVaR) |
 | `min_cdar` | `CDaRAllocator` | Directly minimizing worst drawdown episodes (CDaR) |
 
+!!! note "`max_sharpe` All-Cash Fallback"
+    When every asset's estimated expected return is at or below the risk-free rate, `max_sharpe` returns all-zero asset weights (100% cash, `status="ALL_CASH_FALLBACK"`) and earns the risk-free rate in backtests rather than failing.
+
 To add real-world bounds or sector limits, instantiate `MarkowitzAllocator` directly:
 
 ```python
