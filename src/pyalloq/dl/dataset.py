@@ -117,6 +117,11 @@ class MarketDataset(Dataset):
     allow_ragged : bool, default=False
         When ``True``, preserves rows with partial asset histories (e.g., pre-IPO or
         delisted tickers) without synthetic back-casting or full-panel truncation.
+    include_missing_indicators : bool, default=False
+        When ``True``, appends binary missingness indicator channels (``1.0`` where a
+        feature has no current or prior observation after causal forward-fill, ``0.0``
+        otherwise) for each asset and macro feature so models can distinguish true
+        zeros from leading gaps. Defaults to ``False`` to preserve existing tensor shapes.
     """
 
     def __init__(
@@ -131,6 +136,7 @@ class MarketDataset(Dataset):
         feature_roles: Sequence[FeatureRole] | None = None,
         separate_macro: bool = False,
         return_relational: str | None = None,
+        include_missing_indicators: bool = False,
     ) -> None:
         self.lookback_window = lookback_window
         self.horizon = horizon
@@ -139,6 +145,7 @@ class MarketDataset(Dataset):
         self.allow_ragged = bool(allow_ragged or return_mask)
         self.separate_macro = bool(separate_macro)
         self.return_relational = return_relational
+        self.include_missing_indicators = bool(include_missing_indicators)
 
         raw_prices = data.prices
         raw_returns = raw_prices.pct_change(fill_method=None)
@@ -187,30 +194,38 @@ class MarketDataset(Dataset):
                     continue
                 if scope == FeatureScope.MACRO:
                     reindexed_macro = df_feature.reindex(df_returns.index).ffill()
-                    if not self.allow_ragged:
-                        reindexed_macro = reindexed_macro.bfill()
+                    macro_missing_np = reindexed_macro.isna().to_numpy(dtype=np.float64)
                     reindexed_macro = reindexed_macro.fillna(0.0)
                     macro_np = reindexed_macro.to_numpy(dtype=np.float64)
                     if macro_np.ndim == 1:
                         macro_np = macro_np[:, None]
+                        macro_missing_np = macro_missing_np[:, None]
                     for col_idx in range(macro_np.shape[1]):
                         col_1d = macro_np[:, col_idx]
+                        miss_1d = macro_missing_np[:, col_idx]
                         if self.separate_macro:
                             macro_list.append(col_1d)
+                            if self.include_missing_indicators:
+                                macro_list.append(miss_1d)
                         else:
                             features_list.append(
                                 np.repeat(col_1d[:, None], len(self.assets), axis=1)
                             )
+                            if self.include_missing_indicators:
+                                features_list.append(
+                                    np.repeat(
+                                        miss_1d[:, None], len(self.assets), axis=1
+                                    )
+                                )
                 else:
                     aligned_feat = df_feature.reindex(
                         index=df_returns.index, columns=self.assets
-                    )
-                    if self.allow_ragged:
-                        # Avoid bfill (which leaks future post-IPO values backward into pre-IPO dates)
-                        aligned_feat = aligned_feat.ffill().fillna(0.0)
-                    else:
-                        aligned_feat = aligned_feat.ffill().bfill().fillna(0.0)
+                    ).ffill()
+                    feat_missing_np = aligned_feat.isna().to_numpy(dtype=np.float64)
+                    aligned_feat = aligned_feat.fillna(0.0)
                     features_list.append(aligned_feat.to_numpy(dtype=np.float64))
+                    if self.include_missing_indicators:
+                        features_list.append(feat_missing_np)
 
         stacked_features = np.nan_to_num(
             np.stack(features_list, axis=-1), nan=0.0, posinf=0.0, neginf=0.0
