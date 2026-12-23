@@ -124,11 +124,7 @@ class DeepAllocator(BaseAllocator):
                     and df_feat.columns[0] not in tickers
                 ):
                     col_ser = (
-                        df_feat.iloc[:, 0]
-                        .reindex(returns_df.index)
-                        .ffill()
-                        .bfill()
-                        .fillna(0.0)
+                        df_feat.iloc[:, 0].reindex(returns_df.index).ffill().fillna(0.0)
                     )
                     feat_np = col_ser.to_numpy(dtype="float32")[:, None].repeat(
                         n_assets, axis=1
