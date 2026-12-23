@@ -35,7 +35,7 @@ class ParquetDataClient(BaseDataClient):
 
 ## 2. Custom Feature Transformer (`BaseFeatureTransformer`)
 
-Subclass `pyalloq_features.core.BaseFeatureTransformer` to plug into [`TemporalFeaturePipeline`](../api/features.md#pyalloq_features.core.TemporalFeaturePipeline). Declare DAG metadata (`requires`, `produces`, `scope`, `role`, `requires_fit`, `source`), use `self._attach(data, features=...)` so `feature_metadata` and `relational_features` stay populated automatically (or override `transform_with_context(self, data, context)` when sharing cached computations via `ComputeContext`), and verify zero look-ahead with `CausalLeakageAuditor`:
+Subclass `pyalloq_features.core.BaseFeatureTransformer` to plug into [`TemporalFeaturePipeline`](../api/features.md#pyalloq_features.core.TemporalFeaturePipeline). Declare DAG metadata (`requires`, `produces`, `scope`, `role`, `requires_fit`, `source`), use `self._attach(data, features=...)` so `feature_metadata` and `relational_features` stay populated automatically (or override `transform_with_context(self, data, context)` when sharing cached computations via `ComputeContext`), and verify causal integrity with `CausalLeakageAuditor`:
 
 ```python
 from pyalloq_core.data import MarketData

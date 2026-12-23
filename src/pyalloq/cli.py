@@ -40,7 +40,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     demo_parser = subparsers.add_parser(
         "demo",
-        help="Run an offline multi-strategy comparison on sample ETFs and save an HTML report.",
+        help="Run an offline multi-strategy comparison on simulated sample ETFs and save an HTML report.",
     )
     demo_parser.add_argument(
         "--output",
@@ -70,7 +70,7 @@ def _build_parser() -> argparse.ArgumentParser:
     bt_parser.add_argument(
         "--sample",
         action="store_true",
-        help="Use the built-in offline 6-ETF sample dataset instead of downloading.",
+        help="Use the built-in offline simulated 6-ETF sample dataset instead of downloading.",
     )
     bt_parser.add_argument(
         "--strategy",
@@ -119,7 +119,7 @@ def _handle_demo(output: str, rebalance: str, open_browser: bool) -> int:
         strategies=["equal_weight", "risk_parity", "hrp", "min_vol", "random"],
         rebalance=rebalance,
     )
-    print("PyAlloq Offline ETF Demo (SPY, QQQ, TLT, GLD, EFA, VNQ)")
+    print("PyAlloq Offline ETF Demo (simulated prices: SPY, QQQ, TLT, GLD, EFA, VNQ)")
     print("=" * 64)
     print(comparison.summary().round(4).to_string())
 

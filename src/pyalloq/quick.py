@@ -415,7 +415,7 @@ def backtest(
     **allocator_kwargs: Any,
 ) -> QuickBacktestResult:
     """
-    Run a zero-lookahead walk-forward backtest in one call.
+    Run a walk-forward backtest in one call. Weights use only past data. Trades are assumed to fill at that day's close.
 
     Parameters
     ----------

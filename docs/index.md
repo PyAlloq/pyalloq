@@ -6,12 +6,12 @@
 
 ## Start in 60 Seconds
 
-New to PyAlloq? Use the Express API (`allocate`, `backtest`, `compare`) with the built-in offline ETF dataset — zero boilerplate, zero lookahead bias:
+New to PyAlloq? Use the Express API (`allocate`, `backtest`, `compare`) with the built-in **simulated** 6-ETF sample dataset (synthetic prices using real ETF ticker labels for offline demos only — not historical market prices). Weights use only past data. Trades are assumed to fill at that day's close:
 
 ```python
 import pyalloq as pq
 
-data = pq.load_sample_etfs()  # or pq.load_yahoo(["SPY", "TLT", "GLD"], start="2020-01-01")
+data = pq.load_sample_etfs()  # simulated prices (real tickers as labels); or pq.load_yahoo(["SPY", "TLT", "GLD"], start="2020-01-01")
 
 # 1. Compute optimal weights & share orders
 weights = pq.allocate(data, strategy="risk_parity")
@@ -59,14 +59,14 @@ flowchart LR
     RE --> SP["StrategyPipeline"]
     CE --> SP
     AL["Allocator"] --> SP
-    SP --> BE["WalkForwardEngine<br/>Zero-lookahead backtest + costs"]
+    SP --> BE["WalkForwardEngine<br/>Walk-forward backtest + costs"]
     BE --> TS["Tear Sheets & Share Orders"]
 ```
 
 ### Level 1 — Everyday Portfolio Construction
 - **Easy Data Loading**: `load_sample_etfs()`, `load_yahoo()`, `MarketData.from_prices(df)`, `MarketData.from_csv(...)`
 - **Core Allocators**: `equal_weight`, `inverse_vol`, `risk_parity`, `hrp`, `min_vol`, `max_sharpe`
-- **Zero-Lookahead Backtesting**: `WalkForwardEngine` with rolling/expanding windows and realistic transaction costs
+- **Walk-Forward Backtesting**: `WalkForwardEngine` with rolling/expanding windows and transaction costs. Weights use only past data. Trades are assumed to fill at that day's close.
 - **Ready-Made Outputs**: `DiscreteShareAllocator` (integer shares + leftover cash) and interactive Plotly HTML tear sheets
 
 ### Level 2 — Risk, Constraints & Statistical Rigor

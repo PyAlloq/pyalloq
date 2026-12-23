@@ -40,11 +40,13 @@ _SAMPLE_CORR = np.array(
 
 def load_sample_etfs(n_days: int = 756, seed: int = 42) -> MarketData:
     """
-    Generate a deterministic, offline 6-ETF multi-asset sample dataset.
+    Generate a deterministic, offline simulated 6-ETF multi-asset sample dataset.
 
-    Includes US equities (``SPY``, ``QQQ``), long Treasuries (``TLT``),
-    gold (``GLD``), international equities (``EFA``), and real estate (``VNQ``)
-    along with sector metadata in ``data.cross_sectional``.
+    Produces synthetic correlated price paths labeled with real ETF tickers
+    (US equities ``SPY``, ``QQQ``; long Treasuries ``TLT``; gold ``GLD``;
+    international equities ``EFA``; and real estate ``VNQ``) along with sector
+    metadata in ``data.cross_sectional``. For offline demos only — not actual
+    historical market prices.
 
     Parameters
     ----------

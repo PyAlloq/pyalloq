@@ -11,12 +11,12 @@ This guide walks you through PyAlloq in two stages:
 
 ### Step 1 — Load Market Data
 
-You can start offline with the built-in 6-ETF dataset, wrap any `pandas.DataFrame` of prices, load a CSV, or download from Yahoo Finance:
+You can start offline with the built-in **simulated** 6-ETF sample dataset (synthetic prices labeled with real ETF tickers for offline demos only — not historical market prices), wrap any `pandas.DataFrame` of prices, load a CSV, or download from Yahoo Finance:
 
 ```python
 import pyalloq as pq
 
-# Option A: Built-in offline 6-ETF sample (SPY, QQQ, TLT, GLD, EFA, VNQ)
+# Option A: Built-in offline simulated 6-ETF sample (synthetic prices labeled SPY, QQQ, TLT, GLD, EFA, VNQ)
 data = pq.load_sample_etfs()
 
 # Option B: On-demand Fama-French Industry Portfolios (10, 30, or 49) + FF5 factors & RF
@@ -50,7 +50,7 @@ print(f"Leftover cash: ${orders.leftover_cash:.2f}")
 
 ### Step 3 — Run a Walk-Forward Backtest
 
-`pq.backtest()` runs a zero-lookahead rolling walk-forward simulation with transaction costs:
+`pq.backtest()` runs a rolling walk-forward simulation with transaction costs. Weights use only past data. Trades are assumed to fill at that day's close:
 
 ```python
 result = pq.backtest(data, strategy="hrp", rebalance="ME", cost_bps=10.0)

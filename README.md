@@ -26,7 +26,7 @@
 ## What Can You Do with PyAlloq?
 
 1. **Compute optimal portfolio weights** from any `pandas.DataFrame`, CSV, or Yahoo Finance ticker list.
-2. **Backtest & compare strategies without lookahead bias** using rolling walk-forward validation and transaction costs.
+2. **Backtest & compare strategies** with rolling walk-forward validation and transaction costs. Weights use only past data. Trades are assumed to fill at that day's close.
 3. **Export interactive HTML tear sheets & integer share orders** ready for analysis or execution.
 
 Start with one-line presets (`pq.allocate`, `pq.backtest`, `pq.compare`), and drop down into PyAlloq's modular estimators, constraints, deep learning, RL, or agentic components only when you want full control.
@@ -41,22 +41,22 @@ pip install pyalloq
 
 ## 60-Second Quickstart
 
-Everything below runs **offline** in seconds using the built-in 6-ETF sample dataset (or swap in `pq.load_yahoo(...)` / `pq.from_prices(df)`):
+Everything below runs **offline** in seconds using the built-in **simulated** 6-ETF sample dataset — synthetic correlated price paths labeled with real ETF tickers (`SPY`, `QQQ`, `TLT`, `GLD`, `EFA`, `VNQ`) for offline demos only, **not** historical market prices (swap in `pq.load_yahoo(...)`, `pq.load_fama_french_industries(...)`, or `pq.from_prices(df)` for real market data):
 
 ```python
 import pyalloq as pq
 
-# 1. Load data (offline sample ETFs, Fama-French 10/30/49 Industries, or Yahoo Finance)
-data = pq.load_sample_etfs()
+# 1. Load data (simulated offline ETF sample, Fama-French 10/30/49 Industries, or Yahoo Finance)
+data = pq.load_sample_etfs()  # simulated prices (real ETF tickers used as labels only)
 # data = pq.load_fama_french_industries(10, start="2010-01-01")  # survivorship-bias-free + FF5 & RF
-# data = pq.load_yahoo(["SPY", "TLT", "GLD"], start="2020-01-01")
+# data = pq.load_yahoo(["SPY", "TLT", "GLD"], start="2020-01-01")  # real historical market data
 
 # 2. Get optimal portfolio weights & integer share orders
 weights = pq.allocate(data, strategy="risk_parity")
 orders = pq.to_shares(weights, data, capital=100_000)
 print(orders.shares)
 
-# 3. Run a zero-lookahead walk-forward backtest
+# 3. Run a walk-forward backtest (weights use only past data; trades fill at that day's close)
 result = pq.backtest(data, strategy="hrp", rebalance="ME", cost_bps=10.0)
 print(result.summary())
 
@@ -70,7 +70,7 @@ report.to_html("comparison_report.html")
 
 ```bash
 pyalloq list                                      # browse built-in presets by skill level
-pyalloq demo                                      # run the offline ETF comparison + HTML report
+pyalloq demo                                      # run the offline simulated ETF comparison + HTML report
 pyalloq backtest SPY QQQ TLT GLD --strategy hrp   # backtest live Yahoo Finance tickers
 ```
 
@@ -125,11 +125,11 @@ print(results["tear_sheet"])
 
 ```mermaid
 flowchart LR
-    DC["Data Input<br/>Yahoo · CSV · DataFrame · Sample ETFs"] --> MD[("MarketData")]
+    DC["Data Input<br/>Yahoo · CSV · DataFrame · Simulated Sample ETFs"] --> MD[("MarketData")]
     MD --> FE["Features & Regimes<br/>(optional)"]
     MD --> PIPE["StrategyPipeline<br/>Estimators + Allocator"]
     FE --> PIPE
-    PIPE --> BT["WalkForwardEngine<br/>Zero-lookahead Backtest + Costs"]
+    PIPE --> BT["WalkForwardEngine<br/>Walk-Forward Backtest + Costs"]
     BT --> VIZ["Tear Sheets & Share Orders"]
 ```
 

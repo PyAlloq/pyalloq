@@ -2,7 +2,7 @@
 
 `MarketData` is the **single source of truth** for all financial data in PyAlloq. Every building block — estimators, allocators, the backtest engine — consumes and produces `MarketData`.
 
-Understanding how it works is essential to avoiding look-ahead bias in backtesting.
+Understanding how it works is essential to keeping estimation windows aligned in backtesting.
 
 ---
 
@@ -70,7 +70,7 @@ For international portfolios using `CurrencyHedgedAllocator`, set:
 
 ---
 
-## Zero-Lookahead Guarantee
+## Point-in-Time Slicing & Execution Timing
 
 ### `validate_alignment()`
 
@@ -87,7 +87,7 @@ data = MarketData(
 
 ### `slice_time(end_date, lookback)`
 
-Creates a **new** `MarketData` instance safely sliced up to (and including) `end_date`. The backtest engine calls this for every rebalance window.
+Creates a **new** `MarketData` instance sliced up to (and including) `end_date`. The backtest engine calls this for every rebalance window: weights use only past data. Trades are assumed to fill at that day's close.
 
 ```python
 # Inside WalkForwardEngine — what happens at each rebalance date:

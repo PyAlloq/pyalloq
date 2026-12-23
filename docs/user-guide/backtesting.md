@@ -1,6 +1,6 @@
 # Backtesting
 
-`WalkForwardEngine` runs your `StrategyPipeline` across historical data, rebalancing at regular intervals, and accounts for transaction costs — with a zero-lookahead guarantee at every step.
+`WalkForwardEngine` runs your `StrategyPipeline` across historical data, rebalancing at regular intervals, and accounts for transaction costs. Weights use only past data. Trades are assumed to fill at that day's close.
 
 ---
 
