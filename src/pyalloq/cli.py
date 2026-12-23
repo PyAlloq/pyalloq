@@ -116,12 +116,15 @@ def _handle_demo(output: str, rebalance: str, open_browser: bool) -> int:
     data = load_sample_etfs()
     comparison = compare(
         data,
-        strategies=["equal_weight", "risk_parity", "hrp", "min_vol"],
+        strategies=["equal_weight", "risk_parity", "hrp", "min_vol", "random"],
         rebalance=rebalance,
     )
     print("PyAlloq Offline ETF Demo (SPY, QQQ, TLT, GLD, EFA, VNQ)")
     print("=" * 64)
     print(comparison.summary().round(4).to_string())
+
+    print("\n1-Year Forward Monte Carlo Simulation:")
+    print(comparison.simulation_summary().round(4).to_string())
 
     out_path = Path(output)
     out_path.parent.mkdir(parents=True, exist_ok=True)

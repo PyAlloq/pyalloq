@@ -132,6 +132,9 @@ class TestMultiStrategyComparator:
             assert "brinson_allocation" in comp_res.summary_table.columns
             assert "factor_alpha" in comp_res.summary_table.columns
             assert "total_cost_drag" in comp_res.summary_table.columns
+            assert "sim_median_return" in comp_res.summary_table.columns
+            assert "sim_cvar_95" in comp_res.summary_table.columns
+            assert "sim_prob_gain" in comp_res.summary_table.columns
 
             assert comp_res.scenario_results is not None
             assert set(comp_res.scenario_results.keys()) == set(pipelines.keys())

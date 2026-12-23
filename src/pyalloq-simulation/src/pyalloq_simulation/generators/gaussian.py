@@ -19,9 +19,14 @@ class GaussianGenerator(BaseScenarioGenerator):
         self,
         dtype: Any = np.float32,
         impute_missing: bool = True,
+        seed: int | None = None,
     ) -> None:
         self.dtype = np.dtype(dtype)
         self.impute_missing = impute_missing
+        self.seed = seed
+        self._rng: np.random.Generator | None = (
+            np.random.default_rng(seed) if seed is not None else None
+        )
         self.is_fitted = False
         self.log_returns: bool = False
         self.assets: list[str] = []
@@ -68,7 +73,12 @@ class GaussianGenerator(BaseScenarioGenerator):
         self.cholesky_L = L.astype(self.dtype)
         self.is_fitted = True
 
-    def generate(self, n_paths: int, horizon: int) -> ScenarioMarketData:
+    def generate(
+        self,
+        n_paths: int,
+        horizon: int,
+        seed: int | None = None,
+    ) -> ScenarioMarketData:
         if (
             not self.is_fitted
             or self.mean_vector is None
@@ -79,8 +89,13 @@ class GaussianGenerator(BaseScenarioGenerator):
                 "GaussianGenerator needs to be fitted. Call .fit(data: MarketData) first"
             )
 
-        Z = np.random.standard_normal(size=(n_paths, horizon, self.N)).astype(
-            self.dtype
+        rng = np.random.default_rng(seed) if seed is not None else self._rng
+        Z = (
+            rng.standard_normal(size=(n_paths, horizon, self.N)).astype(self.dtype)
+            if rng is not None
+            else np.random.standard_normal(size=(n_paths, horizon, self.N)).astype(
+                self.dtype
+            )
         )
         # Correlate innovations: Z @ L.T has covariance L @ L.T = Sigma
         R_sim = (self.mean_vector + np.matmul(Z, self.cholesky_L.T)).astype(
@@ -93,7 +108,7 @@ class GaussianGenerator(BaseScenarioGenerator):
             synthetic_prices = self.initial_prices * np.cumprod(1.0 + R_sim, axis=1)
 
         synthetic_prices = synthetic_prices.astype(self.dtype, copy=False)
-        sim_features, feat_cols = self._simulate_exogenous_features(R_sim)
+        sim_features, feat_cols = self._simulate_exogenous_features(R_sim, rng=rng)
 
         return ScenarioMarketData(
             prices=synthetic_prices,

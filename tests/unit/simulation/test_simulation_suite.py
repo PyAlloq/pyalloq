@@ -209,3 +209,31 @@ def test_parallel_monte_carlo_engine_integration(
     assert mc_result.equity_curves.shape[1] == 4
     assert len(mc_result.metrics_distribution) == 4
     assert "sharpe_ratio" in mc_result.metrics_distribution.columns
+
+
+def test_gaussian_generator_seed_reproducible_with_features(
+    synthetic_market_data: MarketData,
+) -> None:
+    feat = pd.DataFrame(
+        {
+            "macro_idx": np.linspace(100.0, 120.0, len(synthetic_market_data.prices)),
+        },
+        index=synthetic_market_data.prices.index,
+    )
+    md_with_feat = MarketData(
+        prices=synthetic_market_data.prices,
+        assets=list(synthetic_market_data.assets),
+        features={"macro": feat},
+    )
+
+    gen1 = GaussianGenerator(dtype=np.float64, seed=42)
+    gen1.fit(md_with_feat)
+    scen1 = gen1.generate(n_paths=10, horizon=20)
+
+    gen2 = GaussianGenerator(dtype=np.float64, seed=42)
+    gen2.fit(md_with_feat)
+    scen2 = gen2.generate(n_paths=10, horizon=20)
+
+    np.testing.assert_allclose(scen1.returns, scen2.returns)
+    np.testing.assert_allclose(scen1.prices, scen2.prices)
+    np.testing.assert_allclose(scen1.features["macro"], scen2.features["macro"])

@@ -6,8 +6,9 @@ import datetime as dt
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, overload
 
+import numpy as np
 import pandas as pd
 from pyalloq_backtest.attribution import PerformanceAttributor
 from pyalloq_backtest.benchmark import (
@@ -18,14 +19,19 @@ from pyalloq_backtest.benchmark import (
 from pyalloq_backtest.costs import FlatBpsCostModel
 from pyalloq_backtest.engine import WalkForwardEngine
 from pyalloq_backtest.splitters import RollingWindowSplitter
-from pyalloq_core.data import MarketData
+from pyalloq_core.data import MarketData, ScenarioMarketData
 from pyalloq_core.discrete import DiscreteAllocationResult, DiscreteShareAllocator
 from pyalloq_core.interfaces import BaseAllocator
 from pyalloq_core.pipeline import StrategyPipeline
-from pyalloq_core.results import BacktestResult, OptimizationResult
+from pyalloq_core.results import BacktestResult, MonteCarloResult, OptimizationResult
 from pyalloq_core.utils import resolve_annualization_factor
 from pyalloq_data_connector.yahoo_finance import YahooFinanceClient
-from pyalloq_viz.tearsheets import AllocationTearSheet, ComparisonTearSheet
+from pyalloq_simulation.generators.gaussian import GaussianGenerator
+from pyalloq_viz.tearsheets import (
+    AllocationTearSheet,
+    ComparisonTearSheet,
+    SimulationTearSheet,
+)
 
 from pyalloq.presets import make_pipeline
 
@@ -73,6 +79,47 @@ def _strategy_display_name(
     if isinstance(strategy, StrategyPipeline):
         return type(strategy.allocator).__name__
     return type(strategy).__name__
+
+
+def _resolve_simulation_horizon(data: MarketData, horizon: int | None) -> int:
+    if horizon is None:
+        return max(1, round(resolve_annualization_factor(data.prices)))
+    eff = int(horizon)
+    if eff < 1:
+        raise ValueError(f"horizon must be >= 1, got {eff}.")
+    return eff
+
+
+def _generate_scenarios(
+    data: MarketData,
+    *,
+    horizon: int | None = None,
+    n_paths: int = 500,
+    seed: int | None = 42,
+) -> ScenarioMarketData:
+    eff_paths = int(n_paths)
+    if eff_paths < 1:
+        raise ValueError(f"n_paths must be >= 1, got {eff_paths}.")
+    eff_horizon = _resolve_simulation_horizon(data, horizon)
+    gen = GaussianGenerator(seed=seed)
+    gen.fit(data)
+    return gen.generate(n_paths=eff_paths, horizon=eff_horizon)
+
+
+def _normalize_weights_series(
+    weights: pd.Series | OptimizationResult | Mapping[str, float],
+    assets: Sequence[str],
+) -> pd.Series:
+    raw = (
+        weights.weights
+        if isinstance(weights, OptimizationResult)
+        else pd.Series(weights, dtype=float)
+    )
+    aligned = raw.reindex(list(assets)).fillna(0.0).astype(float)
+    denom = float(aligned.abs().sum())
+    if denom <= 1e-12:
+        raise ValueError("weights must contain at least one non-zero allocation.")
+    return aligned / denom
 
 
 def _resolve_factor_returns(
@@ -173,6 +220,58 @@ class QuickBacktestResult(BacktestResult):
 
 
 @dataclass
+class QuickSimulationResult:
+    """Wrapper around a forward Monte Carlo ``MonteCarloResult`` with summary and plotting."""
+
+    name: str
+    result: MonteCarloResult
+    scenario_data: ScenarioMarketData
+    weights: pd.Series
+    market_data: MarketData | None = None
+    horizon: int = 252
+    n_paths: int = 500
+
+    def summary(self) -> pd.DataFrame:
+        """Return a summary DataFrame of simulated terminal and path metrics."""
+        stats = MultiStrategyComparator._summarize_monte_carlo(self.result)
+        term_rets = (self.result.equity_curves.iloc[-1] - 1.0).to_numpy(
+            dtype=np.float64
+        )
+        mdds = self.result.metrics_distribution["maximum_drawdown"].to_numpy(
+            dtype=np.float64
+        )
+        prob_ruin_20pct = float(np.mean((mdds <= -0.20) | (term_rets <= -0.20)))
+        rows = {
+            "expected_return": stats["sim_mean_return"],
+            "median_return": stats["sim_median_return"],
+            "p10_return": stats["sim_p10_return"],
+            "p90_return": stats["sim_p90_return"],
+            "cvar_95": stats["sim_cvar_95"],
+            "median_sharpe": stats["sim_median_sharpe"],
+            "median_max_drawdown": stats["sim_median_mdd"],
+            "prob_gain": stats["sim_prob_gain"],
+            "prob_ruin_20pct": prob_ruin_20pct,
+        }
+        return pd.DataFrame({"Value": rows})
+
+    def _build_tearsheet(self) -> SimulationTearSheet:
+        return SimulationTearSheet(source=self.result)
+
+    def to_html(
+        self,
+        path: str | Path | None = None,
+        theme: str = "alloq_dark",
+        title: str | None = None,
+    ) -> str:
+        """Render a standalone interactive simulation HTML tear sheet."""
+        return self._build_tearsheet().to_html(path=path, theme=theme, title=title)
+
+    def plot(self, theme: str = "alloq_dark") -> Any:
+        """Return an interactive Plotly Figure showing simulation cones and tail risk."""
+        return self._build_tearsheet().to_figure(theme=theme)
+
+
+@dataclass
 class QuickComparisonResult:
     """Wrapper around ``ComparisonResult`` with one-call summary, HTML export, and plotting."""
 
@@ -180,6 +279,7 @@ class QuickComparisonResult:
     pipelines: dict[str, StrategyPipeline]
     market_data: MarketData
     factor_returns: pd.DataFrame | None = None
+    scenario_data: ScenarioMarketData | None = None
 
     @property
     def summary_table(self) -> pd.DataFrame:
@@ -189,9 +289,36 @@ class QuickComparisonResult:
     def results(self) -> dict[str, BacktestResult]:
         return self.comparison.results
 
+    @property
+    def scenario_results(self) -> dict[str, MonteCarloResult] | None:
+        return self.comparison.scenario_results
+
     def summary(self) -> pd.DataFrame:
         """Return the multi-strategy comparison table."""
         return self.comparison.summary_table
+
+    def simulation_summary(self) -> pd.DataFrame:
+        """Return a focused table of forward Monte Carlo metrics per strategy."""
+        if not self.comparison.scenario_results:
+            raise ValueError(
+                "No simulation results available. Call compare(..., simulate=True) or pass scenario_data."
+            )
+        rows: dict[str, dict[str, float]] = {}
+        for name, mc_res in self.comparison.scenario_results.items():
+            stats = MultiStrategyComparator._summarize_monte_carlo(mc_res)
+            rows[name] = {
+                "median_return": stats["sim_median_return"],
+                "mean_return": stats["sim_mean_return"],
+                "p10_return": stats["sim_p10_return"],
+                "p90_return": stats["sim_p90_return"],
+                "cvar_95": stats["sim_cvar_95"],
+                "median_max_drawdown": stats["sim_median_mdd"],
+                "prob_gain": stats["sim_prob_gain"],
+                "median_sharpe": stats["sim_median_sharpe"],
+            }
+        df = pd.DataFrame.from_dict(rows, orient="index")
+        df.index.name = "Strategy"
+        return df
 
     def factor_exposures(
         self,
@@ -226,6 +353,7 @@ class QuickComparisonResult:
         return ComparisonTearSheet(
             self.comparison,
             market_data=self.market_data,
+            scenario_data=self.scenario_data,
         )
 
     def to_html(
@@ -332,6 +460,119 @@ def backtest(
     )
 
 
+@overload
+def simulate(
+    data: MarketData | pd.DataFrame,
+    strategy: None = None,
+    *,
+    weights: None = None,
+    horizon: int | None = None,
+    n_paths: int = 500,
+    seed: int | None = 42,
+) -> ScenarioMarketData: ...
+
+
+@overload
+def simulate(
+    data: MarketData | pd.DataFrame,
+    strategy: str | BaseAllocator | StrategyPipeline,
+    *,
+    weights: None = None,
+    horizon: int | None = None,
+    n_paths: int = 500,
+    seed: int | None = 42,
+    **allocator_kwargs: Any,
+) -> QuickSimulationResult: ...
+
+
+@overload
+def simulate(
+    data: MarketData | pd.DataFrame,
+    strategy: None = None,
+    *,
+    weights: pd.Series | OptimizationResult | Mapping[str, float],
+    horizon: int | None = None,
+    n_paths: int = 500,
+    seed: int | None = 42,
+) -> QuickSimulationResult: ...
+
+
+def simulate(
+    data: MarketData | pd.DataFrame,
+    strategy: str | BaseAllocator | StrategyPipeline | None = None,
+    *,
+    weights: pd.Series | OptimizationResult | Mapping[str, float] | None = None,
+    horizon: int | None = None,
+    n_paths: int = 500,
+    seed: int | None = 42,
+    **allocator_kwargs: Any,
+) -> ScenarioMarketData | QuickSimulationResult:
+    """
+    Generate a forward correlated Gaussian Monte Carlo simulation (1 year by default).
+
+    When neither ``strategy`` nor ``weights`` is provided, returns a
+    ``ScenarioMarketData`` object that can be passed directly into
+    ``compare(..., scenario_data=...)``.
+
+    When ``strategy`` or ``weights`` is provided, evaluates that portfolio's
+    constant-mix allocation across all simulated paths and returns a
+    ``QuickSimulationResult`` with ``.summary()``, ``.plot()``, and ``.to_html()``.
+    """
+    if strategy is not None and weights is not None:
+        raise ValueError("Pass either `strategy` or `weights`, not both.")
+    if strategy is None and allocator_kwargs:
+        raise ValueError(
+            "allocator_kwargs can only be passed when `strategy` is specified."
+        )
+
+    md = _coerce_market_data(data)
+    scenario_data = _generate_scenarios(
+        md,
+        horizon=horizon,
+        n_paths=n_paths,
+        seed=seed,
+    )
+    if strategy is None and weights is None:
+        return scenario_data
+
+    if strategy is not None:
+        raw_w = allocate(md, strategy=strategy, **allocator_kwargs)
+        port_w = _normalize_weights_series(raw_w, md.assets)
+        name = _strategy_display_name(strategy)
+    else:
+        assert weights is not None
+        port_w = _normalize_weights_series(weights, md.assets)
+        name = "Custom Weights"
+
+    rf_scalar = (
+        float(md.risk_free_rate.mean())
+        if isinstance(md.risk_free_rate, pd.Series)
+        else float(md.risk_free_rate)
+    )
+    ann_factor = resolve_annualization_factor(md.prices)
+    dummy_bt = BacktestResult(
+        name=name,
+        returns=pd.Series(dtype=float),
+        weights=pd.DataFrame([port_w]),
+        tear_sheet=pd.DataFrame(),
+    )
+    mc_res = MultiStrategyComparator._evaluate_on_scenarios(
+        dummy_bt,
+        scenario_data,
+        risk_free_rate=rf_scalar,
+        ann_factor=ann_factor,
+    )
+    return QuickSimulationResult(
+        name=name,
+        result=mc_res,
+        scenario_data=scenario_data,
+        weights=port_w,
+        market_data=md,
+        horizon=scenario_data.horizon,
+        n_paths=scenario_data.n_paths,
+    )
+
+
 def compare(
     data: MarketData | pd.DataFrame,
     strategies: Sequence[str | BaseAllocator | StrategyPipeline]
@@ -340,12 +581,18 @@ def compare(
         "risk_parity",
         "hrp",
         "min_vol",
+        "random",
     ),
     *,
     rebalance: str = "ME",
     lookback: int | None = None,
     cost_bps: float = 10.0,
     factor_returns: pd.DataFrame | None = None,
+    simulate: bool = True,
+    simulate_horizon: int | None = None,
+    n_paths: int = 500,
+    simulation_seed: int | None = 42,
+    scenario_data: ScenarioMarketData | None = None,
 ) -> QuickComparisonResult:
     """
     Benchmark multiple strategies side-by-side in a single call.
@@ -369,10 +616,37 @@ def compare(
         Optional DataFrame of benchmark factor returns for factor attribution.
         If omitted, automatically uses ``ff5_factors`` or ``ff3_factors`` from
         ``data.features`` when present.
+    simulate:
+        If ``True`` (default), runs a 1-year correlated Gaussian Monte Carlo forward
+        simulation across each strategy's latest weights and attaches results to
+        ``summary()``, ``simulation_summary()``, and the HTML comparison report.
+    simulate_horizon:
+        Optional override for the forward simulation length in periods (defaults to
+        1 year inferred from ``data`` frequency: 252 daily, 52 weekly, 12 monthly).
+    n_paths:
+        Number of Monte Carlo paths to simulate (default ``500``).
+    simulation_seed:
+        Random seed for reproducible Monte Carlo paths (default ``42``).
+    scenario_data:
+        Optional pre-generated ``ScenarioMarketData`` to evaluate instead of
+        generating Gaussian paths automatically.
     """
     md = _coerce_market_data(data)
     eff_lookback = _resolve_lookback(md, lookback)
     resolved_factors = _resolve_factor_returns(md, factor_returns)
+
+    resolved_scenarios: ScenarioMarketData | None
+    if scenario_data is not None:
+        resolved_scenarios = scenario_data
+    elif simulate:
+        resolved_scenarios = _generate_scenarios(
+            md,
+            horizon=simulate_horizon,
+            n_paths=n_paths,
+            seed=simulation_seed,
+        )
+    else:
+        resolved_scenarios = None
 
     pipelines: dict[str, StrategyPipeline] = {}
     if isinstance(strategies, Mapping):
@@ -396,24 +670,27 @@ def compare(
         factor_returns=resolved_factors,
     )
     with BacktestTracker.session(reset=True, restore_on_exit=True):
-        comparison = comparator.run(md)
+        comparison = comparator.run(md, scenario_data=resolved_scenarios)
 
     return QuickComparisonResult(
         comparison=comparison,
         pipelines=pipelines,
         market_data=md,
         factor_returns=resolved_factors,
+        scenario_data=resolved_scenarios,
     )
 
 
 __all__ = [
     "QuickBacktestResult",
     "QuickComparisonResult",
+    "QuickSimulationResult",
     "allocate",
     "backtest",
     "compare",
     "from_csv",
     "from_prices",
     "load_yahoo",
+    "simulate",
     "to_shares",
 ]

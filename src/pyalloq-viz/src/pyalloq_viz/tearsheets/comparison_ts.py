@@ -89,6 +89,36 @@ class ComparisonTearSheet(BaseTearSheet):
                 BacktestTracker.instance().n_trials, len(self.results), 1
             )
 
+    def _sim_horizon_label(self) -> str:
+        idx: pd.Index | None = None
+        if self.scenario_results:
+            first_mc = next(iter(self.scenario_results.values()))
+            idx = first_mc.equity_curves.index
+        elif self.scenario_data is not None:
+            idx = self.scenario_data.timestamps
+        if idx is None or len(idx) == 0:
+            return "1Y"
+        n_steps = len(idx)
+        if isinstance(idx, pd.DatetimeIndex) and n_steps >= 2:
+            span_days = int((idx[-1] - idx[0]).days)
+            if 330 <= span_days <= 400:
+                return "1Y"
+            inferred = pd.infer_freq(idx) if n_steps >= 3 else None
+            if inferred is not None:
+                freq_upper = inferred.upper()
+                if (
+                    ("M" in freq_upper and n_steps == 12)
+                    or ("W" in freq_upper and n_steps == 52)
+                    or (
+                        ("B" in freq_upper or "D" in freq_upper)
+                        and n_steps in (250, 251, 252, 253)
+                    )
+                ):
+                    return "1Y"
+        elif n_steps in (12, 52, 250, 251, 252, 253):
+            return "1Y"
+        return f"{n_steps}-Step"
+
     def get_kpis(self) -> dict[str, str]:
         kpis: dict[str, str] = {
             "Strategies Evaluated": str(len(self.results)),
@@ -153,6 +183,29 @@ class ComparisonTearSheet(BaseTearSheet):
             alpha_v = self.attributions[best_alpha_name].factor.annualized_alpha
             kpis["Top Factor Alpha"] = f"{best_alpha_name} ({alpha_v:+.2%})"
 
+        if self.scenario_results:
+            h_label = self._sim_horizon_label()
+            sim_medians: dict[str, float] = {}
+            sim_cvars: dict[str, float] = {}
+            for name, mc_res in self.scenario_results.items():
+                term_rets = (mc_res.equity_curves.iloc[-1] - 1.0).to_numpy(
+                    dtype=np.float64
+                )
+                sim_medians[name] = float(np.median(term_rets))
+                p5 = float(np.percentile(term_rets, 5.0))
+                tail = term_rets[term_rets <= p5]
+                sim_cvars[name] = (
+                    float(np.mean(tail)) if len(tail) > 0 else float(np.min(term_rets))
+                )
+            best_med_name = max(sim_medians, key=lambda k: sim_medians[k])
+            best_cvar_name = max(sim_cvars, key=lambda k: sim_cvars[k])
+            kpis[f"Top {h_label} Sim Median"] = (
+                f"{best_med_name} ({sim_medians[best_med_name]:+.1%})"
+            )
+            kpis[f"Best {h_label} Sim Tail (CVaR 95%)"] = (
+                f"{best_cvar_name} ({sim_cvars[best_cvar_name]:+.1%})"
+            )
+
         return kpis
 
     def get_component_figures(
@@ -162,6 +215,12 @@ class ComparisonTearSheet(BaseTearSheet):
             self.comparison_result
             if self.comparison_result is not None
             else self.results
+        )
+        has_scenarios = bool(self.scenario_results) or self.scenario_data is not None
+        fan_title = (
+            f"{self._sim_horizon_label()} Forward Monte Carlo Equity Cones & Terminal Wealth Distributions"
+            if has_scenarios
+            else "Multi-Strategy Probabilistic Equity Cones & Terminal Wealth Distributions"
         )
         figs: list[go.Figure] = [
             plot_equity_drawdown_overlay(
@@ -173,6 +232,7 @@ class ComparisonTearSheet(BaseTearSheet):
                 source_obj,
                 scenario_data=self.scenario_data,
                 theme=theme,
+                title=fan_title,
             ),
             plot_multi_turnover_drift(
                 source_obj,
@@ -205,12 +265,19 @@ class ComparisonTearSheet(BaseTearSheet):
             else self.results
         )
 
+        has_scenarios = bool(self.scenario_results) or self.scenario_data is not None
+        h_label = self._sim_horizon_label() if has_scenarios else ""
+        panel2_title = (
+            f"2. {h_label} Forward Monte Carlo Cones"
+            if has_scenarios
+            else "2. Multi-Strategy Probabilistic Equity Cones"
+        )
         combined = make_subplots(
             rows=2,
             cols=2,
             subplot_titles=(
                 "1. Cumulative Net-of-Cost Equity Overlay",
-                "2. Multi-Strategy Probabilistic Equity Cones",
+                panel2_title,
                 "3. Intra-Rebalance Sawtooth Weight Drift",
                 "4. Brinson-Fachler & Factor Attribution",
             ),
@@ -230,8 +297,13 @@ class ComparisonTearSheet(BaseTearSheet):
                 combined.add_trace(trace, row=1, col=1)
 
         # Panel (1, 2): Fan Chart Cones from plot_multi_strategy_fan_chart (left col traces)
+        fan_title = (
+            f"{h_label} Forward Monte Carlo Equity Cones & Terminal Wealth Distributions"
+            if has_scenarios
+            else "Multi-Strategy Probabilistic Equity Cones & Terminal Wealth Distributions"
+        )
         fig_fan = plot_multi_strategy_fan_chart(
-            source_obj, scenario_data=self.scenario_data, theme=theme
+            source_obj, scenario_data=self.scenario_data, theme=theme, title=fan_title
         )
         for trace in fig_fan.data:
             if getattr(trace, "xaxis", "x") == "x":

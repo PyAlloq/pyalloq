@@ -474,6 +474,28 @@ class MultiStrategyComparator:
             metrics_distribution=metrics_dist,
         )
 
+    @staticmethod
+    def _summarize_monte_carlo(mc_res: MonteCarloResult) -> dict[str, float]:
+        """Compute summary statistics from a ``MonteCarloResult``."""
+        term_rets = (mc_res.equity_curves.iloc[-1] - 1.0).to_numpy(dtype=np.float64)
+        p5 = float(np.percentile(term_rets, 5.0))
+        tail = term_rets[term_rets <= p5]
+        cvar_95 = float(np.mean(tail)) if len(tail) > 0 else float(np.min(term_rets))
+        mdds = mc_res.metrics_distribution["maximum_drawdown"].to_numpy(
+            dtype=np.float64
+        )
+        sharpes = mc_res.metrics_distribution["sharpe_ratio"].to_numpy(dtype=np.float64)
+        return {
+            "sim_median_return": float(np.median(term_rets)),
+            "sim_mean_return": float(np.mean(term_rets)),
+            "sim_p10_return": float(np.percentile(term_rets, 10.0)),
+            "sim_p90_return": float(np.percentile(term_rets, 90.0)),
+            "sim_cvar_95": cvar_95,
+            "sim_median_mdd": float(np.median(mdds)),
+            "sim_prob_gain": float(np.mean(term_rets > 0.0)),
+            "sim_median_sharpe": float(np.median(sharpes)),
+        }
+
     def run(
         self,
         data: MarketData,
@@ -614,6 +636,21 @@ class MultiStrategyComparator:
                 )
                 for name, bt_res in ordered_results.items()
             }
+            sim_cols = (
+                "sim_median_return",
+                "sim_p10_return",
+                "sim_p90_return",
+                "sim_cvar_95",
+                "sim_median_mdd",
+                "sim_prob_gain",
+            )
+            sim_rows = {
+                name: self._summarize_monte_carlo(mc_res)
+                for name, mc_res in scenario_results.items()
+            }
+            sim_df = pd.DataFrame.from_dict(sim_rows, orient="index")
+            for col in sim_cols:
+                summary_df[col] = sim_df[col].reindex(summary_df.index)
 
         sr0_val = (
             float(summary_df["expected_max_sharpe_ratio"].iloc[0])

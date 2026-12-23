@@ -21,6 +21,7 @@ from pyalloq.classical import (
     MaxDiversificationAllocator,
     MeanCVaRAllocator,
     MultiPeriodMPCAllocator,
+    RandomAllocator,
     RiskParityAllocator,
     WassersteinDROAllocator,
 )
@@ -46,6 +47,14 @@ class StrategyInfo:
 def _build_equal_weight(**kwargs: Any) -> StrategyPipeline:
     return StrategyPipeline(
         allocator=EqualWeightAllocator(**kwargs),
+        returns_estimator=None,
+        cov_estimator=None,
+    )
+
+
+def _build_random(seed: int | None = 42, **kwargs: Any) -> StrategyPipeline:
+    return StrategyPipeline(
+        allocator=RandomAllocator(seed=seed, **kwargs),
         returns_estimator=None,
         cov_estimator=None,
     )
@@ -159,6 +168,16 @@ STRATEGY_REGISTRY: dict[str, StrategyInfo] = {
         needs_return_forecast=False,
         allocator_name="EqualWeightAllocator",
         builder=_build_equal_weight,
+    ),
+    "random": StrategyInfo(
+        name="random",
+        label="Random (Dirichlet)",
+        level="beginner",
+        best_for="Naive dartboard sanity-check baseline",
+        summary="Draws random long-only weights summing to 1 from a uniform Dirichlet distribution.",
+        needs_return_forecast=False,
+        allocator_name="RandomAllocator",
+        builder=_build_random,
     ),
     "inverse_vol": StrategyInfo(
         name="inverse_vol",
