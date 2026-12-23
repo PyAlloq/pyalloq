@@ -3232,7 +3232,7 @@
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">WalkForwardEngine</span><span class="p">(</span><span class="n">pipeline</span><span class="o">=</span><span class="n">pipeline</span><span class="p">,</span> <span class="n">rebalance_freq</span><span class="o">=</span><span class="s2">&quot;ME&quot;</span><span class="p">)</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">results</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 </span></code></pre></div>
-<p>The engine handles windowing, lookahead prevention, and cost accounting. The pipeline handles estimation and optimization.</p>
+<p>The engine handles windowing, point-in-time slicing, and cost accounting (weights use only past data; trades are assumed to fill at that day's close). The pipeline handles estimation and optimization.</p>
 <hr />
 <h2 id="calling-directly-without-backtest">Calling Directly (Without Backtest)<a class="headerlink" href="#calling-directly-without-backtest" title="Permanent link">&para;</a></h2>
 <p>You can also call the pipeline directly to get weights for a given data window, useful for live portfolio construction:</p>

@@ -1019,15 +1019,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#zero-lookahead-guarantee" class="md-nav__link">
+  <a href="#point-in-time-slicing-execution-timing" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Zero-Lookahead Guarantee
+        Point-in-Time Slicing &amp; Execution Timing
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Zero-Lookahead Guarantee">
+    <nav class="md-nav" aria-label="Point-in-Time Slicing &amp; Execution Timing">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -3169,15 +3169,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#zero-lookahead-guarantee" class="md-nav__link">
+  <a href="#point-in-time-slicing-execution-timing" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Zero-Lookahead Guarantee
+        Point-in-Time Slicing &amp; Execution Timing
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Zero-Lookahead Guarantee">
+    <nav class="md-nav" aria-label="Point-in-Time Slicing &amp; Execution Timing">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -3273,7 +3273,7 @@
 
 <h1 id="marketdata">MarketData<a class="headerlink" href="#marketdata" title="Permanent link">&para;</a></h1>
 <p><code>MarketData</code> is the <strong>single source of truth</strong> for all financial data in PyAlloq. Every building block — estimators, allocators, the backtest engine — consumes and produces <code>MarketData</code>.</p>
-<p>Understanding how it works is essential to avoiding look-ahead bias in backtesting.</p>
+<p>Understanding how it works is essential to keeping estimation windows aligned in backtesting.</p>
 <hr />
 <h2 id="data-fields">Data Fields<a class="headerlink" href="#data-fields" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_core.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarketData</span>
@@ -3395,7 +3395,7 @@
 <li><code>base_currency</code> and <code>prices_in_local_currency</code>: declare the portfolio numéraire and whether <code>prices</code> are already translated into <code>base_currency</code> (default <code>False</code>) or denominated in local currency (use <code>data.to_base_currency_prices()</code> to translate on demand).</li>
 </ul>
 <hr />
-<h2 id="zero-lookahead-guarantee">Zero-Lookahead Guarantee<a class="headerlink" href="#zero-lookahead-guarantee" title="Permanent link">&para;</a></h2>
+<h2 id="point-in-time-slicing-execution-timing">Point-in-Time Slicing &amp; Execution Timing<a class="headerlink" href="#point-in-time-slicing-execution-timing" title="Permanent link">&para;</a></h2>
 <h3 id="validate_alignment"><code>validate_alignment()</code><a class="headerlink" href="#validate_alignment" title="Permanent link">&para;</a></h3>
 <p>Called automatically at construction time. Raises a <code>ValueError</code> if any feature matrix's index does not exactly match <code>prices.index</code>. This prevents silent data misalignment bugs.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># This raises ValueError immediately — catching the bug at construction, not later</span>
@@ -3406,7 +3406,7 @@
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1"># ValueError: Data misalignment: Feature: macro index does not perfectly match &#39;prices&#39; index.</span>
 </span></code></pre></div>
 <h3 id="slice_timeend_date-lookback"><code>slice_time(end_date, lookback)</code><a class="headerlink" href="#slice_timeend_date-lookback" title="Permanent link">&para;</a></h3>
-<p>Creates a <strong>new</strong> <code>MarketData</code> instance safely sliced up to (and including) <code>end_date</code>. The backtest engine calls this for every rebalance window.</p>
+<p>Creates a <strong>new</strong> <code>MarketData</code> instance sliced up to (and including) <code>end_date</code>. The backtest engine calls this for every rebalance window: weights use only past data. Trades are assumed to fill at that day's close.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Inside WalkForwardEngine — what happens at each rebalance date:</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">window_data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">slice_time</span><span class="p">(</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">end_date</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="s2">&quot;2023-06-30&quot;</span><span class="p">),</span>

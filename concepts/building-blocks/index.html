@@ -3351,9 +3351,9 @@
 </tbody>
 </table>
 <div class="admonition info">
-<p class="admonition-title">Zero-Lookahead Guarantee</p>
+<p class="admonition-title">Point-in-Time Slicing &amp; Execution Timing</p>
 <p><code>MarketData.validate_alignment()</code> raises an error if any feature index doesn't perfectly align with the price index.
-<code>MarketData.slice_time(end_date, lookback)</code> creates a safe time-window slice for each backtest period, preventing future data from leaking into the estimation window.</p>
+<code>MarketData.slice_time(end_date, lookback)</code> slices each backtest estimation window through <code>end_date</code>. Weights use only past data. Trades are assumed to fill at that day's close.</p>
 </div>
 <hr />
 <h2 id="block-3-return-estimator">Block 3: Return Estimator<a class="headerlink" href="#block-3-return-estimator" title="Permanent link">&para;</a></h2>
@@ -3514,7 +3514,7 @@
 <hr />
 <h2 id="block-7-walkforwardengine">Block 7: WalkForwardEngine<a class="headerlink" href="#block-7-walkforwardengine" title="Permanent link">&para;</a></h2>
 <p><strong>Package:</strong> <code>pyalloq-backtest</code></p>
-<p>The engine runs your <code>StrategyPipeline</code> across rolling or expanding historical windows, applying transaction costs on each rebalance. It enforces the zero-lookahead guarantee by slicing <code>MarketData</code> before each pipeline call.</p>
+<p>The engine runs your <code>StrategyPipeline</code> across rolling or expanding historical windows, applying transaction costs on each rebalance. It slices <code>MarketData</code> before each pipeline call so weights use only past data. Trades are assumed to fill at that day's close.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_backtest.engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">WalkForwardEngine</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">WalkForwardEngine</span><span class="p">(</span>

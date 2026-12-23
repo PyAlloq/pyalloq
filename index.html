@@ -3194,10 +3194,10 @@
 </blockquote>
 <hr />
 <h2 id="start-in-60-seconds">Start in 60 Seconds<a class="headerlink" href="#start-in-60-seconds" title="Permanent link">&para;</a></h2>
-<p>New to PyAlloq? Use the Express API (<code>allocate</code>, <code>backtest</code>, <code>compare</code>) with the built-in offline ETF dataset — zero boilerplate, zero lookahead bias:</p>
+<p>New to PyAlloq? Use the Express API (<code>allocate</code>, <code>backtest</code>, <code>compare</code>) with the built-in <strong>simulated</strong> 6-ETF sample dataset (synthetic prices using real ETF ticker labels for offline demos only — not historical market prices). Weights use only past data. Trades are assumed to fill at that day's close:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pyalloq</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pq</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">data</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">load_sample_etfs</span><span class="p">()</span>  <span class="c1"># or pq.load_yahoo([&quot;SPY&quot;, &quot;TLT&quot;, &quot;GLD&quot;], start=&quot;2020-01-01&quot;)</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">data</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">load_sample_etfs</span><span class="p">()</span>  <span class="c1"># simulated prices (real tickers as labels); or pq.load_yahoo([&quot;SPY&quot;, &quot;TLT&quot;, &quot;GLD&quot;], start=&quot;2020-01-01&quot;)</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># 1. Compute optimal weights &amp; share orders</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">weights</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">allocate</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">strategy</span><span class="o">=</span><span class="s2">&quot;risk_parity&quot;</span><span class="p">)</span>
@@ -3234,13 +3234,13 @@
     RE --&gt; SP["StrategyPipeline"]
     CE --&gt; SP
     AL["Allocator"] --&gt; SP
-    SP --&gt; BE["WalkForwardEngine&lt;br/&gt;Zero-lookahead backtest + costs"]
+    SP --&gt; BE["WalkForwardEngine&lt;br/&gt;Walk-forward backtest + costs"]
     BE --&gt; TS["Tear Sheets &amp; Share Orders"]</code></pre>
 <h3 id="level-1-everyday-portfolio-construction">Level 1 — Everyday Portfolio Construction<a class="headerlink" href="#level-1-everyday-portfolio-construction" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Easy Data Loading</strong>: <code>load_sample_etfs()</code>, <code>load_yahoo()</code>, <code>MarketData.from_prices(df)</code>, <code>MarketData.from_csv(...)</code></li>
 <li><strong>Core Allocators</strong>: <code>equal_weight</code>, <code>inverse_vol</code>, <code>risk_parity</code>, <code>hrp</code>, <code>min_vol</code>, <code>max_sharpe</code></li>
-<li><strong>Zero-Lookahead Backtesting</strong>: <code>WalkForwardEngine</code> with rolling/expanding windows and realistic transaction costs</li>
+<li><strong>Walk-Forward Backtesting</strong>: <code>WalkForwardEngine</code> with rolling/expanding windows and transaction costs. Weights use only past data. Trades are assumed to fill at that day's close.</li>
 <li><strong>Ready-Made Outputs</strong>: <code>DiscreteShareAllocator</code> (integer shares + leftover cash) and interactive Plotly HTML tear sheets</li>
 </ul>
 <h3 id="level-2-risk-constraints-statistical-rigor">Level 2 — Risk, Constraints &amp; Statistical Rigor<a class="headerlink" href="#level-2-risk-constraints-statistical-rigor" title="Permanent link">&para;</a></h3>

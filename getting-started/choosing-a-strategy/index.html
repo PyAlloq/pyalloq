@@ -3304,6 +3304,10 @@
 </tr>
 </tbody>
 </table>
+<div class="admonition note">
+<p class="admonition-title"><code>max_sharpe</code> All-Cash Fallback</p>
+<p>When every asset's estimated expected return is at or below the risk-free rate, <code>max_sharpe</code> returns all-zero asset weights (100% cash, <code>status="ALL_CASH_FALLBACK"</code>) and earns the risk-free rate in backtests rather than failing.</p>
+</div>
 <p>To add real-world bounds or sector limits, instantiate <code>MarkowitzAllocator</code> directly:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq</span><span class="w"> </span><span class="kn">import</span> <span class="n">LedoitWolfShrinkage</span><span class="p">,</span> <span class="n">MarkowitzAllocator</span><span class="p">,</span> <span class="n">ObjectiveFunction</span><span class="p">,</span> <span class="n">StrategyPipeline</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>

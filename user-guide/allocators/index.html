@@ -3773,6 +3773,10 @@ w_i^{\text{EW}} = \frac{1}{N}, \qquad w_i^{\text{IV}} = \frac{1/\sigma_i}{\sum_{
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">returns_estimator</span><span class="o">=</span><span class="n">JamesSteinReturnEstimator</span><span class="p">(),</span>
 </span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">)</span>
 </span></code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">All-Cash Fallback</p>
+<p>When every asset's expected return is at or below the risk-free rate (for example, after a market drawdown), no risky mix beats holding cash. Rather than raising an error, <code>MarkowitzAllocator(objective=ObjectiveFunction.MAX_SHARPE)</code> moves to <strong>100% cash</strong> (all-zero asset weights with <code>status="ALL_CASH_FALLBACK"</code>), and <code>WalkForwardEngine</code> earns the risk-free rate for that period.</p>
+</div>
 </div>
 <div class="tabbed-block">
 <p>Maximizes mean-variance utility, controlled by <code>risk_aversion</code> in <code>MarketData</code>.</p>

@@ -3202,10 +3202,10 @@
 <hr />
 <h2 id="part-1-express-api-60-seconds">Part 1 — Express API (60 Seconds)<a class="headerlink" href="#part-1-express-api-60-seconds" title="Permanent link">&para;</a></h2>
 <h3 id="step-1-load-market-data">Step 1 — Load Market Data<a class="headerlink" href="#step-1-load-market-data" title="Permanent link">&para;</a></h3>
-<p>You can start offline with the built-in 6-ETF dataset, wrap any <code>pandas.DataFrame</code> of prices, load a CSV, or download from Yahoo Finance:</p>
+<p>You can start offline with the built-in <strong>simulated</strong> 6-ETF sample dataset (synthetic prices labeled with real ETF tickers for offline demos only — not historical market prices), wrap any <code>pandas.DataFrame</code> of prices, load a CSV, or download from Yahoo Finance:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pyalloq</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pq</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># Option A: Built-in offline 6-ETF sample (SPY, QQQ, TLT, GLD, EFA, VNQ)</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># Option A: Built-in offline simulated 6-ETF sample (synthetic prices labeled SPY, QQQ, TLT, GLD, EFA, VNQ)</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">data</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">load_sample_etfs</span><span class="p">()</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Option B: On-demand Fama-French Industry Portfolios (10, 30, or 49) + FF5 factors &amp; RF</span>
@@ -3233,7 +3233,7 @@
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Leftover cash: $</span><span class="si">{</span><span class="n">orders</span><span class="o">.</span><span class="n">leftover_cash</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="step-3-run-a-walk-forward-backtest">Step 3 — Run a Walk-Forward Backtest<a class="headerlink" href="#step-3-run-a-walk-forward-backtest" title="Permanent link">&para;</a></h3>
-<p><code>pq.backtest()</code> runs a zero-lookahead rolling walk-forward simulation with transaction costs:</p>
+<p><code>pq.backtest()</code> runs a rolling walk-forward simulation with transaction costs. Weights use only past data. Trades are assumed to fill at that day's close:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">result</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">backtest</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">strategy</span><span class="o">=</span><span class="s2">&quot;hrp&quot;</span><span class="p">,</span> <span class="n">rebalance</span><span class="o">=</span><span class="s2">&quot;ME&quot;</span><span class="p">,</span> <span class="n">cost_bps</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>
 </span></code></pre></div>

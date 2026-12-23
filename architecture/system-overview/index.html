@@ -833,10 +833,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-zero-lookahead-point-in-time-pit-slicing" class="md-nav__link">
+  <a href="#1-point-in-time-pit-slicing-execution-timing" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Zero-Lookahead Point-in-Time (PIT) Slicing
+        1. Point-in-Time (PIT) Slicing &amp; Execution Timing
       
     </span>
   </a>
@@ -3181,10 +3181,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-zero-lookahead-point-in-time-pit-slicing" class="md-nav__link">
+  <a href="#1-point-in-time-pit-slicing-execution-timing" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Zero-Lookahead Point-in-Time (PIT) Slicing
+        1. Point-in-Time (PIT) Slicing &amp; Execution Timing
       
     </span>
   </a>
@@ -3501,13 +3501,14 @@
 <hr />
 <h2 id="architectural-invariants">Architectural Invariants<a class="headerlink" href="#architectural-invariants" title="Permanent link">&para;</a></h2>
 <p>Four design invariants hold across the entire SDK:</p>
-<h3 id="1-zero-lookahead-point-in-time-pit-slicing">1. Zero-Lookahead Point-in-Time (PIT) Slicing<a class="headerlink" href="#1-zero-lookahead-point-in-time-pit-slicing" title="Permanent link">&para;</a></h3>
+<h3 id="1-point-in-time-pit-slicing-execution-timing">1. Point-in-Time (PIT) Slicing &amp; Execution Timing<a class="headerlink" href="#1-point-in-time-pit-slicing-execution-timing" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>MarketData.validate_alignment()</code> enforces that every DataFrame in <code>features</code> shares the exact <code>DatetimeIndex</code> of <code>prices</code>, while separating <code>ASSET</code> (<span class="arithmatex">\(T \times N\)</span>), <code>MACRO</code> (<span class="arithmatex">\(T \times K\)</span>), and sparse <code>RelationalTensor</code> (<code>RELATIONAL</code>, <span class="arithmatex">\(T \times N \times N\)</span>) contracts via <code>FeatureMeta</code>.</li>
 <li><code>DecisionClock</code> and <code>PointInTimeAligner</code> enforce bitemporal release cutoffs (<code>release_timestamp &lt;= decision_timestamp</code>) and emit paired <code>*_age_days</code> staleness channels, while <code>TemporalFeaturePipeline.run()</code> and <code>CausalLeakageAuditor</code> guard against in-sample fit and prefix-truncation leakage.</li>
 <li><code>MarketData.slice_time(end_date, lookback=None, horizon_steps=0)</code> strictly truncates <code>prices</code>, <code>features</code>, and <code>relational_features</code> at <code>end_date</code>. Only explicitly declared <strong>known-future covariates</strong> in <code>MarketData.future_features</code> (such as calendar events or scheduled earnings dates) may extend up to <code>horizon_steps</code> past <code>end_date</code>.</li>
 <li><code>MarketDataset(allow_ragged=True)</code> computes Point-in-Time tradability masks <span class="arithmatex">\(M_t \in \{0, 1\}^N\)</span> strictly inside <code>[idx, idx + lookback_window)</code> without inspecting the target window <code>y</code>, and avoids backward-filling pre-IPO prices.</li>
 <li><code>PITOptionsMFIVTransformer</code> filters option chains strictly on <code>quote_timestamp &lt;= decision_timestamp</code>.</li>
+<li>In <code>WalkForwardEngine</code>, weights use only past data. Trades are assumed to fill at that day's close.</li>
 </ul>
 <h3 id="2-dual-role-composability">2. Dual-Role Composability<a class="headerlink" href="#2-dual-role-composability" title="Permanent link">&para;</a></h3>
 <p>Several components intentionally implement <strong>two</strong> interfaces so they can slot into multiple parts of a pipeline without adapter boilerplate:

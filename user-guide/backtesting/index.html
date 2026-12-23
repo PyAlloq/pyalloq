@@ -3486,7 +3486,7 @@
 
 
 <h1 id="backtesting">Backtesting<a class="headerlink" href="#backtesting" title="Permanent link">&para;</a></h1>
-<p><code>WalkForwardEngine</code> runs your <code>StrategyPipeline</code> across historical data, rebalancing at regular intervals, and accounts for transaction costs — with a zero-lookahead guarantee at every step.</p>
+<p><code>WalkForwardEngine</code> runs your <code>StrategyPipeline</code> across historical data, rebalancing at regular intervals, and accounts for transaction costs. Weights use only past data. Trades are assumed to fill at that day's close.</p>
 <hr />
 <h2 id="walkforwardengine">WalkForwardEngine<a class="headerlink" href="#walkforwardengine" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyalloq_backtest.engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">WalkForwardEngine</span>
