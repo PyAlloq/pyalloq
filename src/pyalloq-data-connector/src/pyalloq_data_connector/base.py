@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
+import datetime as dt
+import warnings
+
 import pandas as pd
 from pyalloq_core.data import MarketData
-import datetime as dt
 
 
 class BaseDataClient(ABC):
@@ -38,10 +40,13 @@ class BaseDataClient(ABC):
         tickers: list[str],
         start: dt.datetime | dt.date | str,
         end: dt.datetime | dt.date | str,
+        *,
+        max_ffill_gap: int = 5,
     ) -> MarketData:
         """
-        The orchestrator method. Standardizes whatever chaotic data the vendor
-        returns into mathematically pure T x N matrices, perfectly aligned in time.
+        The orchestrator method. Standardizes vendor data into aligned T x N matrices
+        without forward-filling past a ticker's last valid quote (preventing delisted
+        assets from appearing risk-free) or backfilling before its first valid quote.
         """
         start_dt = pd.Timestamp(start).to_pydatetime()
         end_dt = pd.Timestamp(end).to_pydatetime()
@@ -53,7 +58,9 @@ class BaseDataClient(ABC):
         for ticker, df in raw_dict.items():
             df.columns = [str(c).lower() for c in df.columns]
 
-            closes[ticker] = df.get("close", df.get("adj close"))
+            close_col = df.get("close", df.get("adj close"))
+            if close_col is not None:
+                closes[ticker] = close_col
             if "volume" in df.columns:
                 volumes[ticker] = df["volume"]
             if "open" in df.columns:
@@ -76,9 +83,28 @@ class BaseDataClient(ABC):
             df = df.reindex(all_dates)
 
             if fill_method == "ffill":
-                return df.ffill()
+                out = df.copy()
+                for col in out.columns:
+                    s = out[col]
+                    first_valid = s.first_valid_index()
+                    last_valid = s.last_valid_index()
+                    if first_valid is None or last_valid is None:
+                        continue
+                    interior = s.loc[first_valid:last_valid].ffill(limit=max_ffill_gap)
+                    out.loc[first_valid:last_valid, col] = interior
+                return out
             elif fill_method == "zero":
-                return df.fillna(0.0)
+                out = df.copy()
+                for col in out.columns:
+                    s = out[col]
+                    first_valid = s.first_valid_index()
+                    last_valid = s.last_valid_index()
+                    if first_valid is None or last_valid is None:
+                        continue
+                    out.loc[first_valid:last_valid, col] = s.loc[
+                        first_valid:last_valid
+                    ].fillna(0.0)
+                return out
             return df
 
         prices_df = build_and_align(closes, fill_method="ffill")
@@ -98,5 +124,30 @@ class BaseDataClient(ABC):
 
         for key in features:
             features[key] = features[key].loc[valid_indices]
+
+        if len(valid_indices) > 0:
+            early_end: list[str] = []
+            late_start: list[str] = []
+            for col in prices_df.columns:
+                fv = prices_df[col].first_valid_index()
+                lv = prices_df[col].last_valid_index()
+                if lv is not None and lv < valid_indices[-1]:
+                    early_end.append(str(col))
+                if fv is not None and fv > valid_indices[0]:
+                    late_start.append(str(col))
+            if early_end:
+                warnings.warn(
+                    f"Ticker(s) ended before the end of the dataset (possible delisting): {early_end}. "
+                    "Prices after each ticker's last valid quote are left as NaN.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+            if late_start:
+                warnings.warn(
+                    f"Ticker(s) started after the beginning of the dataset (late listing): {late_start}. "
+                    "Prices before each ticker's first valid quote are left as NaN.",
+                    UserWarning,
+                    stacklevel=2,
+                )
 
         return MarketData(prices=prices_df, features=features)

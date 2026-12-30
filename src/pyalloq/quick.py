@@ -12,7 +12,6 @@ import numpy as np
 import pandas as pd
 from pyalloq_backtest.attribution import PerformanceAttributor
 from pyalloq_backtest.benchmark import (
-    BacktestTracker,
     ComparisonResult,
     MultiStrategyComparator,
 )
@@ -22,7 +21,7 @@ from pyalloq_backtest.splitters import RollingWindowSplitter
 from pyalloq_core.data import MarketData, ScenarioMarketData
 from pyalloq_core.discrete import DiscreteAllocationResult, DiscreteShareAllocator
 from pyalloq_core.interfaces import BaseAllocator
-from pyalloq_core.pipeline import StrategyPipeline
+from pyalloq_core.pipeline import SolverFailurePolicy, StrategyPipeline
 from pyalloq_core.results import BacktestResult, MonteCarloResult, OptimizationResult
 from pyalloq_core.utils import resolve_annualization_factor
 from pyalloq_data_connector.yahoo_finance import YahooFinanceClient
@@ -106,24 +105,27 @@ def _generate_scenarios(
     return gen.generate(n_paths=eff_paths, horizon=eff_horizon)
 
 
-def _normalize_weights_series(
+def _align_weights_series(
     weights: pd.Series | OptimizationResult | Mapping[str, float],
     assets: Sequence[str],
     *,
     allow_all_cash: bool = False,
 ) -> pd.Series:
+    """Align weights to ``assets`` without rescaling cash or leverage exposures."""
     raw = (
         weights.weights
         if isinstance(weights, OptimizationResult)
         else pd.Series(weights, dtype=float)
     )
     aligned = raw.reindex(list(assets)).fillna(0.0).astype(float)
+    if not np.all(np.isfinite(aligned.to_numpy(dtype=np.float64))):
+        raise ValueError("weights must contain only finite values.")
     denom = float(aligned.abs().sum())
     if denom <= 1e-12:
         if allow_all_cash:
             return aligned
         raise ValueError("weights must contain at least one non-zero allocation.")
-    return aligned / denom
+    return aligned
 
 
 def _resolve_factor_returns(
@@ -199,7 +201,15 @@ class QuickBacktestResult(BacktestResult):
             raise ValueError(
                 "market_data is unavailable on this result; call pyalloq.to_shares(weights, data) instead."
             )
-        latest_w = self.weights.dropna(how="all").iloc[-1]
+        if self.target_weights is not None and not self.target_weights.empty:
+            valid_tw = self.target_weights.dropna(how="all")
+            latest_w = (
+                valid_tw.iloc[-1]
+                if len(valid_tw) > 0
+                else self.weights.dropna(how="all").iloc[-1]
+            )
+        else:
+            latest_w = self.weights.dropna(how="all").iloc[-1]
         return to_shares(latest_w, self.market_data, capital=capital, method=method)
 
     def _build_tearsheet(self) -> AllocationTearSheet:
@@ -416,10 +426,15 @@ def backtest(
     rebalance: str = "ME",
     lookback: int | None = None,
     cost_bps: float = 10.0,
+    execution_lag: int = 0,
+    on_solver_failure: SolverFailurePolicy | None = None,
     **allocator_kwargs: Any,
 ) -> QuickBacktestResult:
     """
-    Run a walk-forward backtest in one call. Weights use only past data. Trades are assumed to fill at that day's close.
+    Run a walk-forward backtest in one call. Weights use only past data.
+
+    By default ``execution_lag=0`` assumes trades fill at that day's close; pass
+    ``execution_lag=1`` to execute at the next trading day's close.
 
     Parameters
     ----------
@@ -436,6 +451,11 @@ def backtest(
         ``lookback=120`` yields ``119`` periodic returns; pass ``121`` for ``120`` returns.
     cost_bps:
         Flat one-way transaction cost in basis points (default ``10.0`` bps).
+    execution_lag:
+        Trading-day delay between signal date and execution close (default ``0``).
+    on_solver_failure:
+        Behavior when an optimizer returns an infeasible/failed status
+        (``"raise"`` by default, or ``"hold"``, ``"cash"``, ``"equal_weight"``).
     """
     md = _coerce_market_data(data)
     eff_lookback = _resolve_lookback(md, lookback)
@@ -445,6 +465,8 @@ def backtest(
         splitter=RollingWindowSplitter(lookback_window=eff_lookback),
         cost_model=FlatBpsCostModel(bps=cost_bps),
         rebalance_freq=rebalance,
+        execution_lag=execution_lag,
+        on_solver_failure=on_solver_failure,
     )
     res = engine.run(md)
     return QuickBacktestResult(
@@ -514,6 +536,12 @@ def simulate(
     """
     Generate a forward correlated Gaussian Monte Carlo simulation (1 year by default).
 
+    .. note::
+       Uses a multivariate Gaussian model calibrated to the historical sample mean and
+       Ledoit-Wolf covariance. Tail losses may be understated relative to fat-tailed
+       markets, and past high-return assets will appear favorable in forward cones.
+       Cash (``sum(w) < 1``) and leverage (``sum(w) > 1``) are preserved exactly.
+
     When neither ``strategy`` nor ``weights`` is provided, returns a
     ``ScenarioMarketData`` object that can be passed directly into
     ``compare(..., scenario_data=...)``.
@@ -541,11 +569,11 @@ def simulate(
 
     if strategy is not None:
         raw_w = allocate(md, strategy=strategy, **allocator_kwargs)
-        port_w = _normalize_weights_series(raw_w, md.assets, allow_all_cash=True)
+        port_w = _align_weights_series(raw_w, md.assets, allow_all_cash=True)
         name = _strategy_display_name(strategy)
     else:
         assert weights is not None
-        port_w = _normalize_weights_series(weights, md.assets, allow_all_cash=True)
+        port_w = _align_weights_series(weights, md.assets, allow_all_cash=True)
         name = "Custom Weights"
 
     rf_scalar = (
@@ -558,6 +586,7 @@ def simulate(
         name=name,
         returns=pd.Series(dtype=float),
         weights=pd.DataFrame([port_w]),
+        target_weights=pd.DataFrame([port_w]),
         tear_sheet=pd.DataFrame(),
     )
     mc_res = MultiStrategyComparator._evaluate_on_scenarios(
@@ -591,6 +620,9 @@ def compare(
     rebalance: str = "ME",
     lookback: int | None = None,
     cost_bps: float = 10.0,
+    execution_lag: int = 0,
+    include_next_close: bool = True,
+    on_solver_failure: SolverFailurePolicy | None = None,
     factor_returns: pd.DataFrame | None = None,
     simulate: bool = True,
     simulate_horizon: int | None = None,
@@ -600,6 +632,10 @@ def compare(
 ) -> QuickComparisonResult:
     """
     Benchmark multiple strategies side-by-side in a single call.
+
+    Shares the dataset-scoped ``BacktestTracker`` ledger with ``backtest()`` so
+    multiple-testing DSR adjustments reflect all distinct strategies tested on
+    this dataset without double-counting exact repeats.
 
     Parameters
     ----------
@@ -616,17 +652,27 @@ def compare(
         ``lookback=120`` yields ``119`` periodic returns; pass ``121`` for ``120`` returns.
     cost_bps:
         Flat one-way transaction cost in basis points (default ``10.0`` bps).
+    execution_lag:
+        Trading-day delay between signal date and execution close (default ``0``).
+    include_next_close:
+        When ``execution_lag=0`` and ``True`` (default), also runs a next-close
+        (``execution_lag=1``) sensitivity pass and adds ``next_close_annualized_return``,
+        ``next_close_sharpe_ratio``, and ``lag_sharpe_decay`` columns to ``summary()``.
+    on_solver_failure:
+        Behavior when an optimizer returns an infeasible/failed status
+        (``"raise"`` by default, or ``"hold"``, ``"cash"``, ``"equal_weight"``).
     factor_returns:
         Optional DataFrame of benchmark factor returns for factor attribution.
         If omitted, automatically uses ``ff5_factors`` or ``ff3_factors`` from
         ``data.features`` when present.
     simulate:
         If ``True`` (default), runs a 1-year correlated Gaussian Monte Carlo forward
-        simulation across each strategy's latest weights and attaches results to
-        ``summary()``, ``simulation_summary()``, and the HTML comparison report.
+        simulation (calibrated to sample mean and Ledoit-Wolf covariance) across each
+        strategy's latest target weights. Tail risk may be understated under normality.
     simulate_horizon:
         Optional override for the forward simulation length in periods (defaults to
-        1 year inferred from ``data`` frequency: 252 daily, 52 weekly, 12 monthly).
+        1 year inferred from ``data`` frequency: 252 daily, 365 crypto daily,
+        52 weekly, 12 monthly).
     n_paths:
         Number of Monte Carlo paths to simulate (default ``500``).
     simulation_seed:
@@ -672,9 +718,39 @@ def compare(
         cost_model=FlatBpsCostModel(bps=cost_bps),
         rebalance_freq=rebalance,
         factor_returns=resolved_factors,
+        execution_lag=execution_lag,
+        on_solver_failure=on_solver_failure,
     )
-    with BacktestTracker.session(reset=True, restore_on_exit=True):
-        comparison = comparator.run(md, scenario_data=resolved_scenarios)
+    # Share the global dataset-scoped BacktestTracker with backtest() (no hidden reset).
+    comparison = comparator.run(md, scenario_data=resolved_scenarios)
+
+    if execution_lag == 0 and include_next_close:
+        next_close_comp = MultiStrategyComparator(
+            pipelines=pipelines,
+            splitter=RollingWindowSplitter(lookback_window=eff_lookback),
+            cost_model=FlatBpsCostModel(bps=cost_bps),
+            rebalance_freq=rebalance,
+            factor_returns=resolved_factors,
+            execution_lag=1,
+            on_solver_failure=on_solver_failure,
+            track_trial=False,
+        )
+        nc_res = next_close_comp.run(md, scenario_data=None)
+        if "annualized_return" in nc_res.summary_table.columns:
+            comparison.summary_table["next_close_annualized_return"] = (
+                nc_res.summary_table[
+                    "annualized_return"
+                ].reindex(comparison.summary_table.index)
+            )
+        if "sharpe_ratio" in nc_res.summary_table.columns:
+            nc_sr = nc_res.summary_table["sharpe_ratio"].reindex(
+                comparison.summary_table.index
+            )
+            comparison.summary_table["next_close_sharpe_ratio"] = nc_sr
+            if "sharpe_ratio" in comparison.summary_table.columns:
+                comparison.summary_table["lag_sharpe_decay"] = (
+                    nc_sr - comparison.summary_table["sharpe_ratio"]
+                )
 
     return QuickComparisonResult(
         comparison=comparison,

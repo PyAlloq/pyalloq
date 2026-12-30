@@ -11,6 +11,8 @@ from pyalloq_core.data import MarketData
 from pyalloq_core.results import BacktestResult, MonteCarloResult
 from pyalloq_core.utils import resolve_annualization_factor
 
+from pyalloq_backtest.splitters import _splice_noncontiguous_prices
+
 
 @dataclass
 class CPCVResult:
@@ -153,8 +155,13 @@ class CPCVSplitter:
                 for k, v in data.future_features.items()
             }
 
+            train_indices = np.flatnonzero(train_mask)
+            test_indices = np.flatnonzero(test_mask)
+            train_prices = _splice_noncontiguous_prices(data.prices, train_indices)
+            test_prices = _splice_noncontiguous_prices(data.prices, test_indices)
+
             train_data = MarketData(
-                prices=data.prices.loc[train_dates],
+                prices=train_prices,
                 features={k: v.loc[train_dates] for k, v in data.features.items()}
                 if data.features
                 else {},
@@ -165,7 +172,7 @@ class CPCVSplitter:
                 else data.risk_free_rate,
             )
             test_data = MarketData(
-                prices=data.prices.loc[test_dates],
+                prices=test_prices,
                 features={k: v.loc[test_dates] for k, v in data.features.items()}
                 if data.features
                 else {},
@@ -330,7 +337,7 @@ class CPCVSplitter:
         stds = returns_df.std(axis=0) * np.sqrt(eff_ann)
         sharpes = ((means - risk_free_rate) / stds.replace(0.0, np.nan)).fillna(0.0)
 
-        running_max = equity_curves.cummax(axis=0)
+        running_max = equity_curves.cummax(axis=0).clip(lower=1.0)
         drawdowns = (equity_curves - running_max) / running_max.replace(0.0, np.nan)
         max_dds = drawdowns.min(axis=0).fillna(0.0)
 
@@ -576,14 +583,14 @@ class PBOEvaluator:
         if len(sim_srs) == 0:
             sim_srs = np.array([0.0])
 
-        # In single-strategy benchmark mode, overfitting risk is the probability mass of
-        # synthetic/scrambled realizations falling below the historical Sharpe (or < 0),
-        # and we also compute centered rank logits around the median synthetic Sharpe.
-        pbo = float(np.mean(sim_srs < 0.0))
+        # In single-strategy benchmark mode, overfitting probability measures the fraction
+        # of synthetic/scrambled realizations falling below the observed historical Sharpe.
+        # Standardized differences relative to historical Sharpe populate `logits`.
+        pbo = float(np.mean(sim_srs < hist_sr))
         prob_loss = float(np.mean(sim_srs < 0.0))
 
-        ranks = (np.argsort(np.argsort(sim_srs)) + 0.5) / len(sim_srs)
-        logits = np.log(ranks / (1.0 - ranks))
+        sim_std = float(np.std(sim_srs, ddof=1)) if len(sim_srs) > 1 else 0.0
+        logits = (sim_srs - hist_sr) / max(sim_std, 1e-8)
         is_srs = np.full_like(sim_srs, hist_sr)
 
         return PBOResult(

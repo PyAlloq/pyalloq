@@ -1,20 +1,103 @@
+import warnings
 from collections.abc import Sequence
 from typing import Any, cast
 
 import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData
+from pyalloq_core.features import FeatureScope
 from pyalloq_core.financing import BaseFinancingModel
-from pyalloq_core.pipeline import StrategyPipeline
-from pyalloq_core.results import BacktestResult
+from pyalloq_core.pipeline import SolverFailurePolicy, StrategyPipeline
+from pyalloq_core.results import BacktestResult, OptimizationFailedError
 from pyalloq_core.state import PortfolioState, TaxLotLedger
-from pyalloq_core.utils import resolve_annualization_factor
+from pyalloq_core.utils import detect_frozen_assets, resolve_annualization_factor
 
 from pyalloq_backtest.benchmark import BacktestTracker
 from pyalloq_backtest.costs import BaseCostModel, CostData, FlatBpsCostModel
 from pyalloq_backtest.metrics import MetricsTearSheet
 from pyalloq_backtest.risk import BaseRiskHook
 from pyalloq_backtest.splitters import BaseWindowSplitter, RollingWindowSplitter
+
+
+def _compute_causal_returns_and_missing(
+    prices: pd.DataFrame,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Compute causal per-asset returns, validity mask, and consecutive missing bars.
+
+    Each asset's return on bar ``t`` is computed strictly against its most recent prior
+    valid positive quote (zero lookahead). Missing bars yield ``0.0`` return and increment
+    ``consec_missing[t, j]`` once the asset has previously traded.
+    """
+    px = prices.to_numpy(dtype=np.float64)
+    n_dates, n_assets = px.shape
+    rets = np.zeros((n_dates, n_assets), dtype=np.float64)
+    valid_mask = np.isfinite(px) & (px > 0.0)
+    consec_missing = np.zeros((n_dates, n_assets), dtype=np.int64)
+
+    last_px = np.full(n_assets, np.nan, dtype=np.float64)
+    seen = np.zeros(n_assets, dtype=bool)
+    miss_streak = np.zeros(n_assets, dtype=np.int64)
+
+    for t in range(n_dates):
+        for j in range(n_assets):
+            if valid_mask[t, j]:
+                if seen[j] and last_px[j] > 0.0:
+                    rets[t, j] = (px[t, j] / last_px[j]) - 1.0
+                last_px[j] = px[t, j]
+                seen[j] = True
+                miss_streak[j] = 0
+            else:
+                if seen[j]:
+                    miss_streak[j] += 1
+                    consec_missing[t, j] = miss_streak[j]
+    return rets, valid_mask, consec_missing
+
+
+def _subset_market_data_assets(data: MarketData, keep_assets: list[str]) -> MarketData:
+    """Slice ``MarketData`` to a subset of tradable/eligible assets."""
+    keep_set = set(keep_assets)
+    sub_prices = data.prices.reindex(columns=keep_assets).copy()
+    sub_prices.attrs.update(data.prices.attrs)
+
+    sub_features: dict[str, pd.DataFrame] = {}
+    for k, df_feat in data.features.items():
+        if k in data.feature_metadata:
+            is_asset = data.feature_metadata[k].scope == FeatureScope.ASSET
+        else:
+            cols = [str(c) for c in df_feat.columns]
+            is_asset = len(data.assets) > 0 and set(cols).issuperset(set(data.assets))
+        if is_asset:
+            sub_features[k] = df_feat.reindex(columns=keep_assets)
+        else:
+            sub_features[k] = df_feat
+
+    sub_cs = data.cross_sectional
+    if (
+        sub_cs is not None
+        and not sub_cs.empty
+        and keep_set.intersection(set(sub_cs.index))
+    ):
+        sub_cs = sub_cs.reindex(keep_assets)
+
+    sub_rel = (
+        {}
+        if (data.relational_features and len(keep_assets) != len(data.assets))
+        else data.relational_features
+    )
+
+    return MarketData(
+        assets=list(keep_assets),
+        prices=sub_prices,
+        features=sub_features,
+        future_features=data.future_features,
+        cross_sectional=sub_cs,
+        risk_free_rate=data.risk_free_rate,
+        risk_aversion=data.risk_aversion,
+        feature_metadata=dict(data.feature_metadata),
+        relational_features=sub_rel,
+        base_currency=data.base_currency,
+        prices_in_local_currency=data.prices_in_local_currency,
+    )
 
 
 class WalkForwardEngine:
@@ -39,10 +122,30 @@ class WalkForwardEngine:
         deduct_taxes_from_returns: bool = True,
         allow_tax_loss_credit: bool = True,
         ann_factor: float | None = None,
+        execution_lag: int = 0,
+        on_solver_failure: SolverFailurePolicy | None = None,
+        max_missing_days: int = 5,
+        min_asset_returns: int | None = None,
     ) -> None:
         nav_val = float(initial_nav)
         if not np.isfinite(nav_val) or nav_val <= 0.0:
             raise ValueError("initial_nav must be finite and strictly positive.")
+        lag_val = int(execution_lag)
+        if lag_val < 0:
+            raise ValueError("execution_lag must be >= 0.")
+        miss_val = int(max_missing_days)
+        if miss_val < 1:
+            raise ValueError("max_missing_days must be >= 1.")
+        if on_solver_failure is not None and on_solver_failure not in (
+            "raise",
+            "hold",
+            "cash",
+            "equal_weight",
+        ):
+            raise ValueError(
+                f"Invalid on_solver_failure={on_solver_failure!r}. "
+                "Expected one of ('raise', 'hold', 'cash', 'equal_weight')."
+            )
         self.pipeline = pipeline
         self.rebalance_freq = rebalance_freq
         self.drift_weights = drift_weights
@@ -60,6 +163,12 @@ class WalkForwardEngine:
         self.allow_tax_loss_credit = bool(allow_tax_loss_credit)
         self.ann_factor: float | None = (
             float(ann_factor) if ann_factor is not None else None
+        )
+        self.execution_lag = lag_val
+        self.on_solver_failure: SolverFailurePolicy | None = on_solver_failure
+        self.max_missing_days = miss_val
+        self.min_asset_returns = (
+            int(min_asset_returns) if min_asset_returns is not None else None
         )
         if risk_hooks is None:
             self.risk_hooks: tuple[BaseRiskHook, ...] = ()
@@ -84,13 +193,89 @@ class WalkForwardEngine:
     def _extract_features_slice(
         self, data: MarketData, date: pd.Timestamp
     ) -> dict[str, CostData] | None:
-        if not data.features:
-            return None
         daily_feats: dict[str, CostData] = {}
-        for k, v in data.features.items():
-            if date in v.index:
-                daily_feats[k] = v.loc[date]
-        return daily_feats
+        if data.features:
+            for k, v in data.features.items():
+                if date in v.index:
+                    daily_feats[k] = v.loc[date]
+        if date in data.prices.index and "price" not in daily_feats:
+            daily_feats["price"] = data.prices.loc[date]
+        return daily_feats or None
+
+    def _filter_eligible_window(
+        self,
+        data_window: MarketData,
+        all_assets: list[str],
+        dt: pd.Timestamp,
+        data_warnings: list[str],
+    ) -> tuple[MarketData | None, list[str]]:
+        if data_window.prices.empty:
+            return None, []
+        latest_row = (
+            data_window.prices.reindex(columns=all_assets)
+            .iloc[-1]
+            .to_numpy(dtype=np.float64)
+        )
+        tradable = [
+            a for a, p in zip(all_assets, latest_row) if np.isfinite(p) and p > 0.0
+        ]
+        if not tradable:
+            msg = f"{dt.date()}: No tradable assets with valid price."
+            data_warnings.append(msg)
+            warnings.warn(msg, UserWarning, stacklevel=3)
+            return None, []
+
+        frozen = set(detect_frozen_assets(data_window.prices.reindex(columns=tradable)))
+        if frozen and len(frozen) < len(tradable):
+            frozen_list = sorted(frozen)
+            msg = (
+                f"{dt.date()}: Excluding frozen/stale asset(s) {frozen_list} "
+                "from optimization window."
+            )
+            if msg not in data_warnings:
+                data_warnings.append(msg)
+                warnings.warn(msg, UserWarning, stacklevel=3)
+            tradable = [a for a in tradable if a not in frozen]
+
+        needs_est = (
+            self.pipeline.cov_estimator is not None
+            or self.pipeline.returns_estimator is not None
+            or bool(getattr(self.pipeline.allocator, "requires_cov", True))
+            or bool(getattr(self.pipeline.allocator, "requires_returns", True))
+        )
+        if needs_est and len(data_window.prices) >= 3:
+            n_win_rets = len(data_window.prices) - 1
+            eff_min = (
+                self.min_asset_returns
+                if self.min_asset_returns is not None
+                else min(30, max(2, n_win_rets // 2))
+            )
+            eff_min = min(eff_min, max(1, n_win_rets))
+            ret_counts = (
+                data_window.prices.reindex(columns=tradable)
+                .pct_change(fill_method=None)
+                .notna()
+                .sum()
+            )
+            eligible = [a for a in tradable if int(ret_counts.get(a, 0)) >= eff_min]
+            dropped = [a for a in tradable if a not in eligible]
+            if dropped:
+                msg = (
+                    f"{dt.date()}: Excluding asset(s) {dropped} with fewer than "
+                    f"{eff_min} valid return observations in {len(data_window.prices)}-row window."
+                )
+                data_warnings.append(msg)
+                warnings.warn(msg, UserWarning, stacklevel=3)
+            tradable = eligible
+
+        if not tradable:
+            return None, []
+        if (
+            len(tradable) == len(all_assets)
+            and list(data_window.prices.columns) == all_assets
+        ):
+            return data_window, all_assets
+        return _subset_market_data_assets(data_window, tradable), tradable
 
     def run(
         self,
@@ -140,7 +325,6 @@ class WalkForwardEngine:
                 default_lb = 252
             active_splitter = RollingWindowSplitter(lookback_window=default_lb)
 
-        asset_returns = working_data.prices.pct_change().dropna()
         rebalance_dates = self._resolve_rebalance_dates(working_data.prices)
 
         split_windows: dict[pd.Timestamp, MarketData] = {
@@ -166,6 +350,10 @@ class WalkForwardEngine:
                 target_weights=empty_w,
                 turnover=pd.Series(0.0, index=data.prices.index),
                 costs=pd.Series(0.0, index=data.prices.index),
+                metadata={
+                    "ann_factor": eff_ann_factor,
+                    "execution_lag": self.execution_lag,
+                },
             )
 
         all_dates = data.prices.index
@@ -173,7 +361,32 @@ class WalkForwardEngine:
         n_dates = len(all_dates)
         n_assets = len(assets)
 
-        # Per-period risk-free rate for uninvested cash balance
+        data_warnings: list[str] = []
+        delisting_events: list[dict[str, Any]] = []
+        solver_failures: list[dict[str, Any]] = []
+
+        n_missing_px = int(data.prices.isna().sum().sum())
+        if n_missing_px > 0:
+            cols_missing = [
+                str(c) for c in data.prices.columns[data.prices.isna().any()]
+            ]
+            msg = (
+                f"Input prices contain {n_missing_px} missing value(s) across {cols_missing[:5]}. "
+                "Using causal last-valid-price returns and excluding non-tradable assets per rebalance."
+            )
+            data_warnings.append(msg)
+            warnings.warn(msg, UserWarning, stacklevel=2)
+
+        global_frozen = detect_frozen_assets(data.prices)
+        if global_frozen:
+            msg = (
+                f"Detected frozen/stale price series in {global_frozen}. "
+                "This may indicate a delisted or halted asset."
+            )
+            data_warnings.append(msg)
+            warnings.warn(msg, UserWarning, stacklevel=2)
+
+        # Per-period risk-free rate for uninvested cash balance / default margin borrowing
         if isinstance(data.risk_free_rate, pd.Series):
             rf_daily = (
                 data.risk_free_rate.reindex(all_dates).ffill().fillna(0.0).to_numpy()
@@ -182,7 +395,9 @@ class WalkForwardEngine:
         else:
             rf_daily = np.full(n_dates, float(data.risk_free_rate) / eff_ann_factor)
 
-        rets_aligned = data.prices.pct_change().fillna(0.0).to_numpy(dtype=np.float64)
+        rets_aligned, _price_valid, consec_missing = (
+            _compute_causal_returns_and_missing(data.prices)
+        )
         weights_history: list[pd.Series] = []
 
         held_weights_arr = np.full((n_dates, n_assets), np.nan, dtype=np.float64)
@@ -212,19 +427,36 @@ class WalkForwardEngine:
         current_target_w = np.zeros(n_assets, dtype=np.float64)
         daily_borrow_rate = (self.short_borrow_bps / 10000.0) / eff_ann_factor
 
+        # Initial entry cost is accrued on the first active return day so it is never dropped
+        pending_entry_cost = 0.0
+        pending_entry_spread = 0.0
+        pending_entry_impact = 0.0
+        pending_entry_tax = 0.0
+        # Pending lagged rebalance order: (exec_idx, target_w, decision_dt, cost_mult, forced)
+        pending_order: tuple[int, np.ndarray, pd.Timestamp, float, bool] | None = None
+
+        eff_failure_policy: SolverFailurePolicy = (
+            self.on_solver_failure
+            if self.on_solver_failure is not None
+            else getattr(self.pipeline, "on_solver_failure", "raise")
+        )
+
         def _apply_tax_rebalance(
             t_idx_step: int,
             dt_step: pd.Timestamp,
             post_w: np.ndarray,
             nav_basis: float,
             px_row: pd.Series,
+            defer_to_entry: bool = False,
         ) -> float:
             nonlocal \
                 tot_st_gain, \
                 tot_lt_gain, \
                 tot_wash_disallowed, \
                 tot_net_tax_dollars, \
-                loss_carryforward_pool
+                loss_carryforward_pool, \
+                pending_entry_tax, \
+                pending_entry_cost
             if active_ledger is None or px_row.empty:
                 return 0.0
             aligned_px = px_row.reindex(assets).to_numpy(dtype=np.float64)
@@ -262,31 +494,122 @@ class WalkForwardEngine:
 
             tot_net_tax_dollars += tax_cashflow
             tax_drag_frac = tax_cashflow / max(nav_basis, 1e-12)
+            if defer_to_entry:
+                pending_entry_tax += tax_drag_frac
+                if self.deduct_taxes_from_returns:
+                    pending_entry_cost += tax_drag_frac
+                    return tax_drag_frac
+                return 0.0
             tax_costs_arr[t_idx_step] += tax_drag_frac
             if self.deduct_taxes_from_returns:
                 costs_arr[t_idx_step] += tax_drag_frac
                 return tax_drag_frac
             return 0.0
 
+        def _execute_trade(
+            t_idx_step: int,
+            dt_step: pd.Timestamp,
+            target_w: np.ndarray,
+            pre_reb_w: np.ndarray,
+            nav_pre_reb: float,
+            reb_cost_mult: float,
+            hook_forced: bool,
+            was_active_step: bool,
+            px_row: pd.Series,
+            feats_slice: dict[str, CostData] | None,
+        ) -> tuple[np.ndarray, float]:
+            nonlocal pending_entry_cost, pending_entry_spread, pending_entry_impact
+            delta_w = target_w - pre_reb_w
+            l1_drift = float(np.sum(np.abs(delta_w)))
+            should_rebalance = (
+                (not was_active_step)
+                or hook_forced
+                or (self.rebalance_threshold is None)
+                or (l1_drift >= self.rebalance_threshold)
+            )
+            if not should_rebalance:
+                return pre_reb_w.copy(), 0.0
+
+            delta_series = pd.Series(delta_w, index=assets)
+            step_costs = self.cost_model.calculate_costs(
+                delta_series, features_slice=feats_slice
+            )
+            spread_part, impact_part = self.cost_model.decompose_costs(
+                delta_series, features_slice=feats_slice
+            )
+            cost_val = float(pd.Series(step_costs).sum()) * reb_cost_mult
+            spread_val = float(pd.Series(spread_part).sum()) * reb_cost_mult
+            impact_val = float(pd.Series(impact_part).sum()) * reb_cost_mult
+            turnover_arr[t_idx_step] += l1_drift
+            day_cost = cost_val
+            if not was_active_step:
+                # Defer initial purchase costs to the first active return day so they hit returns
+                pending_entry_spread += spread_val
+                pending_entry_impact += impact_val
+                pending_entry_cost += cost_val
+                if active_ledger is not None and not px_row.empty:
+                    nav_after_tc = max(1e-12, nav_pre_reb * (1.0 - cost_val))
+                    day_cost += _apply_tax_rebalance(
+                        t_idx_step,
+                        dt_step,
+                        target_w,
+                        nav_after_tc,
+                        px_row,
+                        defer_to_entry=True,
+                    )
+            else:
+                spread_costs_arr[t_idx_step] += spread_val
+                impact_costs_arr[t_idx_step] += impact_val
+                costs_arr[t_idx_step] += cost_val
+                if active_ledger is not None and not px_row.empty:
+                    nav_after_tc = max(1e-12, nav_pre_reb * (1.0 - cost_val))
+                    day_cost += _apply_tax_rebalance(
+                        t_idx_step,
+                        dt_step,
+                        target_w,
+                        nav_after_tc,
+                        px_row,
+                        defer_to_entry=False,
+                    )
+            return target_w.copy(), day_cost
+
         for t_idx, raw_dt in enumerate(all_dates):
             dt = pd.Timestamp(raw_dt)
             gross_r = 0.0
             fin_drag = 0.0
+            day_rebalance_cost = 0.0
+            was_active = active
+
             if active:
                 # 1. Hold `current_post_rebalance_w` entering day t_idx
                 held_w = current_post_rebalance_w.copy()
                 held_weights_arr[t_idx] = held_w
 
+                # Accrue any deferred initial entry cost onto the first active return day
+                if pending_entry_cost > 0.0 or pending_entry_tax != 0.0:
+                    spread_costs_arr[t_idx] += pending_entry_spread
+                    impact_costs_arr[t_idx] += pending_entry_impact
+                    tax_costs_arr[t_idx] += pending_entry_tax
+                    costs_arr[t_idx] += pending_entry_cost
+                    pending_entry_cost = 0.0
+                    pending_entry_spread = 0.0
+                    pending_entry_impact = 0.0
+                    pending_entry_tax = 0.0
+
                 asset_r = rets_aligned[t_idx]
-                cash_w = max(0.0, 1.0 - float(np.sum(held_w)))
+                long_exposure = float(np.sum(np.maximum(0.0, held_w)))
                 short_exposure = float(np.sum(np.maximum(0.0, -held_w)))
+                net_exposure = float(np.sum(held_w))
+                # Free uninvested cash excludes short-sale proceeds (handled via short_rebate)
+                cash_w = max(0.0, 1.0 - long_exposure)
+
                 if self.financing_model is not None:
                     held_w_series = pd.Series(held_w, index=assets)
                     fin_feats = self._extract_features_slice(working_data, dt)
                     entering_state = PortfolioState(
                         as_of=dt,
                         nav=nav,
-                        cash=float(nav * (1.0 - float(np.sum(held_w)))),
+                        cash=float(nav * (1.0 - net_exposure)),
                         weights=held_w_series,
                     )
                     fin = self.financing_model.calculate_daily_financing(
@@ -302,15 +625,17 @@ class WalkForwardEngine:
                 else:
                     borrow_cost = short_exposure * daily_borrow_rate
                     short_rebate = 0.0
-                    margin_interest = 0.0
-                    fin_drag = borrow_cost
+                    margin_debit = max(0.0, net_exposure - 1.0)
+                    margin_interest = margin_debit * max(0.0, float(rf_daily[t_idx]))
+                    fin_drag = borrow_cost + margin_interest
 
                 gross_r = float(np.dot(held_w, asset_r)) + cash_w * float(
                     rf_daily[t_idx]
                 )
                 gross_port_ret_arr[t_idx] = gross_r
 
-                paper_cash_w = max(0.0, 1.0 - float(np.sum(current_target_w)))
+                paper_long_w = float(np.sum(np.maximum(0.0, current_target_w)))
+                paper_cash_w = max(0.0, 1.0 - paper_long_w)
                 paper_r = float(
                     np.dot(current_target_w, asset_r)
                 ) + paper_cash_w * float(rf_daily[t_idx])
@@ -335,25 +660,91 @@ class WalkForwardEngine:
                         pre_reb_w = held_w.copy()
                 else:
                     pre_reb_w = held_w.copy()
+
+                # Liquidate delisted / persistently missing held positions at last valid price
+                stale_held = (np.abs(pre_reb_w) > 1e-12) & (
+                    consec_missing[t_idx] >= self.max_missing_days
+                )
+                if np.any(stale_held):
+                    liq_w = pre_reb_w.copy()
+                    liq_assets = [assets[j] for j in np.flatnonzero(stale_held)]
+                    liq_w[stale_held] = 0.0
+                    feats_liq = self._extract_features_slice(working_data, dt)
+                    nav_pre_liq = max(1e-12, nav * (1.0 + gross_r - fin_drag))
+                    pre_reb_w, liq_cost = _execute_trade(
+                        t_idx,
+                        dt,
+                        liq_w,
+                        pre_reb_w,
+                        nav_pre_liq,
+                        1.0,
+                        True,
+                        True,
+                        working_data.prices.iloc[t_idx],
+                        feats_liq,
+                    )
+                    day_rebalance_cost += liq_cost
+                    delisting_events.append(
+                        {
+                            "date": dt,
+                            "assets": liq_assets,
+                            "reason": f"missing_for_{self.max_missing_days}_bars",
+                        }
+                    )
+                    warnings.warn(
+                        f"{dt.date()}: Liquidated delisted/missing position(s) {liq_assets} "
+                        f"to cash at last valid price after {self.max_missing_days} missing bars.",
+                        UserWarning,
+                        stacklevel=2,
+                    )
             else:
                 pre_reb_w = np.zeros(n_assets, dtype=np.float64)
 
-            day_rebalance_cost = 0.0
-            was_active = active
+            rebalanced_today = False
+            nav_pre_reb = (
+                max(1e-12, nav * (1.0 + gross_r - fin_drag - day_rebalance_cost))
+                if active
+                else nav
+            )
+            peak_nav = max(peak_nav, nav_pre_reb)
 
-            # 3. Check if dt is a scheduled rebalance date
+            # 3. Execute any due lagged rebalance order
+            if pending_order is not None and t_idx >= pending_order[0]:
+                _exec_i, lag_target_w, _dec_dt, lag_mult, lag_forced = pending_order
+                pending_order = None
+                feats_exec = self._extract_features_slice(working_data, dt)
+                current_post_rebalance_w, trade_cost = _execute_trade(
+                    t_idx,
+                    dt,
+                    lag_target_w,
+                    pre_reb_w,
+                    nav_pre_reb,
+                    lag_mult,
+                    lag_forced,
+                    was_active,
+                    working_data.prices.iloc[t_idx],
+                    feats_exec,
+                )
+                day_rebalance_cost += trade_cost
+                current_target_w = lag_target_w.copy()
+                active = True
+                rebalanced_today = True
+                pre_reb_w = current_post_rebalance_w.copy()
+
+            # 4. Check if dt is a scheduled rebalance decision date
             if dt in split_windows:
                 data_window = split_windows[dt]
                 if stateful_pipe is not None:
                     fold_pipe = stateful_pipe.clone()
                     data_window = fold_pipe.fit_transform(data_window)
+
+                active_window, eligible_assets = self._filter_eligible_window(
+                    data_window, assets, dt, data_warnings
+                )
+
                 current_w_series = (
                     pd.Series(pre_reb_w, index=assets) if active else None
                 )
-                nav_pre_reb = (
-                    max(1e-12, nav * (1.0 + gross_r - fin_drag)) if active else nav
-                )
-                peak_nav = max(peak_nav, nav_pre_reb)
                 pre_reb_w_series = pd.Series(pre_reb_w, index=assets)
                 shares_series: pd.Series | None = None
                 if len(data_window.prices) > 0:
@@ -397,16 +788,83 @@ class WalkForwardEngine:
                     lots=lots_snap,
                     wash_sale_locked=wash_locked,
                 )
-                weights = self.pipeline.generate_weights(
-                    data_window,
-                    current_weights=current_w_series,
-                    portfolio_state=portfolio_state,
-                ).copy()
-                weights = weights.reindex(assets, fill_value=0.0)
+
+                if active_window is None or not eligible_assets:
+                    if eff_failure_policy == "raise":
+                        raise OptimizationFailedError(
+                            f"No eligible assets available for optimization on {dt.date()}.",
+                            status="NO_ELIGIBLE_ASSETS",
+                            allocator_name=self.pipeline.allocator.__class__.__name__,
+                            as_of=dt,
+                        )
+                    weights = pd.Series(0.0, index=assets, dtype=np.float64)
+                    solver_failures.append(
+                        {
+                            "date": dt,
+                            "status": "NO_ELIGIBLE_ASSETS",
+                            "policy": eff_failure_policy,
+                        }
+                    )
+                else:
+                    has_policy_attr = hasattr(self.pipeline, "on_solver_failure")
+                    prev_policy: SolverFailurePolicy | None = (
+                        self.pipeline.on_solver_failure if has_policy_attr else None
+                    )
+                    if has_policy_attr:
+                        self.pipeline.on_solver_failure = eff_failure_policy
+                    try:
+                        sub_curr = (
+                            current_w_series.reindex(eligible_assets).fillna(0.0)
+                            if current_w_series is not None
+                            else None
+                        )
+                        sub_state = (
+                            portfolio_state
+                            if len(eligible_assets) == len(assets)
+                            else PortfolioState(
+                                as_of=dt,
+                                nav=nav_pre_reb,
+                                cash=cash_pre_reb,
+                                weights=pre_reb_w_series.reindex(
+                                    eligible_assets
+                                ).fillna(0.0),
+                                shares=(
+                                    shares_series.reindex(eligible_assets).fillna(0.0)
+                                    if shares_series is not None
+                                    else None
+                                ),
+                                lots=lots_snap,
+                                wash_sale_locked=wash_locked,
+                            )
+                        )
+                        raw_w = self.pipeline.generate_weights(
+                            active_window,
+                            current_weights=sub_curr,
+                            portfolio_state=sub_state,
+                        ).copy()
+                    finally:
+                        if has_policy_attr and prev_policy is not None:
+                            self.pipeline.on_solver_failure = prev_policy
+
+                    last_res = getattr(self.pipeline, "last_result", None)
+                    if last_res is not None and last_res.is_failed:
+                        solver_failures.append(
+                            {
+                                "date": dt,
+                                "status": last_res.status,
+                                "policy": eff_failure_policy,
+                            }
+                        )
+                    weights = raw_w.reindex(assets, fill_value=0.0)
+
                 if self.max_gross_leverage is not None:
                     gross_lev = float(weights.abs().sum())
                     if gross_lev > self.max_gross_leverage and gross_lev > 1e-12:
-                        weights = weights * (self.max_gross_leverage / gross_lev)
+                        scale_lev = float(self.max_gross_leverage / gross_lev)
+                        weights = pd.Series(
+                            weights.to_numpy(dtype=np.float64) * scale_lev,
+                            index=weights.index,
+                        )
 
                 reb_cost_mult = 1.0
                 hook_forced_reb = False
@@ -440,52 +898,45 @@ class WalkForwardEngine:
 
                 weights.name = dt
                 weights_history.append(weights)
-
-                target_w = weights.to_numpy(dtype=np.float64)
-                current_target_w = target_w.copy()
-                delta_w = target_w - pre_reb_w
-                l1_drift = float(np.sum(np.abs(delta_w)))
-
-                should_rebalance = (
-                    (not active)
-                    or hook_forced_reb
-                    or (self.rebalance_threshold is None)
-                    or (l1_drift >= self.rebalance_threshold)
+                target_w = np.asarray(
+                    weights.to_numpy(dtype=np.float64), dtype=np.float64
                 )
 
-                if should_rebalance:
-                    delta_series = pd.Series(delta_w, index=assets)
+                if self.execution_lag == 0:
+                    current_target_w = target_w.copy()
                     feats_slice = self._extract_features_slice(data_window, dt)
-                    step_costs = self.cost_model.calculate_costs(
-                        delta_series, features_slice=feats_slice
+                    px_row = (
+                        data_window.prices.iloc[-1]
+                        if len(data_window.prices) > 0
+                        else pd.Series(dtype=np.float64)
                     )
-                    spread_part, impact_part = self.cost_model.decompose_costs(
-                        delta_series, features_slice=feats_slice
+                    current_post_rebalance_w, trade_cost = _execute_trade(
+                        t_idx,
+                        dt,
+                        target_w,
+                        pre_reb_w,
+                        nav_pre_reb,
+                        reb_cost_mult,
+                        hook_forced_reb,
+                        active,
+                        px_row,
+                        feats_slice,
                     )
-                    cost_val = float(pd.Series(step_costs).sum()) * reb_cost_mult
-                    spread_val = float(pd.Series(spread_part).sum()) * reb_cost_mult
-                    impact_val = float(pd.Series(impact_part).sum()) * reb_cost_mult
-                    turnover_arr[t_idx] = l1_drift
-                    spread_costs_arr[t_idx] += spread_val
-                    impact_costs_arr[t_idx] += impact_val
-                    costs_arr[t_idx] += cost_val
-                    day_rebalance_cost = cost_val
-                    if active_ledger is not None and len(data_window.prices) > 0:
-                        nav_after_tc = max(1e-12, nav_pre_reb * (1.0 - cost_val))
-                        day_rebalance_cost += _apply_tax_rebalance(
-                            t_idx,
-                            dt,
-                            target_w,
-                            nav_after_tc,
-                            data_window.prices.iloc[-1],
-                        )
-                    current_post_rebalance_w = target_w.copy()
+                    day_rebalance_cost += trade_cost
                     active = True
                 else:
-                    current_post_rebalance_w = pre_reb_w.copy()
-            elif active:
+                    pending_order = (
+                        t_idx + self.execution_lag,
+                        target_w,
+                        dt,
+                        reb_cost_mult,
+                        hook_forced_reb,
+                    )
+            elif active and not rebalanced_today:
                 if self.risk_hooks:
-                    nav_eod = max(1e-12, nav * (1.0 + gross_r - fin_drag))
+                    nav_eod = max(
+                        1e-12, nav * (1.0 + gross_r - fin_drag - day_rebalance_cost)
+                    )
                     peak_nav = max(peak_nav, nav_eod)
                     hook_w = pd.Series(pre_reb_w, index=assets)
                     eod_lots = (
@@ -536,35 +987,28 @@ class WalkForwardEngine:
                             )
                     if triggered_eod:
                         adj_w = hook_w.to_numpy(dtype=np.float64)
-                        delta_w = adj_w - pre_reb_w
-                        l1_trade = float(np.sum(np.abs(delta_w)))
+                        l1_trade = float(np.sum(np.abs(adj_w - pre_reb_w)))
                         if l1_trade > 1e-12:
-                            delta_series = pd.Series(delta_w, index=assets)
-                            step_costs = self.cost_model.calculate_costs(
-                                delta_series, features_slice=eod_feats
+                            px_eod = (
+                                working_data.prices.iloc[t_idx]
+                                if t_idx < len(working_data.prices)
+                                else pd.Series(dtype=np.float64)
                             )
-                            spread_part, impact_part = self.cost_model.decompose_costs(
-                                delta_series, features_slice=eod_feats
+                            current_post_rebalance_w, eod_cost = _execute_trade(
+                                t_idx,
+                                dt,
+                                adj_w,
+                                pre_reb_w,
+                                nav_eod,
+                                eod_mult,
+                                True,
+                                True,
+                                px_eod,
+                                eod_feats,
                             )
-                            cost_val = float(pd.Series(step_costs).sum()) * eod_mult
-                            spread_val = float(pd.Series(spread_part).sum()) * eod_mult
-                            impact_val = float(pd.Series(impact_part).sum()) * eod_mult
-                            turnover_arr[t_idx] += l1_trade
-                            spread_costs_arr[t_idx] += spread_val
-                            impact_costs_arr[t_idx] += impact_val
-                            costs_arr[t_idx] += cost_val
-                            day_rebalance_cost += cost_val
-                            if active_ledger is not None and t_idx < len(
-                                working_data.prices
-                            ):
-                                day_rebalance_cost += _apply_tax_rebalance(
-                                    t_idx,
-                                    dt,
-                                    adj_w,
-                                    max(1e-12, nav_eod * (1.0 - cost_val)),
-                                    working_data.prices.iloc[t_idx],
-                                )
-                        current_post_rebalance_w = adj_w.copy()
+                            day_rebalance_cost += eod_cost
+                        else:
+                            current_post_rebalance_w = adj_w.copy()
                     else:
                         current_post_rebalance_w = pre_reb_w.copy()
                 else:
@@ -579,9 +1023,8 @@ class WalkForwardEngine:
         df_rebalance_targets = pd.DataFrame(weights_history).reindex(
             columns=data.prices.columns, fill_value=0.0
         )
-        df_target_daily = (
-            df_rebalance_targets.reindex(data.prices.index).ffill().shift(1)
-        )
+        # Target weights reflect the latest decided target on each date (no 1-day shift)
+        df_target_daily = df_rebalance_targets.reindex(data.prices.index).ffill()
 
         df_weights_daily = pd.DataFrame(
             held_weights_arr, index=all_dates, columns=assets
@@ -603,10 +1046,7 @@ class WalkForwardEngine:
         )
 
         net_returns_arr = gross_port_ret_arr - costs_arr
-        portfolio_returns = pd.Series(net_returns_arr, index=all_dates).reindex(
-            asset_returns.index
-        )
-        portfolio_returns = portfolio_returns.dropna()
+        portfolio_returns = pd.Series(net_returns_arr, index=all_dates).dropna()
 
         gross_returns_series = (
             pd.Series(gross_port_ret_arr, index=all_dates)
@@ -621,27 +1061,39 @@ class WalkForwardEngine:
 
         strat_name = self.pipeline.allocator.__class__.__name__
         tracker = BacktestTracker.instance()
+        dataset_id = BacktestTracker.dataset_fingerprint(data)
+        config_key = BacktestTracker.config_fingerprint(self.pipeline, self)
         if self.track_trial:
             tracker.record(
                 strategy_name=strat_name,
                 returns=portfolio_returns,
                 risk_free_rate=data.risk_free_rate,
                 ann_factor=eff_ann_factor,
+                dataset_id=dataset_id,
+                config_key=config_key,
             )
 
+        scoped_n = tracker.n_trials_for(dataset_id)
+        scoped_sharpes = tracker.trial_sharpes_for(dataset_id)
         tear_sheet = MetricsTearSheet.generate(
             portfolio_returns,
             risk_free_rate=data.risk_free_rate,
             weights=df_weights_daily.reindex(portfolio_returns.index),
             turnover=turnover_series.reindex(portfolio_returns.index),
             benchmark_returns=self.benchmark_returns,
-            n_trials=max(tracker.n_trials, 1),
-            trial_sharpes=tracker.trial_sharpes if tracker.n_trials >= 2 else None,
+            n_trials=max(scoped_n, 1),
+            trial_sharpes=scoped_sharpes if scoped_n >= 2 else None,
             ann_factor=eff_ann_factor,
         )
 
         metadata_out: dict[str, Any] = {
             "ann_factor": eff_ann_factor,
+            "execution_lag": self.execution_lag,
+            "dataset_id": dataset_id,
+            "config_key": config_key,
+            "data_warnings": data_warnings,
+            "delisting_events": delisting_events,
+            "solver_failures": solver_failures,
             "financing_breakdown": {
                 "initial_nav": float(self.initial_nav),
                 "terminal_nav": float(nav),

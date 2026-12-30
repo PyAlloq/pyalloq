@@ -61,6 +61,53 @@ class BacktestResult:
         return [getattr(self, k) for k in self._ACCESSIBLE_KEYS]
 
 
+_FAILURE_TOKENS = (
+    "INFEASIBLE",
+    "UNBOUNDED",
+    "SOLVER_ERROR",
+    "FAILED",
+    "FAILURE",
+    "USER_LIMIT",
+    "NO_ELIGIBLE_ASSETS",
+    "TIMEOUT",
+    "INTERRUPTED",
+    "ERROR",
+)
+
+
+def is_optimization_failure(status: str | None) -> bool:
+    """Return True when an optimizer ``status`` indicates a solver failure/infeasibility."""
+    norm = str(status or "").strip().upper()
+    if not norm:
+        return True
+    if (
+        norm.startswith("OPTIMAL")
+        or norm.startswith("FALLBACK")
+        or norm == "ALL_CASH_FALLBACK"
+    ):
+        return False
+    return any(tok in norm for tok in _FAILURE_TOKENS)
+
+
+class OptimizationFailedError(RuntimeError):
+    """Raised when a portfolio optimizer fails to produce a feasible solution."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: str = "FAILED",
+        allocator_name: str = "",
+        result: "OptimizationResult | None" = None,
+        as_of: Any | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.status = str(status)
+        self.allocator_name = str(allocator_name)
+        self.result = result
+        self.as_of = as_of
+
+
 @dataclass
 class OptimizationResult:
     """Standardized output for all portfolio optimizers."""
@@ -75,6 +122,11 @@ class OptimizationResult:
 
     # Store solver-specific data (e.g., cvxpy objective value, RL episode reward, HRP linkages)
     metadata: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def is_failed(self) -> bool:
+        """Return True when ``self.status`` indicates solver failure or infeasibility."""
+        return is_optimization_failure(self.status)
 
     def clean_weights(self, cutoff: float = 1e-4) -> pd.Series:
         orig_sum = float(self.weights.sum())

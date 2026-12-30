@@ -9,6 +9,7 @@ from pyalloq_core.data import MarketData
 from pyalloq_core.enums import ObjectiveFunction
 from pyalloq_core.interfaces import BaseAllocator
 from pyalloq_core.results import OptimizationResult
+from pyalloq_core.utils import compute_clean_returns
 
 from pyalloq.classical.optimizers._constraints import resolve_weight_bounds
 from pyalloq.classical.optimizers._miqp_solver import (
@@ -91,13 +92,69 @@ class MeanCVaRAllocator(BaseAllocator):
         current_weights: pd.Series | None = None,
         **kwargs: Any,
     ) -> OptimizationResult:
-        assets = (
+        all_assets = (
             list(cov_matrix.columns)
             if cov_matrix is not None
             else list(data.prices.columns)
         )
+        if data is not None and len(data.prices) > 0:
+            latest_p = data.prices.reindex(columns=all_assets).iloc[-1]
+            active_mask = latest_p.notna().to_numpy(dtype=bool) & np.isfinite(
+                latest_p.to_numpy(dtype=np.float64)
+            )
+            if not np.all(active_mask) and np.any(active_mask):
+                active_assets = [
+                    a for a, is_act in zip(all_assets, active_mask) if is_act
+                ]
+                sub_cov = (
+                    cov_matrix.loc[active_assets, active_assets]
+                    if cov_matrix is not None
+                    else None
+                )
+                sub_mu = (
+                    expected_returns.reindex(active_assets)
+                    if expected_returns is not None
+                    else None
+                )
+                sub_curr = (
+                    current_weights.reindex(active_assets)
+                    if current_weights is not None
+                    else None
+                )
+                sub_data = MarketData(
+                    prices=data.prices.reindex(columns=active_assets),
+                    risk_free_rate=data.risk_free_rate,
+                    risk_aversion=data.risk_aversion,
+                )
+                sub_res = self.allocate(
+                    data=sub_data,
+                    cov_matrix=sub_cov,
+                    expected_returns=sub_mu,
+                    current_weights=sub_curr,
+                    **kwargs,
+                )
+                return OptimizationResult(
+                    name=sub_res.name,
+                    weights=sub_res.weights.reindex(all_assets, fill_value=0.0),
+                    status=sub_res.status,
+                    expected_return=sub_res.expected_return,
+                    volatility=sub_res.volatility,
+                    sharpe_ratio=sub_res.sharpe_ratio,
+                    metadata=sub_res.metadata,
+                )
+
+        assets = all_assets
         n_assets = len(assets)
-        returns_df = data.prices.reindex(columns=assets).pct_change().dropna()
+        raw_rets = compute_clean_returns(
+            data.prices.reindex(columns=assets),
+            warn_missing=True,
+            context="MeanCVaRAllocator",
+        )
+        complete_rets = raw_rets.dropna()
+        if len(complete_rets) >= max(2, len(raw_rets) // 2):
+            returns_df = complete_rets
+        else:
+            returns_df = raw_rets.fillna(0.0)
         if len(returns_df) == 0:
             raise ValueError(
                 "MarketData must contain at least 2 price rows to compute returns."
@@ -448,13 +505,73 @@ class CDaRAllocator(BaseAllocator):
         current_weights: pd.Series | None = None,
         **kwargs: Any,
     ) -> OptimizationResult:
-        assets = (
+        all_assets = (
             list(cov_matrix.columns)
             if cov_matrix is not None
             else list(data.prices.columns)
         )
+        if data is not None and len(data.prices) > 0:
+            latest_p = data.prices.reindex(columns=all_assets).iloc[-1]
+            active_mask = latest_p.notna().to_numpy(dtype=bool) & np.isfinite(
+                latest_p.to_numpy(dtype=np.float64)
+            )
+            if not np.all(active_mask) and np.any(active_mask):
+                active_assets = [
+                    a for a, is_act in zip(all_assets, active_mask) if is_act
+                ]
+                sub_cov = (
+                    cov_matrix.loc[active_assets, active_assets]
+                    if cov_matrix is not None
+                    else None
+                )
+                sub_mu = (
+                    expected_returns.reindex(active_assets)
+                    if expected_returns is not None
+                    else None
+                )
+                sub_curr = (
+                    current_weights.reindex(active_assets)
+                    if current_weights is not None
+                    else None
+                )
+                sub_data = MarketData(
+                    prices=data.prices.reindex(columns=active_assets),
+                    risk_free_rate=data.risk_free_rate,
+                    risk_aversion=data.risk_aversion,
+                )
+                sub_res = self.allocate(
+                    data=sub_data,
+                    cov_matrix=sub_cov,
+                    expected_returns=sub_mu,
+                    current_weights=sub_curr,
+                    **kwargs,
+                )
+                return OptimizationResult(
+                    name=sub_res.name,
+                    weights=sub_res.weights.reindex(all_assets, fill_value=0.0),
+                    status=sub_res.status,
+                    expected_return=sub_res.expected_return,
+                    volatility=sub_res.volatility,
+                    sharpe_ratio=sub_res.sharpe_ratio,
+                    metadata=sub_res.metadata,
+                )
+
+        assets = all_assets
         n_assets = len(assets)
-        returns_df = data.prices.reindex(columns=assets).pct_change().dropna()
+        raw_rets = compute_clean_returns(
+            data.prices.reindex(columns=assets),
+            warn_missing=True,
+            context="CDaRAllocator",
+        )
+        complete_rets = raw_rets.dropna()
+        if len(complete_rets) >= max(2, len(raw_rets) // 2):
+            returns_df = complete_rets
+        else:
+            returns_df = raw_rets.fillna(0.0)
+        if len(returns_df) == 0:
+            raise ValueError(
+                "MarketData must contain at least 2 valid price rows to compute returns."
+            )
         R = returns_df.to_numpy(dtype=float)
         t_obs = len(R)
 

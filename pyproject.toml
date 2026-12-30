@@ -32,13 +32,13 @@ dependencies = [
   "matplotlib>=3.7",
   "seaborn>=0.13",
   "plotly>=5.18.0",
-  "pyalloq-core>=0.1.31",
-  "pyalloq-data-connector>=0.1.31",
-  "pyalloq-backtest>=0.1.31",
-  "pyalloq-features>=0.1.31",
-  "pyalloq-simulation>=0.1.31",
-  "pyalloq-viz>=0.1.31",
-  "pyalloq-agents>=0.1.31"
+  "pyalloq-core==0.1.31",
+  "pyalloq-data-connector==0.1.31",
+  "pyalloq-backtest==0.1.31",
+  "pyalloq-features==0.1.31",
+  "pyalloq-simulation==0.1.31",
+  "pyalloq-viz==0.1.31",
+  "pyalloq-agents==0.1.31"
 ]
 
 [dependency-groups]

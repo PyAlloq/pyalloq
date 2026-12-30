@@ -69,6 +69,58 @@ class ExpandingWindowSplitter(BaseWindowSplitter):
                 yield current_date, data_window
 
 
+def _splice_noncontiguous_prices(
+    prices: pd.DataFrame, keep_indices: np.ndarray
+) -> pd.DataFrame:
+    """Rebase non-contiguous price blocks so removed test intervals never leak across gaps.
+
+    Preserves every intra-block return exactly, rebases each subsequent block per column
+    so its first price matches the prior block's last valid price (zero cross-gap return),
+    and records block-boundary timestamps in ``attrs['gap_boundary_dates']`` so return
+    helpers drop those boundary rows cleanly.
+    """
+    idx_sorted = np.sort(np.asarray(keep_indices, dtype=int))
+    if len(idx_sorted) == 0:
+        return prices.iloc[idx_sorted].copy()
+
+    breaks = np.where(np.diff(idx_sorted) > 1)[0] + 1
+    if len(breaks) == 0:
+        return prices.iloc[idx_sorted].copy()
+
+    blocks = np.split(idx_sorted, breaks)
+    rebased_parts: list[pd.DataFrame] = []
+    boundary_dates: list[pd.Timestamp] = []
+
+    prev_last_valid = pd.Series(np.nan, index=prices.columns, dtype=np.float64)
+    for b_idx, blk_indices in enumerate(blocks):
+        blk = prices.iloc[blk_indices].astype(np.float64).copy()
+        if b_idx == 0:
+            rebased_parts.append(blk)
+        else:
+            boundary_dates.append(pd.Timestamp(blk.index[0]))
+            for col in blk.columns:
+                prev_val = prev_last_valid[col]
+                fv = blk[col].first_valid_index()
+                if pd.notna(prev_val) and fv is not None:
+                    curr_val = float(blk[col].loc[fv])  # type: ignore[arg-type]
+                    if np.isfinite(curr_val) and curr_val > 0.0:
+                        scale = float(prev_val) / curr_val
+                        blk[col] = blk[col] * scale
+            rebased_parts.append(blk)
+
+        for col in blk.columns:
+            lv = blk[col].last_valid_index()
+            if lv is not None:
+                val = float(blk[col].loc[lv])  # type: ignore[arg-type]
+                if np.isfinite(val) and val > 0.0:
+                    prev_last_valid[col] = np.float64(val)
+
+    out = pd.concat(rebased_parts, axis=0)
+    out.attrs = dict(prices.attrs)
+    out.attrs["gap_boundary_dates"] = tuple(boundary_dates)
+    return out
+
+
 class PurgedKFoldSplitter:
     """
     Used strictly for Cross-Validation (Deep Learning / ML training).
@@ -126,8 +178,9 @@ class PurgedKFoldSplitter:
                 for k, v in data.future_features.items()
             }
 
+            train_prices = _splice_noncontiguous_prices(data.prices, train_indices)
             train_data = MarketData(
-                prices=data.prices.loc[train_dates],
+                prices=train_prices,
                 features={k: v.loc[train_dates] for k, v in data.features.items()}
                 if data.features
                 else {},

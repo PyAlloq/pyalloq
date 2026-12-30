@@ -254,8 +254,8 @@ class PortfolioGymEnv(_GYM_BASE):  # type: ignore[misc]
             target_w = lam * target_w + (1.0 - lam) * self.current_weights
             target_w /= np.sum(target_w)
 
-        # FinRL turbulence circuit breaker: shift toward minimum-turnover hold if turbulence spikes
-        turb = self._compute_turbulence(self.current_step)
+        # FinRL turbulence circuit breaker uses strictly prior-step information (no lookahead)
+        turb = self._compute_turbulence(self.current_step - 1)
         if self.turbulence_threshold is not None and turb > self.turbulence_threshold:
             target_w = self.current_weights.copy()
 

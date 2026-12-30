@@ -13,10 +13,15 @@ class TorchCostAdapter(nn.Module):
         self,
         weights_delta: torch.Tensor,
         volume: torch.Tensor | None = None,
+        price: torch.Tensor | None = None,
     ) -> torch.Tensor:
         features_slice: dict[str, CostData] | None = None
-        if volume is not None:
-            features_slice = {"volume": volume}
+        if volume is not None or price is not None:
+            features_slice = {}
+            if volume is not None:
+                features_slice["volume"] = volume
+            if price is not None:
+                features_slice["price"] = price
         costs_tensor = self.cost_model.calculate_costs(weights_delta, features_slice)
 
         return cast(torch.Tensor, costs_tensor)
@@ -25,10 +30,15 @@ class TorchCostAdapter(nn.Module):
         self,
         weights_delta: torch.Tensor,
         volume: torch.Tensor | None = None,
+        price: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         features_slice: dict[str, CostData] | None = None
-        if volume is not None:
-            features_slice = {"volume": volume}
+        if volume is not None or price is not None:
+            features_slice = {}
+            if volume is not None:
+                features_slice["volume"] = volume
+            if price is not None:
+                features_slice["price"] = price
         spread_t, impact_t = self.cost_model.decompose_costs(
             weights_delta, features_slice
         )

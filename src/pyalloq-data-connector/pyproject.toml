@@ -27,7 +27,7 @@ dependencies = [
   "pandas>=2.0",
   "yfinance>=1.6.0",
   "requests>=2.31",
-  "pyalloq-core>=0.1.31"
+  "pyalloq-core==0.1.31"
 ]
 
 [project.optional-dependencies]

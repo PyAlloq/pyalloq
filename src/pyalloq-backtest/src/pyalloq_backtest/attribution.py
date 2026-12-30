@@ -855,11 +855,12 @@ class PerformanceAttributor:
             and backtest_result.target_weights is not None
             and not backtest_result.target_weights.empty
         ):
-            asset_rets = market_data.prices.pct_change().reindex(idx).fillna(0.0)
+            asset_rets = (
+                market_data.prices.pct_change(fill_method=None).reindex(idx).fillna(0.0)
+            )
             tw = (
-                backtest_result.target_weights.reindex(
-                    index=idx, columns=asset_rets.columns
-                )
+                backtest_result.target_weights.shift(1)
+                .reindex(index=idx, columns=asset_rets.columns)
                 .ffill()
                 .fillna(0.0)
             )

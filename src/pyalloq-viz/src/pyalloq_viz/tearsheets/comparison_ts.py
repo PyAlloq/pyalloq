@@ -15,6 +15,7 @@ from pyalloq_backtest.benchmark import (
 from pyalloq_backtest.metrics import compute_deflated_sharpe_ratio
 from pyalloq_core.data import MarketData, ScenarioMarketData
 from pyalloq_core.results import BacktestResult, MonteCarloResult
+from pyalloq_core.utils import resolve_annualization_factor
 
 from pyalloq_viz.comparison import (
     plot_attribution_waterfall,
@@ -89,6 +90,15 @@ class ComparisonTearSheet(BaseTearSheet):
                 BacktestTracker.instance().n_trials, len(self.results), 1
             )
 
+    def _resolve_notice(self) -> str | None:
+        if self.market_data is not None:
+            attrs = self.market_data.prices.attrs
+            if attrs.get("data_source_notice"):
+                return str(attrs["data_source_notice"])
+            if attrs.get("is_simulated"):
+                return "SIMULATED DATA — Not actual historical market prices."
+        return None
+
     def _sim_horizon_label(self) -> str:
         idx: pd.Index | None = None
         if self.scenario_results:
@@ -103,19 +113,10 @@ class ComparisonTearSheet(BaseTearSheet):
             span_days = int((idx[-1] - idx[0]).days)
             if 330 <= span_days <= 400:
                 return "1Y"
-            inferred = pd.infer_freq(idx) if n_steps >= 3 else None
-            if inferred is not None:
-                freq_upper = inferred.upper()
-                if (
-                    ("M" in freq_upper and n_steps == 12)
-                    or ("W" in freq_upper and n_steps == 52)
-                    or (
-                        ("B" in freq_upper or "D" in freq_upper)
-                        and n_steps in (250, 251, 252, 253)
-                    )
-                ):
-                    return "1Y"
-        elif n_steps in (12, 52, 250, 251, 252, 253):
+            ann = round(resolve_annualization_factor(idx))
+            if ann > 0 and abs(n_steps - ann) <= 2:
+                return "1Y"
+        elif n_steps in (12, 52, 250, 251, 252, 253, 365):
             return "1Y"
         return f"{n_steps}-Step"
 

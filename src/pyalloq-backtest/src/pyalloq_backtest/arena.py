@@ -146,7 +146,7 @@ class BenchmarkArena:
         }
         entry_by_name = {e.name: e for e in self.entries}
 
-        with BacktestTracker.session(reset=True, restore_on_exit=True) as tracker:
+        with BacktestTracker.session(reset=True, restore_on_exit=True):
             comparator = MultiStrategyComparator(
                 pipelines=resolved,
                 splitter=self.splitter,
@@ -162,7 +162,7 @@ class BenchmarkArena:
                 initial_nav=self.initial_nav,
             )
             comparison = comparator.run(data)
-            n_trials = int(tracker.n_trials)
+            n_trials = int(comparison.n_trials)
 
         # Cross-strategy CSCV PBO
         cscv_pbo: PBOResult | None = None
