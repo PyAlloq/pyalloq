@@ -2836,6 +2836,45 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#customweightallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CustomWeightAllocator
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pyalloq.classical.optimizers.naive.CustomWeightAllocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CustomWeightAllocator
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CustomWeightAllocator">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pyalloq.classical.optimizers.naive.CustomWeightAllocator.weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        weights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#markowitzallocator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2973,7 +3012,7 @@
   <a href="#pyalloq.classical.optimizers.wasserstein_dro.WassersteinDROAllocator--ground-metrics-dual-norms-u_" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ground Metrics &amp; Dual Norms ( CDaRAllocator &para; CDaRAllocator( tickers: list[str] | None = None, beta: float = 0.95, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (0.0, 1.0), target_return: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) Bases: BaseAllocator Single-period Conditional Drawdown-at-Risk (CDaR) Portfolio Optimizer (Chekhlov, Uryasev &amp; Zabarankin, 2005). Minimizes the tail expectation of uncompounded cumulative portfolio drawdowns over the sample path. Source code in src/pyalloq/classical/optimizers/cvar.py 481 482 483 484 485 486 487 488 489 490 491 492 493 494 495 496 497 498def __init__( self, tickers: list[str] | None = None, beta: float = 0.95, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = ( 0.0, 1.0, ), target_return: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) -&gt; None: super().__init__(tickers or []) if not (0.0 &lt; beta &lt; 1.0): raise ValueError(&quot;`beta` confidence level must be strictly in (0, 1).&quot;) self.beta = float(beta) self.weight_bounds = weight_bounds self.target_return = target_return self.combinatorial_constraints = combinatorial_constraints ):
+        Ground Metrics &amp; Dual Norms ( MeanCVaRAllocator &para; MeanCVaRAllocator( tickers: list[str] | None = None, beta: float = 0.95, objective: ObjectiveFunction = ObjectiveFunction.MIN_CVAR, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (0.0, 1.0), market_neutral: bool = False, max_leverage: float | None = None, target_return: float | None = None, risk_aversion: float | None = None, l2_gamma: float = 0.0, max_turnover: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) Bases: BaseAllocator Single-period Conditional Value-at-Risk (CVaR / Expected Shortfall) Portfolio Optimizer using the Rockafellar &amp; Uryasev (2000) convex linear programming formulation: CVaR_alpha(w) = alpha_var + (1 / ((1 - beta) * T)) * sum_{t=1}^T u_t subject to: u_t &gt;= -r_t^T w - alpha_var, u_t &gt;= 0. Supports: - ObjectiveFunction.MIN_CVAR: Minimize portfolio CVaR (optionally subject to target_return). - ObjectiveFunction.EFFICIENT_RETURN: Minimize portfolio CVaR subject to mu^T w &gt;= target_return. - ObjectiveFunction.MAX_RETURN: Maximize mu^T w - risk_aversion * CVaR_beta(w). - Custom weight_bounds, market_neutral, max_leverage, max_turnover, and l2_gamma. Source code in src/pyalloq/classical/optimizers/cvar.py 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68def __init__( self, tickers: list[str] | None = None, beta: float = 0.95, objective: ObjectiveFunction = ObjectiveFunction.MIN_CVAR, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = ( 0.0, 1.0, ), market_neutral: bool = False, max_leverage: float | None = None, target_return: float | None = None, risk_aversion: float | None = None, l2_gamma: float = 0.0, max_turnover: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) -&gt; None: super().__init__(tickers or []) if not (0.0 &lt; beta &lt; 1.0): raise ValueError(&quot;`beta` confidence level must be strictly in (0, 1).&quot;) self.beta = float(beta) self.objective = objective self.weight_bounds = weight_bounds self.market_neutral = market_neutral self.max_leverage = max_leverage self.target_return = target_return self.risk_aversion = risk_aversion self.l2_gamma = float(l2_gamma) self.max_turnover = max_turnover self.combinatorial_constraints = combinatorial_constraints ):
       
     </span>
   </a>
@@ -2984,7 +3023,7 @@
   <a href="#pyalloq.classical.optimizers.wasserstein_dro.WassersteinDROAllocator--dynamic-optimal-transport-radius-calibration-radius_mode" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dynamic Optimal-Transport Radius Calibration ( WassersteinDROAllocator &para; WassersteinDROAllocator( tickers: list[str] | None = None, objective: ObjectiveFunction = ObjectiveFunction.WASSERSTEIN_KELLY, epsilon: float = 0.005, ground_metric: Literal[ &quot;mahalanobis&quot;, &quot;quantile_mahalanobis&quot;, &quot;l2&quot;, &quot;l1&quot; ] = &quot;mahalanobis&quot;, tail_skew_penalty: float = 0.5, radius_mode: Literal[ &quot;regime_adaptive&quot;, &quot;sample_scaling&quot;, &quot;fixed&quot; ] = &quot;regime_adaptive&quot;, regime_sensitivity: float = 0.25, regime_gate: WassersteinRegimeGate | None = None, scenario_generator: BaseScenarioGenerator | None = None, generator_n_paths: int = 150, generator_horizon: int = 10, generator_mmd_sensitivity: float = 0.15, quadratic_shift_floor_coeff: float = 0.5, kelly_fraction: float = 1.0, beta: float = 0.95, risk_aversion: float = 1.0, target_return: float | None = None, view_generator: BaseViewGenerator | None = None, view_matrix: ndarray | DataFrame | None = None, view_targets: ndarray | Series | None = None, view_uncertainty: float = 0.01, view_targets_are_annualized: bool = False, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (0.0, 1.0), market_neutral: bool = False, max_leverage: float | None = None, max_turnover: float | None = None, l2_gamma: float = 0.0, ) Bases: BaseAllocator Wasserstein Distributionally Robust Portfolio Optimizer (WassersteinDROAllocator). Constructs optimal portfolio weights against the worst-case return distribution Q within a Wasserstein ambiguity ball B_eps(P_hat) around the empirical or synthetic reference measure P_hat, optionally intersected with Fonseca &amp; Junca (2021) linear expected-value constraints E_Q[G r] = q: P_amb = { Q : W_p(Q, P_hat) &lt;= eps_t, E_Q[G r] = q } Supported Objectives:&para; ObjectiveFunction.WASSERSTEIN_KELLY (Li, 2023): Maximizes worst-case expected geometric log-growth (with optional fractional Kelly multiplier kelly_fraction in (0, 1]): max_{w, lambda} sum_{i=1}^M p_i ln(1 + eta * r_tilde_i^T w) - eps_t * eta * ||w - G^T lambda||_* ObjectiveFunction.WASSERSTEIN_CVAR (Esfahani &amp; Kuhn, 2018; Fonseca &amp; Junca, 2021): Minimizes worst-case Conditional Value-at-Risk at confidence beta in (0, 1): min_{w, alpha, s &gt;= 0, lambda} alpha + (1 / (1 - beta)) * (p^T s + eps_t ||w - G^T lambda||_*) subject to: s_i &gt;= -r_tilde_i^T w - alpha ObjectiveFunction.WASSERSTEIN_MEAN_RISK: Maximizes worst-case expected return minus worst-case CVaR / variance penalty: max_{w, lambda} mu_tilde^T w - eps_t ||w - G^T lambda||_* - risk_aversion * CVaR_beta^{DRO}(w) Ground Metrics &amp; Dual Norms (||u||_*):&para; "mahalanobis": Transport cost d(r, r_hat) = ||Sigma^{-1/2}(r - r_hat)||_2, yielding geometry-aware dual norm ||Sigma^{1/2} u||_2. "quantile_mahalanobis" (Blanchet, Kang &amp; Murthy, 2019): Anisotropic optimal transport geometry calibrated to the Riemann Bar inter-decile spread (q_0.90 - q_0.10) and negative Bowley skewness of foundation estimators (ApolloPFN, TimesFM-3, Timestral), allocating larger ambiguity budget to heavy-tailed or negatively skewed assets. "l2": Euclidean transport cost, yielding dual norm ||u||_2. "l1": L1 transport cost, yielding dual norm ||u||_inf. Dynamic Optimal-Transport Radius Calibration (radius_mode):&para; "regime_adaptive": Queries WassersteinRegimeGate to compute the live Bures-Wasserstein distance W_2(N_fast, N_slow) and sets eps_t = epsilon + regime_sensitivity * W_2. "sample_scaling": Scales radius by finite-sample concentration eps_t = epsilon / sqrt(M). "fixed": Uses static eps_t = epsilon. Source code in src/pyalloq/classical/optimizers/wasserstein_dro.py 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 146def __init__( self, tickers: list[str] | None = None, objective: ObjectiveFunction = ObjectiveFunction.WASSERSTEIN_KELLY, epsilon: float = 0.005, ground_metric: Literal[ &quot;mahalanobis&quot;, &quot;quantile_mahalanobis&quot;, &quot;l2&quot;, &quot;l1&quot; ] = &quot;mahalanobis&quot;, tail_skew_penalty: float = 0.5, radius_mode: Literal[ &quot;regime_adaptive&quot;, &quot;sample_scaling&quot;, &quot;fixed&quot; ] = &quot;regime_adaptive&quot;, regime_sensitivity: float = 0.25, regime_gate: WassersteinRegimeGate | None = None, scenario_generator: BaseScenarioGenerator | None = None, generator_n_paths: int = 150, generator_horizon: int = 10, generator_mmd_sensitivity: float = 0.15, quadratic_shift_floor_coeff: float = 0.50, kelly_fraction: float = 1.0, beta: float = 0.95, risk_aversion: float = 1.0, target_return: float | None = None, view_generator: BaseViewGenerator | None = None, view_matrix: np.ndarray | pd.DataFrame | None = None, view_targets: np.ndarray | pd.Series | None = None, view_uncertainty: float = 1e-2, view_targets_are_annualized: bool = False, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = ( 0.0, 1.0, ), market_neutral: bool = False, max_leverage: float | None = None, max_turnover: float | None = None, l2_gamma: float = 0.0, ) -&gt; None: super().__init__(tickers or []) if not (0.0 &lt; beta &lt; 1.0): raise ValueError(&quot;`beta` confidence level must be strictly in (0, 1).&quot;) if epsilon &lt; 0.0: raise ValueError(&quot;`epsilon` Wasserstein radius must be non-negative.&quot;) if ground_metric not in ( &quot;mahalanobis&quot;, &quot;quantile_mahalanobis&quot;, &quot;l2&quot;, &quot;l1&quot;, ): raise ValueError( &quot;`ground_metric` must be one of &#39;mahalanobis&#39;, &#39;quantile_mahalanobis&#39;, &#39;l2&#39;, or &#39;l1&#39;.&quot; ) if radius_mode not in (&quot;regime_adaptive&quot;, &quot;sample_scaling&quot;, &quot;fixed&quot;): raise ValueError( &quot;`radius_mode` must be one of &#39;regime_adaptive&#39;, &#39;sample_scaling&#39;, or &#39;fixed&#39;.&quot; ) self.objective = objective self.epsilon = float(epsilon) self.ground_metric = ground_metric self.tail_skew_penalty = float(max(0.0, tail_skew_penalty)) self.radius_mode = radius_mode self.regime_sensitivity = float(max(0.0, regime_sensitivity)) self.regime_gate = regime_gate or WassersteinRegimeGate() self.scenario_generator = scenario_generator self.generator_n_paths = max(10, int(generator_n_paths)) self.generator_horizon = max(1, int(generator_horizon)) self.generator_mmd_sensitivity = float(max(0.0, generator_mmd_sensitivity)) self.quadratic_shift_floor_coeff = float(max(0.0, quadratic_shift_floor_coeff)) self.kelly_fraction = float(np.clip(kelly_fraction, 0.05, 2.0)) self.beta = float(beta) self.risk_aversion = float(max(0.0, risk_aversion)) self.target_return = target_return self.view_generator = view_generator self.view_matrix = view_matrix self.view_targets = view_targets self.view_uncertainty = float(max(1e-6, view_uncertainty)) self.view_targets_are_annualized = bool(view_targets_are_annualized) self.weight_bounds = weight_bounds self.market_neutral = bool(market_neutral) self.max_leverage = max_leverage self.max_turnover = max_turnover self.l2_gamma = float(max(0.0, l2_gamma)) ):
+        Dynamic Optimal-Transport Radius Calibration ( CDaRAllocator &para; CDaRAllocator( tickers: list[str] | None = None, beta: float = 0.95, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (0.0, 1.0), target_return: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) Bases: BaseAllocator Single-period Conditional Drawdown-at-Risk (CDaR) Portfolio Optimizer (Chekhlov, Uryasev &amp; Zabarankin, 2005). Minimizes the tail expectation of uncompounded cumulative portfolio drawdowns over the sample path. Source code in src/pyalloq/classical/optimizers/cvar.py 481 482 483 484 485 486 487 488 489 490 491 492 493 494 495 496 497 498def __init__( self, tickers: list[str] | None = None, beta: float = 0.95, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = ( 0.0, 1.0, ), target_return: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) -&gt; None: super().__init__(tickers or []) if not (0.0 &lt; beta &lt; 1.0): raise ValueError(&quot;`beta` confidence level must be strictly in (0, 1).&quot;) self.beta = float(beta) self.weight_bounds = weight_bounds self.target_return = target_return self.combinatorial_constraints = combinatorial_constraints ):
       
     </span>
   </a>
@@ -5253,6 +5292,45 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#customweightallocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CustomWeightAllocator
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pyalloq.classical.optimizers.naive.CustomWeightAllocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CustomWeightAllocator
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CustomWeightAllocator">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pyalloq.classical.optimizers.naive.CustomWeightAllocator.weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        weights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#markowitzallocator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5390,7 +5468,7 @@
   <a href="#pyalloq.classical.optimizers.wasserstein_dro.WassersteinDROAllocator--ground-metrics-dual-norms-u_" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ground Metrics &amp; Dual Norms ( CDaRAllocator &para; CDaRAllocator( tickers: list[str] | None = None, beta: float = 0.95, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (0.0, 1.0), target_return: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) Bases: BaseAllocator Single-period Conditional Drawdown-at-Risk (CDaR) Portfolio Optimizer (Chekhlov, Uryasev &amp; Zabarankin, 2005). Minimizes the tail expectation of uncompounded cumulative portfolio drawdowns over the sample path. Source code in src/pyalloq/classical/optimizers/cvar.py 481 482 483 484 485 486 487 488 489 490 491 492 493 494 495 496 497 498def __init__( self, tickers: list[str] | None = None, beta: float = 0.95, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = ( 0.0, 1.0, ), target_return: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) -&gt; None: super().__init__(tickers or []) if not (0.0 &lt; beta &lt; 1.0): raise ValueError(&quot;`beta` confidence level must be strictly in (0, 1).&quot;) self.beta = float(beta) self.weight_bounds = weight_bounds self.target_return = target_return self.combinatorial_constraints = combinatorial_constraints ):
+        Ground Metrics &amp; Dual Norms ( MeanCVaRAllocator &para; MeanCVaRAllocator( tickers: list[str] | None = None, beta: float = 0.95, objective: ObjectiveFunction = ObjectiveFunction.MIN_CVAR, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (0.0, 1.0), market_neutral: bool = False, max_leverage: float | None = None, target_return: float | None = None, risk_aversion: float | None = None, l2_gamma: float = 0.0, max_turnover: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) Bases: BaseAllocator Single-period Conditional Value-at-Risk (CVaR / Expected Shortfall) Portfolio Optimizer using the Rockafellar &amp; Uryasev (2000) convex linear programming formulation: CVaR_alpha(w) = alpha_var + (1 / ((1 - beta) * T)) * sum_{t=1}^T u_t subject to: u_t &gt;= -r_t^T w - alpha_var, u_t &gt;= 0. Supports: - ObjectiveFunction.MIN_CVAR: Minimize portfolio CVaR (optionally subject to target_return). - ObjectiveFunction.EFFICIENT_RETURN: Minimize portfolio CVaR subject to mu^T w &gt;= target_return. - ObjectiveFunction.MAX_RETURN: Maximize mu^T w - risk_aversion * CVaR_beta(w). - Custom weight_bounds, market_neutral, max_leverage, max_turnover, and l2_gamma. Source code in src/pyalloq/classical/optimizers/cvar.py 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68def __init__( self, tickers: list[str] | None = None, beta: float = 0.95, objective: ObjectiveFunction = ObjectiveFunction.MIN_CVAR, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = ( 0.0, 1.0, ), market_neutral: bool = False, max_leverage: float | None = None, target_return: float | None = None, risk_aversion: float | None = None, l2_gamma: float = 0.0, max_turnover: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) -&gt; None: super().__init__(tickers or []) if not (0.0 &lt; beta &lt; 1.0): raise ValueError(&quot;`beta` confidence level must be strictly in (0, 1).&quot;) self.beta = float(beta) self.objective = objective self.weight_bounds = weight_bounds self.market_neutral = market_neutral self.max_leverage = max_leverage self.target_return = target_return self.risk_aversion = risk_aversion self.l2_gamma = float(l2_gamma) self.max_turnover = max_turnover self.combinatorial_constraints = combinatorial_constraints ):
       
     </span>
   </a>
@@ -5401,7 +5479,7 @@
   <a href="#pyalloq.classical.optimizers.wasserstein_dro.WassersteinDROAllocator--dynamic-optimal-transport-radius-calibration-radius_mode" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dynamic Optimal-Transport Radius Calibration ( WassersteinDROAllocator &para; WassersteinDROAllocator( tickers: list[str] | None = None, objective: ObjectiveFunction = ObjectiveFunction.WASSERSTEIN_KELLY, epsilon: float = 0.005, ground_metric: Literal[ &quot;mahalanobis&quot;, &quot;quantile_mahalanobis&quot;, &quot;l2&quot;, &quot;l1&quot; ] = &quot;mahalanobis&quot;, tail_skew_penalty: float = 0.5, radius_mode: Literal[ &quot;regime_adaptive&quot;, &quot;sample_scaling&quot;, &quot;fixed&quot; ] = &quot;regime_adaptive&quot;, regime_sensitivity: float = 0.25, regime_gate: WassersteinRegimeGate | None = None, scenario_generator: BaseScenarioGenerator | None = None, generator_n_paths: int = 150, generator_horizon: int = 10, generator_mmd_sensitivity: float = 0.15, quadratic_shift_floor_coeff: float = 0.5, kelly_fraction: float = 1.0, beta: float = 0.95, risk_aversion: float = 1.0, target_return: float | None = None, view_generator: BaseViewGenerator | None = None, view_matrix: ndarray | DataFrame | None = None, view_targets: ndarray | Series | None = None, view_uncertainty: float = 0.01, view_targets_are_annualized: bool = False, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (0.0, 1.0), market_neutral: bool = False, max_leverage: float | None = None, max_turnover: float | None = None, l2_gamma: float = 0.0, ) Bases: BaseAllocator Wasserstein Distributionally Robust Portfolio Optimizer (WassersteinDROAllocator). Constructs optimal portfolio weights against the worst-case return distribution Q within a Wasserstein ambiguity ball B_eps(P_hat) around the empirical or synthetic reference measure P_hat, optionally intersected with Fonseca &amp; Junca (2021) linear expected-value constraints E_Q[G r] = q: P_amb = { Q : W_p(Q, P_hat) &lt;= eps_t, E_Q[G r] = q } Supported Objectives:&para; ObjectiveFunction.WASSERSTEIN_KELLY (Li, 2023): Maximizes worst-case expected geometric log-growth (with optional fractional Kelly multiplier kelly_fraction in (0, 1]): max_{w, lambda} sum_{i=1}^M p_i ln(1 + eta * r_tilde_i^T w) - eps_t * eta * ||w - G^T lambda||_* ObjectiveFunction.WASSERSTEIN_CVAR (Esfahani &amp; Kuhn, 2018; Fonseca &amp; Junca, 2021): Minimizes worst-case Conditional Value-at-Risk at confidence beta in (0, 1): min_{w, alpha, s &gt;= 0, lambda} alpha + (1 / (1 - beta)) * (p^T s + eps_t ||w - G^T lambda||_*) subject to: s_i &gt;= -r_tilde_i^T w - alpha ObjectiveFunction.WASSERSTEIN_MEAN_RISK: Maximizes worst-case expected return minus worst-case CVaR / variance penalty: max_{w, lambda} mu_tilde^T w - eps_t ||w - G^T lambda||_* - risk_aversion * CVaR_beta^{DRO}(w) Ground Metrics &amp; Dual Norms (||u||_*):&para; "mahalanobis": Transport cost d(r, r_hat) = ||Sigma^{-1/2}(r - r_hat)||_2, yielding geometry-aware dual norm ||Sigma^{1/2} u||_2. "quantile_mahalanobis" (Blanchet, Kang &amp; Murthy, 2019): Anisotropic optimal transport geometry calibrated to the Riemann Bar inter-decile spread (q_0.90 - q_0.10) and negative Bowley skewness of foundation estimators (ApolloPFN, TimesFM-3, Timestral), allocating larger ambiguity budget to heavy-tailed or negatively skewed assets. "l2": Euclidean transport cost, yielding dual norm ||u||_2. "l1": L1 transport cost, yielding dual norm ||u||_inf. Dynamic Optimal-Transport Radius Calibration (radius_mode):&para; "regime_adaptive": Queries WassersteinRegimeGate to compute the live Bures-Wasserstein distance W_2(N_fast, N_slow) and sets eps_t = epsilon + regime_sensitivity * W_2. "sample_scaling": Scales radius by finite-sample concentration eps_t = epsilon / sqrt(M). "fixed": Uses static eps_t = epsilon. Source code in src/pyalloq/classical/optimizers/wasserstein_dro.py 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 146def __init__( self, tickers: list[str] | None = None, objective: ObjectiveFunction = ObjectiveFunction.WASSERSTEIN_KELLY, epsilon: float = 0.005, ground_metric: Literal[ &quot;mahalanobis&quot;, &quot;quantile_mahalanobis&quot;, &quot;l2&quot;, &quot;l1&quot; ] = &quot;mahalanobis&quot;, tail_skew_penalty: float = 0.5, radius_mode: Literal[ &quot;regime_adaptive&quot;, &quot;sample_scaling&quot;, &quot;fixed&quot; ] = &quot;regime_adaptive&quot;, regime_sensitivity: float = 0.25, regime_gate: WassersteinRegimeGate | None = None, scenario_generator: BaseScenarioGenerator | None = None, generator_n_paths: int = 150, generator_horizon: int = 10, generator_mmd_sensitivity: float = 0.15, quadratic_shift_floor_coeff: float = 0.50, kelly_fraction: float = 1.0, beta: float = 0.95, risk_aversion: float = 1.0, target_return: float | None = None, view_generator: BaseViewGenerator | None = None, view_matrix: np.ndarray | pd.DataFrame | None = None, view_targets: np.ndarray | pd.Series | None = None, view_uncertainty: float = 1e-2, view_targets_are_annualized: bool = False, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = ( 0.0, 1.0, ), market_neutral: bool = False, max_leverage: float | None = None, max_turnover: float | None = None, l2_gamma: float = 0.0, ) -&gt; None: super().__init__(tickers or []) if not (0.0 &lt; beta &lt; 1.0): raise ValueError(&quot;`beta` confidence level must be strictly in (0, 1).&quot;) if epsilon &lt; 0.0: raise ValueError(&quot;`epsilon` Wasserstein radius must be non-negative.&quot;) if ground_metric not in ( &quot;mahalanobis&quot;, &quot;quantile_mahalanobis&quot;, &quot;l2&quot;, &quot;l1&quot;, ): raise ValueError( &quot;`ground_metric` must be one of &#39;mahalanobis&#39;, &#39;quantile_mahalanobis&#39;, &#39;l2&#39;, or &#39;l1&#39;.&quot; ) if radius_mode not in (&quot;regime_adaptive&quot;, &quot;sample_scaling&quot;, &quot;fixed&quot;): raise ValueError( &quot;`radius_mode` must be one of &#39;regime_adaptive&#39;, &#39;sample_scaling&#39;, or &#39;fixed&#39;.&quot; ) self.objective = objective self.epsilon = float(epsilon) self.ground_metric = ground_metric self.tail_skew_penalty = float(max(0.0, tail_skew_penalty)) self.radius_mode = radius_mode self.regime_sensitivity = float(max(0.0, regime_sensitivity)) self.regime_gate = regime_gate or WassersteinRegimeGate() self.scenario_generator = scenario_generator self.generator_n_paths = max(10, int(generator_n_paths)) self.generator_horizon = max(1, int(generator_horizon)) self.generator_mmd_sensitivity = float(max(0.0, generator_mmd_sensitivity)) self.quadratic_shift_floor_coeff = float(max(0.0, quadratic_shift_floor_coeff)) self.kelly_fraction = float(np.clip(kelly_fraction, 0.05, 2.0)) self.beta = float(beta) self.risk_aversion = float(max(0.0, risk_aversion)) self.target_return = target_return self.view_generator = view_generator self.view_matrix = view_matrix self.view_targets = view_targets self.view_uncertainty = float(max(1e-6, view_uncertainty)) self.view_targets_are_annualized = bool(view_targets_are_annualized) self.weight_bounds = weight_bounds self.market_neutral = bool(market_neutral) self.max_leverage = max_leverage self.max_turnover = max_turnover self.l2_gamma = float(max(0.0, l2_gamma)) ):
+        Dynamic Optimal-Transport Radius Calibration ( CDaRAllocator &para; CDaRAllocator( tickers: list[str] | None = None, beta: float = 0.95, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = (0.0, 1.0), target_return: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) Bases: BaseAllocator Single-period Conditional Drawdown-at-Risk (CDaR) Portfolio Optimizer (Chekhlov, Uryasev &amp; Zabarankin, 2005). Minimizes the tail expectation of uncompounded cumulative portfolio drawdowns over the sample path. Source code in src/pyalloq/classical/optimizers/cvar.py 481 482 483 484 485 486 487 488 489 490 491 492 493 494 495 496 497 498def __init__( self, tickers: list[str] | None = None, beta: float = 0.95, weight_bounds: tuple[float, float] | dict[str, tuple[float, float]] = ( 0.0, 1.0, ), target_return: float | None = None, combinatorial_constraints: CombinatorialConstraintSpec | None = None, ) -&gt; None: super().__init__(tickers or []) if not (0.0 &lt; beta &lt; 1.0): raise ValueError(&quot;`beta` confidence level must be strictly in (0, 1).&quot;) self.beta = float(beta) self.weight_bounds = weight_bounds self.target_return = target_return self.combinatorial_constraints = combinatorial_constraints ):
       
     </span>
   </a>
@@ -7302,9 +7380,9 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/pyalloq/classical/optimizers/naive.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-14">14</a></span>
-<span class="normal"><a href="#__codelineno-0-15">15</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">tickers</span> <span class="ow">or</span> <span class="p">[])</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-15">15</a></span>
+<span class="normal"><a href="#__codelineno-0-16">16</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">tickers</span> <span class="ow">or</span> <span class="p">[])</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -7364,9 +7442,9 @@ Ignores cross-asset correlations, serving as a fast analytical baseline for Risk
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/pyalloq/classical/optimizers/naive.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">tickers</span> <span class="ow">or</span> <span class="p">[])</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#__codelineno-0-43">43</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">tickers</span> <span class="ow">or</span> <span class="p">[])</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -7423,9 +7501,9 @@ Ignores cross-asset correlations, serving as a fast analytical baseline for Risk
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/pyalloq/classical/optimizers/naive.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">tickers</span> <span class="ow">or</span> <span class="p">[])</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#__codelineno-0-79">79</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">tickers</span> <span class="ow">or</span> <span class="p">[])</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -7484,17 +7562,17 @@ Ignores cross-asset correlations, serving as a fast analytical baseline for Risk
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/pyalloq/classical/optimizers/naive.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-147">147</a></span>
-<span class="normal"><a href="#__codelineno-0-148">148</a></span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-148">148</a></span>
 <span class="normal"><a href="#__codelineno-0-149">149</a></span>
 <span class="normal"><a href="#__codelineno-0-150">150</a></span>
 <span class="normal"><a href="#__codelineno-0-151">151</a></span>
-<span class="normal"><a href="#__codelineno-0-152">152</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-147"><a id="__codelineno-0-147" name="__codelineno-0-147"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="__span-0-148"><a id="__codelineno-0-148" name="__codelineno-0-148"></a>    <span class="bp">self</span><span class="p">,</span> <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-149"><a id="__codelineno-0-149" name="__codelineno-0-149"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-150"><a id="__codelineno-0-150" name="__codelineno-0-150"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">tickers</span> <span class="ow">or</span> <span class="p">[])</span>
-</span><span id="__span-0-151"><a id="__codelineno-0-151" name="__codelineno-0-151"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">seed</span> <span class="o">=</span> <span class="n">seed</span>
-</span><span id="__span-0-152"><a id="__codelineno-0-152" name="__codelineno-0-152"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-152">152</a></span>
+<span class="normal"><a href="#__codelineno-0-153">153</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-148"><a id="__codelineno-0-148" name="__codelineno-0-148"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="__span-0-149"><a id="__codelineno-0-149" name="__codelineno-0-149"></a>    <span class="bp">self</span><span class="p">,</span> <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-150"><a id="__codelineno-0-150" name="__codelineno-0-150"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-0-151"><a id="__codelineno-0-151" name="__codelineno-0-151"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">tickers</span> <span class="ow">or</span> <span class="p">[])</span>
+</span><span id="__span-0-152"><a id="__codelineno-0-152" name="__codelineno-0-152"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">seed</span> <span class="o">=</span> <span class="n">seed</span>
+</span><span id="__span-0-153"><a id="__codelineno-0-153" name="__codelineno-0-153"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -7507,6 +7585,288 @@ Ignores cross-asset correlations, serving as a fast analytical baseline for Risk
 
 
 
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div><hr />
+<h3 id="customweightallocator">CustomWeightAllocator<a class="headerlink" href="#customweightallocator" title="Permanent link">&para;</a></h3>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="pyalloq.classical.optimizers.naive.CustomWeightAllocator" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">CustomWeightAllocator</span>
+
+
+<a href="#pyalloq.classical.optimizers.naive.CustomWeightAllocator" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">CustomWeightAllocator</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">weights</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">|</span> <span class="n">Series</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">|</span> <span class="n">DataFrame</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">|</span> <span class="n">OptimizationResult</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="o">|</span> <span class="n">ndarray</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">normalize</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;CustomWeight&quot;</span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="BaseAllocator (pyalloq_core.interfaces.BaseAllocator)" href="../core/#pyalloq_core.interfaces.BaseAllocator">BaseAllocator</a></code></p>
+
+
+
+        <p>Allocates user-specified portfolio weights directly without running an optimizer.</p>
+<p>Supports static weights (<code>dict</code> / <code>Mapping</code>, <code>pd.Series</code>, <code>OptimizationResult</code>,
+or 1D positional sequence / <code>np.ndarray</code>) and time-varying weight schedules
+(<code>pd.DataFrame</code> indexed by dates with ticker columns). For schedules, lookup is
+strictly point-in-time: at each rebalance date <code>as_of</code>, the most recent row with
+<code>index &lt;= as_of</code> is selected.</p>
+<p>By default, <code>normalize=False</code> preserves cash (<code>sum(w) &lt; 1</code>), leverage
+(<code>sum(w) &gt; 1</code>), and short weights (<code>w_i &lt; 0</code>). Set <code>normalize=True</code> to rescale
+aligned weights to sum to <code>1.0</code>.</p>
+
+
+
+
+
+
+
+
+                  <details class="mkdocstrings-source">
+                    <summary>Source code in <code>src/pyalloq/classical/optimizers/naive.py</code></summary>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-193">193</a></span>
+<span class="normal"><a href="#__codelineno-0-194">194</a></span>
+<span class="normal"><a href="#__codelineno-0-195">195</a></span>
+<span class="normal"><a href="#__codelineno-0-196">196</a></span>
+<span class="normal"><a href="#__codelineno-0-197">197</a></span>
+<span class="normal"><a href="#__codelineno-0-198">198</a></span>
+<span class="normal"><a href="#__codelineno-0-199">199</a></span>
+<span class="normal"><a href="#__codelineno-0-200">200</a></span>
+<span class="normal"><a href="#__codelineno-0-201">201</a></span>
+<span class="normal"><a href="#__codelineno-0-202">202</a></span>
+<span class="normal"><a href="#__codelineno-0-203">203</a></span>
+<span class="normal"><a href="#__codelineno-0-204">204</a></span>
+<span class="normal"><a href="#__codelineno-0-205">205</a></span>
+<span class="normal"><a href="#__codelineno-0-206">206</a></span>
+<span class="normal"><a href="#__codelineno-0-207">207</a></span>
+<span class="normal"><a href="#__codelineno-0-208">208</a></span>
+<span class="normal"><a href="#__codelineno-0-209">209</a></span>
+<span class="normal"><a href="#__codelineno-0-210">210</a></span>
+<span class="normal"><a href="#__codelineno-0-211">211</a></span>
+<span class="normal"><a href="#__codelineno-0-212">212</a></span>
+<span class="normal"><a href="#__codelineno-0-213">213</a></span>
+<span class="normal"><a href="#__codelineno-0-214">214</a></span>
+<span class="normal"><a href="#__codelineno-0-215">215</a></span>
+<span class="normal"><a href="#__codelineno-0-216">216</a></span>
+<span class="normal"><a href="#__codelineno-0-217">217</a></span>
+<span class="normal"><a href="#__codelineno-0-218">218</a></span>
+<span class="normal"><a href="#__codelineno-0-219">219</a></span>
+<span class="normal"><a href="#__codelineno-0-220">220</a></span>
+<span class="normal"><a href="#__codelineno-0-221">221</a></span>
+<span class="normal"><a href="#__codelineno-0-222">222</a></span>
+<span class="normal"><a href="#__codelineno-0-223">223</a></span>
+<span class="normal"><a href="#__codelineno-0-224">224</a></span>
+<span class="normal"><a href="#__codelineno-0-225">225</a></span>
+<span class="normal"><a href="#__codelineno-0-226">226</a></span>
+<span class="normal"><a href="#__codelineno-0-227">227</a></span>
+<span class="normal"><a href="#__codelineno-0-228">228</a></span>
+<span class="normal"><a href="#__codelineno-0-229">229</a></span>
+<span class="normal"><a href="#__codelineno-0-230">230</a></span>
+<span class="normal"><a href="#__codelineno-0-231">231</a></span>
+<span class="normal"><a href="#__codelineno-0-232">232</a></span>
+<span class="normal"><a href="#__codelineno-0-233">233</a></span>
+<span class="normal"><a href="#__codelineno-0-234">234</a></span>
+<span class="normal"><a href="#__codelineno-0-235">235</a></span>
+<span class="normal"><a href="#__codelineno-0-236">236</a></span>
+<span class="normal"><a href="#__codelineno-0-237">237</a></span>
+<span class="normal"><a href="#__codelineno-0-238">238</a></span>
+<span class="normal"><a href="#__codelineno-0-239">239</a></span>
+<span class="normal"><a href="#__codelineno-0-240">240</a></span>
+<span class="normal"><a href="#__codelineno-0-241">241</a></span>
+<span class="normal"><a href="#__codelineno-0-242">242</a></span>
+<span class="normal"><a href="#__codelineno-0-243">243</a></span>
+<span class="normal"><a href="#__codelineno-0-244">244</a></span>
+<span class="normal"><a href="#__codelineno-0-245">245</a></span>
+<span class="normal"><a href="#__codelineno-0-246">246</a></span>
+<span class="normal"><a href="#__codelineno-0-247">247</a></span>
+<span class="normal"><a href="#__codelineno-0-248">248</a></span>
+<span class="normal"><a href="#__codelineno-0-249">249</a></span>
+<span class="normal"><a href="#__codelineno-0-250">250</a></span>
+<span class="normal"><a href="#__codelineno-0-251">251</a></span>
+<span class="normal"><a href="#__codelineno-0-252">252</a></span>
+<span class="normal"><a href="#__codelineno-0-253">253</a></span>
+<span class="normal"><a href="#__codelineno-0-254">254</a></span>
+<span class="normal"><a href="#__codelineno-0-255">255</a></span>
+<span class="normal"><a href="#__codelineno-0-256">256</a></span>
+<span class="normal"><a href="#__codelineno-0-257">257</a></span>
+<span class="normal"><a href="#__codelineno-0-258">258</a></span>
+<span class="normal"><a href="#__codelineno-0-259">259</a></span>
+<span class="normal"><a href="#__codelineno-0-260">260</a></span>
+<span class="normal"><a href="#__codelineno-0-261">261</a></span>
+<span class="normal"><a href="#__codelineno-0-262">262</a></span>
+<span class="normal"><a href="#__codelineno-0-263">263</a></span>
+<span class="normal"><a href="#__codelineno-0-264">264</a></span>
+<span class="normal"><a href="#__codelineno-0-265">265</a></span>
+<span class="normal"><a href="#__codelineno-0-266">266</a></span>
+<span class="normal"><a href="#__codelineno-0-267">267</a></span>
+<span class="normal"><a href="#__codelineno-0-268">268</a></span>
+<span class="normal"><a href="#__codelineno-0-269">269</a></span>
+<span class="normal"><a href="#__codelineno-0-270">270</a></span>
+<span class="normal"><a href="#__codelineno-0-271">271</a></span>
+<span class="normal"><a href="#__codelineno-0-272">272</a></span>
+<span class="normal"><a href="#__codelineno-0-273">273</a></span>
+<span class="normal"><a href="#__codelineno-0-274">274</a></span>
+<span class="normal"><a href="#__codelineno-0-275">275</a></span>
+<span class="normal"><a href="#__codelineno-0-276">276</a></span>
+<span class="normal"><a href="#__codelineno-0-277">277</a></span>
+<span class="normal"><a href="#__codelineno-0-278">278</a></span>
+<span class="normal"><a href="#__codelineno-0-279">279</a></span>
+<span class="normal"><a href="#__codelineno-0-280">280</a></span>
+<span class="normal"><a href="#__codelineno-0-281">281</a></span>
+<span class="normal"><a href="#__codelineno-0-282">282</a></span>
+<span class="normal"><a href="#__codelineno-0-283">283</a></span>
+<span class="normal"><a href="#__codelineno-0-284">284</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-193"><a id="__codelineno-0-193" name="__codelineno-0-193"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="__span-0-194"><a id="__codelineno-0-194" name="__codelineno-0-194"></a>    <span class="bp">self</span><span class="p">,</span>
+</span><span id="__span-0-195"><a id="__codelineno-0-195" name="__codelineno-0-195"></a>    <span class="n">weights</span><span class="p">:</span> <span class="p">(</span>
+</span><span id="__span-0-196"><a id="__codelineno-0-196" name="__codelineno-0-196"></a>        <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
+</span><span id="__span-0-197"><a id="__codelineno-0-197" name="__codelineno-0-197"></a>        <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</span><span id="__span-0-198"><a id="__codelineno-0-198" name="__codelineno-0-198"></a>        <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span>
+</span><span id="__span-0-199"><a id="__codelineno-0-199" name="__codelineno-0-199"></a>        <span class="o">|</span> <span class="n">OptimizationResult</span>
+</span><span id="__span-0-200"><a id="__codelineno-0-200" name="__codelineno-0-200"></a>        <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+</span><span id="__span-0-201"><a id="__codelineno-0-201" name="__codelineno-0-201"></a>        <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+</span><span id="__span-0-202"><a id="__codelineno-0-202" name="__codelineno-0-202"></a>    <span class="p">),</span>
+</span><span id="__span-0-203"><a id="__codelineno-0-203" name="__codelineno-0-203"></a>    <span class="n">tickers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-204"><a id="__codelineno-0-204" name="__codelineno-0-204"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-205"><a id="__codelineno-0-205" name="__codelineno-0-205"></a>    <span class="n">normalize</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-206"><a id="__codelineno-0-206" name="__codelineno-0-206"></a>    <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-207"><a id="__codelineno-0-207" name="__codelineno-0-207"></a>    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;CustomWeight&quot;</span><span class="p">,</span>
+</span><span id="__span-0-208"><a id="__codelineno-0-208" name="__codelineno-0-208"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-0-209"><a id="__codelineno-0-209" name="__codelineno-0-209"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">normalize</span><span class="p">)</span>
+</span><span id="__span-0-210"><a id="__codelineno-0-210" name="__codelineno-0-210"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">strict</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">strict</span><span class="p">)</span>
+</span><span id="__span-0-211"><a id="__codelineno-0-211" name="__codelineno-0-211"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span id="__span-0-212"><a id="__codelineno-0-212" name="__codelineno-0-212"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_static_weights</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-213"><a id="__codelineno-0-213" name="__codelineno-0-213"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_positional_weights</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-214"><a id="__codelineno-0-214" name="__codelineno-0-214"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_weight_schedule</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-215"><a id="__codelineno-0-215" name="__codelineno-0-215"></a>
+</span><span id="__span-0-216"><a id="__codelineno-0-216" name="__codelineno-0-216"></a>    <span class="n">raw_weights</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-0-217"><a id="__codelineno-0-217" name="__codelineno-0-217"></a>        <span class="n">weights</span><span class="o">.</span><span class="n">weights</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">OptimizationResult</span><span class="p">)</span> <span class="k">else</span> <span class="n">weights</span>
+</span><span id="__span-0-218"><a id="__codelineno-0-218" name="__codelineno-0-218"></a>    <span class="p">)</span>
+</span><span id="__span-0-219"><a id="__codelineno-0-219" name="__codelineno-0-219"></a>
+</span><span id="__span-0-220"><a id="__codelineno-0-220" name="__codelineno-0-220"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_weights</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+</span><span id="__span-0-221"><a id="__codelineno-0-221" name="__codelineno-0-221"></a>        <span class="k">if</span> <span class="n">raw_weights</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+</span><span id="__span-0-222"><a id="__codelineno-0-222" name="__codelineno-0-222"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;weights DataFrame must be non-empty.&quot;</span><span class="p">)</span>
+</span><span id="__span-0-223"><a id="__codelineno-0-223" name="__codelineno-0-223"></a>        <span class="n">sched</span> <span class="o">=</span> <span class="n">raw_weights</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+</span><span id="__span-0-224"><a id="__codelineno-0-224" name="__codelineno-0-224"></a>        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isinf</span><span class="p">(</span><span class="n">sched</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+</span><span id="__span-0-225"><a id="__codelineno-0-225" name="__codelineno-0-225"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;weights must contain only finite values.&quot;</span><span class="p">)</span>
+</span><span id="__span-0-226"><a id="__codelineno-0-226" name="__codelineno-0-226"></a>        <span class="n">sched</span> <span class="o">=</span> <span class="n">sched</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span id="__span-0-227"><a id="__codelineno-0-227" name="__codelineno-0-227"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sched</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span>
+</span><span id="__span-0-228"><a id="__codelineno-0-228" name="__codelineno-0-228"></a>            <span class="n">sched</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="nb">object</span> <span class="ow">or</span> <span class="n">pd</span><span class="o">.</span><span class="n">api</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">is_string_dtype</span><span class="p">(</span><span class="n">sched</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+</span><span id="__span-0-229"><a id="__codelineno-0-229" name="__codelineno-0-229"></a>        <span class="p">):</span>
+</span><span id="__span-0-230"><a id="__codelineno-0-230" name="__codelineno-0-230"></a>            <span class="n">sched</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">sched</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+</span><span id="__span-0-231"><a id="__codelineno-0-231" name="__codelineno-0-231"></a>        <span class="n">sched</span> <span class="o">=</span> <span class="n">sched</span><span class="o">.</span><span class="n">sort_index</span><span class="p">()</span>
+</span><span id="__span-0-232"><a id="__codelineno-0-232" name="__codelineno-0-232"></a>        <span class="n">sched</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Index</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">sched</span><span class="o">.</span><span class="n">columns</span><span class="p">])</span>
+</span><span id="__span-0-233"><a id="__codelineno-0-233" name="__codelineno-0-233"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_weight_schedule</span> <span class="o">=</span> <span class="n">sched</span>
+</span><span id="__span-0-234"><a id="__codelineno-0-234" name="__codelineno-0-234"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="__span-0-235"><a id="__codelineno-0-235" name="__codelineno-0-235"></a>            <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tickers</span><span class="p">]</span>
+</span><span id="__span-0-236"><a id="__codelineno-0-236" name="__codelineno-0-236"></a>            <span class="k">if</span> <span class="n">tickers</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="__span-0-237"><a id="__codelineno-0-237" name="__codelineno-0-237"></a>            <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">sched</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+</span><span id="__span-0-238"><a id="__codelineno-0-238" name="__codelineno-0-238"></a>        <span class="p">)</span>
+</span><span id="__span-0-239"><a id="__codelineno-0-239" name="__codelineno-0-239"></a>    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_weights</span><span class="p">,</span> <span class="p">(</span><span class="n">Mapping</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">)):</span>
+</span><span id="__span-0-240"><a id="__codelineno-0-240" name="__codelineno-0-240"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw_weights</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="__span-0-241"><a id="__codelineno-0-241" name="__codelineno-0-241"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;weights must be non-empty.&quot;</span><span class="p">)</span>
+</span><span id="__span-0-242"><a id="__codelineno-0-242" name="__codelineno-0-242"></a>        <span class="n">parsed</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="__span-0-243"><a id="__codelineno-0-243" name="__codelineno-0-243"></a>        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">raw_weights</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="__span-0-244"><a id="__codelineno-0-244" name="__codelineno-0-244"></a>            <span class="n">val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+</span><span id="__span-0-245"><a id="__codelineno-0-245" name="__codelineno-0-245"></a>            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">val</span><span class="p">):</span>
+</span><span id="__span-0-246"><a id="__codelineno-0-246" name="__codelineno-0-246"></a>                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;weights must contain only finite values.&quot;</span><span class="p">)</span>
+</span><span id="__span-0-247"><a id="__codelineno-0-247" name="__codelineno-0-247"></a>            <span class="n">parsed</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">)]</span> <span class="o">=</span> <span class="n">val</span>
+</span><span id="__span-0-248"><a id="__codelineno-0-248" name="__codelineno-0-248"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_static_weights</span> <span class="o">=</span> <span class="n">parsed</span>
+</span><span id="__span-0-249"><a id="__codelineno-0-249" name="__codelineno-0-249"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="__span-0-250"><a id="__codelineno-0-250" name="__codelineno-0-250"></a>            <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tickers</span><span class="p">]</span>
+</span><span id="__span-0-251"><a id="__codelineno-0-251" name="__codelineno-0-251"></a>            <span class="k">if</span> <span class="n">tickers</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="__span-0-252"><a id="__codelineno-0-252" name="__codelineno-0-252"></a>            <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">parsed</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+</span><span id="__span-0-253"><a id="__codelineno-0-253" name="__codelineno-0-253"></a>        <span class="p">)</span>
+</span><span id="__span-0-254"><a id="__codelineno-0-254" name="__codelineno-0-254"></a>    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_weights</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)):</span>
+</span><span id="__span-0-255"><a id="__codelineno-0-255" name="__codelineno-0-255"></a>        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+</span><span id="__span-0-256"><a id="__codelineno-0-256" name="__codelineno-0-256"></a>            <span class="s2">&quot;weights must be a mapping, Series, DataFrame, OptimizationResult, &quot;</span>
+</span><span id="__span-0-257"><a id="__codelineno-0-257" name="__codelineno-0-257"></a>            <span class="s2">&quot;or 1D sequence of floats, not str/bytes.&quot;</span>
+</span><span id="__span-0-258"><a id="__codelineno-0-258" name="__codelineno-0-258"></a>        <span class="p">)</span>
+</span><span id="__span-0-259"><a id="__codelineno-0-259" name="__codelineno-0-259"></a>    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_weights</span><span class="p">,</span> <span class="p">(</span><span class="n">Sequence</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)):</span>
+</span><span id="__span-0-260"><a id="__codelineno-0-260" name="__codelineno-0-260"></a>        <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">raw_weights</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+</span><span id="__span-0-261"><a id="__codelineno-0-261" name="__codelineno-0-261"></a>        <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">arr</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="__span-0-262"><a id="__codelineno-0-262" name="__codelineno-0-262"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="__span-0-263"><a id="__codelineno-0-263" name="__codelineno-0-263"></a>                <span class="s2">&quot;Positional weights must be a non-empty 1D sequence of floats.&quot;</span>
+</span><span id="__span-0-264"><a id="__codelineno-0-264" name="__codelineno-0-264"></a>            <span class="p">)</span>
+</span><span id="__span-0-265"><a id="__codelineno-0-265" name="__codelineno-0-265"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">arr</span><span class="p">)):</span>
+</span><span id="__span-0-266"><a id="__codelineno-0-266" name="__codelineno-0-266"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;weights must contain only finite values.&quot;</span><span class="p">)</span>
+</span><span id="__span-0-267"><a id="__codelineno-0-267" name="__codelineno-0-267"></a>        <span class="k">if</span> <span class="n">tickers</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-0-268"><a id="__codelineno-0-268" name="__codelineno-0-268"></a>            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">tickers</span><span class="p">)</span> <span class="o">!=</span> <span class="n">arr</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+</span><span id="__span-0-269"><a id="__codelineno-0-269" name="__codelineno-0-269"></a>                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="__span-0-270"><a id="__codelineno-0-270" name="__codelineno-0-270"></a>                    <span class="sa">f</span><span class="s2">&quot;tickers length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">tickers</span><span class="p">)</span><span class="si">}</span><span class="s2">) must match weights length (</span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">size</span><span class="si">}</span><span class="s2">).&quot;</span>
+</span><span id="__span-0-271"><a id="__codelineno-0-271" name="__codelineno-0-271"></a>                <span class="p">)</span>
+</span><span id="__span-0-272"><a id="__codelineno-0-272" name="__codelineno-0-272"></a>            <span class="n">ticker_names</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tickers</span><span class="p">]</span>
+</span><span id="__span-0-273"><a id="__codelineno-0-273" name="__codelineno-0-273"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_static_weights</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-0-274"><a id="__codelineno-0-274" name="__codelineno-0-274"></a>                <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ticker_names</span><span class="p">,</span> <span class="n">arr</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-275"><a id="__codelineno-0-275" name="__codelineno-0-275"></a>            <span class="p">}</span>
+</span><span id="__span-0-276"><a id="__codelineno-0-276" name="__codelineno-0-276"></a>            <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">ticker_names</span><span class="p">)</span>
+</span><span id="__span-0-277"><a id="__codelineno-0-277" name="__codelineno-0-277"></a>        <span class="k">else</span><span class="p">:</span>
+</span><span id="__span-0-278"><a id="__codelineno-0-278" name="__codelineno-0-278"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_positional_weights</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">arr</span><span class="p">)</span>
+</span><span id="__span-0-279"><a id="__codelineno-0-279" name="__codelineno-0-279"></a>            <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">([])</span>
+</span><span id="__span-0-280"><a id="__codelineno-0-280" name="__codelineno-0-280"></a>    <span class="k">else</span><span class="p">:</span>
+</span><span id="__span-0-281"><a id="__codelineno-0-281" name="__codelineno-0-281"></a>        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+</span><span id="__span-0-282"><a id="__codelineno-0-282" name="__codelineno-0-282"></a>            <span class="s2">&quot;weights must be a mapping, Series, DataFrame, OptimizationResult, &quot;</span>
+</span><span id="__span-0-283"><a id="__codelineno-0-283" name="__codelineno-0-283"></a>            <span class="s2">&quot;or 1D sequence of floats.&quot;</span>
+</span><span id="__span-0-284"><a id="__codelineno-0-284" name="__codelineno-0-284"></a>        <span class="p">)</span>
+</span></code></pre></div></td></tr></table></div>
+                  </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="pyalloq.classical.optimizers.naive.CustomWeightAllocator.weights" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">weights</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#pyalloq.classical.optimizers.naive.CustomWeightAllocator.weights" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">weights</span><span class="p">:</span> <span class="n">Series</span> <span class="o">|</span> <span class="n">DataFrame</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Read-only view of the configured custom weights or schedule.</p>
+
+    </div>
+
+</div>
 
 
 
