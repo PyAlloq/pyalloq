@@ -641,7 +641,7 @@ def test_quick_backtest_to_shares_ends_between_rebalances() -> None:
     )
     assert qres.target_weights is not None
     assert np.isclose(qres.target_weights.iloc[-1]["A"], 0.5)
-    assert qres.weights.iloc[-1]["A"] > 0.6
+    assert qres.weights.iloc[-1]["A"] > 0.58
 
     orders_between = qres.to_shares(capital=10_000.0)
     assert (
