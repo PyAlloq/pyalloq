@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -13,6 +13,7 @@ from pyalloq_core.pipeline import StrategyPipeline
 
 from pyalloq.classical import (
     CDaRAllocator,
+    CustomWeightAllocator,
     EqualWeightAllocator,
     InverseVolatilityAllocator,
     JamesSteinReturnEstimator,
@@ -28,6 +29,14 @@ from pyalloq.classical import (
 from pyalloq.ml import HERCAllocator, HRPAllocator, NCOAllocator
 
 SkillLevel = Literal["beginner", "intermediate", "advanced"]
+StrategyLike = (
+    str
+    | BaseAllocator
+    | StrategyPipeline
+    | Mapping[str, float]
+    | pd.Series
+    | pd.DataFrame
+)
 
 
 @dataclass(frozen=True)
@@ -303,11 +312,12 @@ STRATEGY_REGISTRY: dict[str, StrategyInfo] = {
 
 
 def make_pipeline(
-    strategy: str | BaseAllocator | StrategyPipeline = "risk_parity",
+    strategy: StrategyLike = "risk_parity",
     **allocator_kwargs: Any,
 ) -> StrategyPipeline:
     """
-    Resolve a strategy name, ``BaseAllocator``, or ``StrategyPipeline`` into a
+    Resolve a strategy name, ``BaseAllocator``, ``StrategyPipeline``, or custom
+    weights (mapping, ``pd.Series``, or ``pd.DataFrame`` schedule) into a
     ready-to-run ``StrategyPipeline`` with sensible shrunk estimator defaults.
     """
     if isinstance(strategy, StrategyPipeline):
@@ -327,9 +337,17 @@ def make_pipeline(
         )
         return StrategyPipeline(allocator=strategy, cov_estimator=cov_est)
 
+    if isinstance(strategy, (Mapping, pd.Series, pd.DataFrame)):
+        return StrategyPipeline(
+            allocator=CustomWeightAllocator(strategy, **allocator_kwargs),
+            returns_estimator=None,
+            cov_estimator=None,
+        )
+
     if not isinstance(strategy, str):
         raise TypeError(
-            "strategy must be a preset name (str), BaseAllocator, or StrategyPipeline."
+            "strategy must be a preset name (str), BaseAllocator, StrategyPipeline, "
+            "or custom weights (Mapping, Series, or DataFrame)."
         )
 
     key = strategy.strip().lower().replace("-", "_").replace(" ", "_")
@@ -379,6 +397,7 @@ __all__ = [
     "STRATEGY_REGISTRY",
     "SkillLevel",
     "StrategyInfo",
+    "StrategyLike",
     "catalog",
     "list_strategies",
     "make_pipeline",

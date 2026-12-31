@@ -74,12 +74,38 @@ _SKIP_CONFIG_ATTRS = frozenset(
 )
 
 
+def _hash_array(arr: np.ndarray[Any, Any]) -> str:
+    h = hashlib.sha256()
+    h.update(f"{arr.shape}|{arr.dtype}|".encode())
+    if np.issubdtype(arr.dtype, np.number) or arr.dtype == np.bool_:
+        h.update(np.ascontiguousarray(arr).tobytes())
+    else:
+        h.update(repr(arr.tolist()).encode("utf-8"))
+    return h.hexdigest()[:16]
+
+
 def _stable_value(obj: Any, depth: int = 0) -> Any:
     """Convert arbitrary config objects into deterministic JSON-serializable summaries."""
     if depth > 6:
         return type(obj).__qualname__
-    if obj is None or isinstance(obj, (bool, int, float, str)):
+    if obj is None or isinstance(obj, (bool, int, str)):
         return obj
+    if isinstance(obj, float):
+        return obj if np.isfinite(obj) else str(obj)
+    if isinstance(obj, pd.Series):
+        h = hashlib.sha256()
+        h.update(repr([str(i) for i in obj.index]).encode("utf-8"))
+        h.update(_hash_array(obj.to_numpy()).encode("utf-8"))
+        return {"__pandas_series__": h.hexdigest()[:16]}
+    if isinstance(obj, pd.DataFrame):
+        h = hashlib.sha256()
+        h.update(repr([str(c) for c in obj.columns]).encode("utf-8"))
+        h.update(repr([str(i) for i in obj.index]).encode("utf-8"))
+        h.update(repr(obj.shape).encode("utf-8"))
+        h.update(_hash_array(obj.to_numpy()).encode("utf-8"))
+        return {"__pandas_dataframe__": h.hexdigest()[:16]}
+    if isinstance(obj, np.ndarray):
+        return {"__ndarray__": _hash_array(obj)}
     if isinstance(obj, (list, tuple)):
         return [_stable_value(x, depth + 1) for x in obj]
     if isinstance(obj, Mapping):
@@ -88,7 +114,10 @@ def _stable_value(obj: Any, depth: int = 0) -> Any:
             for k, v in sorted(obj.items(), key=lambda kv: str(kv[0]))
         }
     if isinstance(obj, (np.integer, np.floating, np.bool_)):
-        return obj.item()
+        val = obj.item()
+        if isinstance(val, float) and not np.isfinite(val):
+            return str(val)
+        return val
     if hasattr(obj, "value") and hasattr(obj, "name"):
         return f"{type(obj).__name__}.{obj.name}"
     if hasattr(obj, "__dict__"):

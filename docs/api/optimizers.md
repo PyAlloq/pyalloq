@@ -28,6 +28,12 @@
 
 ---
 
+### CustomWeightAllocator
+
+::: pyalloq.classical.optimizers.naive.CustomWeightAllocator
+
+---
+
 ### MarkowitzAllocator
 
 ::: pyalloq.classical.optimizers.markowitz.MarkowitzAllocator

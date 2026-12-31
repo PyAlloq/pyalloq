@@ -139,3 +139,38 @@ class TestMultiStrategyComparator:
             assert comp_res.scenario_results is not None
             assert set(comp_res.scenario_results.keys()) == set(pipelines.keys())
             assert set(comp_res.attributions.keys()) == set(pipelines.keys())
+
+    def test_config_fingerprint_distinguishes_custom_weights(
+        self, synthetic_market_data: MarketData, sample_assets: list[str]
+    ) -> None:
+        from pyalloq_backtest.engine import WalkForwardEngine
+
+        from pyalloq.classical.optimizers.naive import CustomWeightAllocator
+
+        a0, a1 = sample_assets[0], sample_assets[1]
+        dates = synthetic_market_data.prices.index
+
+        def _fp(allocator: CustomWeightAllocator) -> str:
+            pipe = StrategyPipeline(allocator=allocator)
+            eng = WalkForwardEngine(
+                pipeline=pipe,
+                splitter=RollingWindowSplitter(lookback_window=60),
+                cost_model=FlatBpsCostModel(bps=10.0),
+                rebalance_freq="ME",
+            )
+            return BacktestTracker.config_fingerprint(pipe, eng)
+
+        fp_60_40_a = _fp(CustomWeightAllocator({a0: 0.6, a1: 0.4}))
+        fp_60_40_b = _fp(CustomWeightAllocator({a0: 0.6, a1: 0.4}))
+        fp_80_20 = _fp(CustomWeightAllocator({a0: 0.8, a1: 0.2}))
+        assert fp_60_40_a == fp_60_40_b
+        assert fp_60_40_a != fp_80_20
+
+        sched_1 = pd.DataFrame({a0: [0.6, 0.5], a1: [0.4, 0.5]}, index=dates[:2])
+        sched_2 = pd.DataFrame({a0: [0.7, 0.5], a1: [0.3, 0.5]}, index=dates[:2])
+        fp_sched_1a = _fp(CustomWeightAllocator(sched_1))
+        fp_sched_1b = _fp(CustomWeightAllocator(sched_1.copy()))
+        fp_sched_2 = _fp(CustomWeightAllocator(sched_2))
+        assert fp_sched_1a == fp_sched_1b
+        assert fp_sched_1a != fp_sched_2
+        assert fp_sched_1a != fp_60_40_a

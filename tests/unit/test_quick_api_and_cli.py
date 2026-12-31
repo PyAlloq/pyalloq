@@ -452,3 +452,70 @@ def test_max_sharpe_all_cash_simulate_compare_and_tearsheet_no_warnings(
             data_756, strategies=["equal_weight", "max_sharpe"], n_paths=40
         )
         assert "max_sharpe" in cmp_res.summary().index
+
+
+def test_quick_api_custom_weights_allocate_backtest_compare_and_simulate(
+    tmp_path: Path,
+) -> None:
+    data = pq.load_sample_etfs(n_days=120)
+
+    pipe = pq.make_pipeline({"SPY": 0.6, "TLT": 0.4})
+    assert isinstance(pipe.allocator, pq.CustomWeightAllocator)
+
+    # Cash allocation (sum = 0.8) preserved cleanly through StrategyPipeline
+    w_cash = pq.allocate(data, {"SPY": 0.5, "TLT": 0.3})
+    assert np.isclose(w_cash["SPY"], 0.5)
+    assert np.isclose(w_cash["TLT"], 0.3)
+    assert np.isclose(w_cash.sum(), 0.8)
+
+    bt = pq.backtest(data, {"SPY": 0.6, "TLT": 0.4}, rebalance="ME")
+    assert isinstance(bt, QuickBacktestResult)
+    assert not bt.summary().empty
+
+    bt_norm = pq.backtest(
+        data, {"SPY": 3.0, "TLT": 2.0}, rebalance="ME", normalize=True
+    )
+    valid_tw = bt_norm.target_weights.dropna(how="all")
+    assert np.isclose(valid_tw.iloc[-1]["SPY"], 0.6)
+    assert np.isclose(valid_tw.iloc[-1]["TLT"], 0.4)
+
+    report = pq.compare(
+        data,
+        strategies={
+            "My 60/40": {"SPY": 0.6, "TLT": 0.4},
+            "Custom 80/20": pq.CustomWeightAllocator(
+                {"SPY": 0.8, "TLT": 0.2}, name="80/20"
+            ),
+            "Risk Parity": "risk_parity",
+            "Equal Weight": "equal_weight",
+        },
+        n_paths=40,
+    )
+    assert list(report.summary().index) == [
+        "My 60/40",
+        "Custom 80/20",
+        "Risk Parity",
+        "Equal Weight",
+    ]
+    sim_tbl = report.simulation_summary()
+    assert list(sim_tbl.index) == list(report.summary().index)
+
+    html = report.to_html(path=tmp_path / "custom_cmp.html")
+    assert "<html" in html.lower()
+    fig = report.plot()
+    assert len(fig.data) > 0
+
+    seq_report = pq.compare(
+        data,
+        strategies=[
+            pq.CustomWeightAllocator({"SPY": 0.6, "TLT": 0.4}, name="My60_40"),
+            "equal_weight",
+        ],
+        simulate=False,
+    )
+    assert list(seq_report.summary().index) == ["My60_40", "equal_weight"]
+
+    sim_res = pq.simulate(data, strategy={"SPY": 0.6, "TLT": 0.4}, n_paths=30)
+    assert isinstance(sim_res, QuickSimulationResult)
+    assert np.isclose(sim_res.weights["SPY"], 0.6)
+    assert np.isclose(sim_res.weights["TLT"], 0.4)

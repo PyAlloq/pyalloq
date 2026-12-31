@@ -17,13 +17,16 @@ PyAlloq provides four fast analytical baselines in `pyalloq.classical.optimizers
 - **`InverseVolatilityAllocator`**: Assigns weights inversely proportional to standalone asset volatility \(w_i \propto 1/\sigma_i\) (ignoring cross-correlations).
 - **`MarketCapWeightAllocator`**: Assigns weights proportional to `data.cross_sectional["market_cap"]` (or falls back to \(1/N\)).
 - **`RandomAllocator`**: Samples simplex weights from a symmetric Dirichlet distribution.
+- **`CustomWeightAllocator`**: Allocates user-supplied static weights (`dict`, `pd.Series`, `OptimizationResult`, or positional sequence) or a point-in-time `pd.DataFrame` weight schedule. By default (`normalize=False`), cash (`sum(w) < 1`), leverage (`sum(w) > 1`), and short weights (`w_i < 0`) are preserved.
 
 \[
 w_i^{\text{EW}} = \frac{1}{N}, \qquad w_i^{\text{IV}} = \frac{1/\sigma_i}{\sum_{j=1}^N 1/\sigma_j}, \qquad w_i^{\text{MCap}} = \frac{\text{MCap}_i}{\sum_{j=1}^N \text{MCap}_j}
 \]
 
 ```python
+import pyalloq as pq
 from pyalloq import (
+    CustomWeightAllocator,
     EqualWeightAllocator,
     InverseVolatilityAllocator,
     MarketCapWeightAllocator,
@@ -33,6 +36,19 @@ from pyalloq import (
 pipeline_ew = StrategyPipeline(allocator=EqualWeightAllocator(tickers=data.assets))
 pipeline_iv = StrategyPipeline(allocator=InverseVolatilityAllocator(tickers=data.assets))
 pipeline_mc = StrategyPipeline(allocator=MarketCapWeightAllocator(tickers=data.assets))
+pipeline_custom = StrategyPipeline(
+    allocator=CustomWeightAllocator({"SPY": 0.6, "TLT": 0.4}, name="60/40")
+)
+
+# Or pass custom weights directly in pq.compare():
+report = pq.compare(
+    data,
+    strategies={
+        "My 60/40": {"SPY": 0.6, "TLT": 0.4},
+        "Risk Parity": "risk_parity",
+        "Equal Weight": "equal_weight",
+    },
+)
 ```
 
 !!! tip "Use as baselines"
