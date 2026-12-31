@@ -29,7 +29,7 @@
 2. **Backtest & compare strategies** with rolling walk-forward validation and transaction costs. Weights use only past data. Trades are assumed to fill at that day's close.
 3. **Export interactive HTML tear sheets & integer share orders** ready for analysis or execution.
 
-Start with one-line presets (`pq.allocate`, `pq.backtest`, `pq.compare`), and drop down into PyAlloq's modular estimators, constraints, deep learning, RL, or agentic components only when you want full control.
+Start with one-line presets (`pq.allocate`, `pq.backtest`, `pq.compare`, `pq.simulate`), and drop down into PyAlloq's modular estimators, constraints, deep learning, RL, or agentic components only when you want full control.
 
 ## Installation
 
@@ -60,8 +60,17 @@ print(orders.shares)
 result = pq.backtest(data, strategy="hrp", rebalance="ME", cost_bps=10.0)
 print(result.summary())
 
-# 4. Compare multiple strategies & export an interactive HTML report
-report = pq.compare(data, strategies=["equal_weight", "risk_parity", "hrp", "min_vol"])
+# 4. Compare your own weights against built-in strategies & export an interactive HTML report
+report = pq.compare(
+    data,
+    strategies={
+        "My 60/40": {"SPY": 0.6, "TLT": 0.4},
+        "Equal Weight": "equal_weight",
+        "Risk Parity": "risk_parity",
+        "HRP": "hrp",
+        "Min Vol": "min_vol",
+    },
+)
 print(report.summary())
 report.to_html("comparison_report.html")
 ```
@@ -85,6 +94,7 @@ Not sure which of PyAlloq's models to pick? Call `pq.list_strategies()` or start
 | Many correlated assets or sectors | `hrp` (`HRPAllocator`) | Clusters correlated assets; no matrix inversion needed |
 | Lower portfolio volatility | `min_vol` (`MarkowitzAllocator`) | Minimizes variance with Ledoit-Wolf shrinkage |
 | Limit crash / drawdown risk | `min_cvar` (`MeanCVaRAllocator`) | Directly targets worst-case tail losses |
+| Test your own weights | `{"SPY": 0.6, "TLT": 0.4}` / `CustomWeightAllocator` | Pass static weights (`dict`, `Series`) or a point-in-time `DataFrame` schedule |
 
 For a full decision tree across intermediate, institutional, and frontier-research methods, see [**Choosing a Strategy**](https://pyalloq.alloq-alpha.com/getting-started/choosing-a-strategy/).
 
@@ -118,7 +128,7 @@ print(results["tear_sheet"])
 
 ## Examples & Tutorials
 
-- **Beginner-friendly scripts & notebook**: Start in [`examples/`](https://github.com/PyAlloq/pyalloq/tree/main/examples) (`00_quickstart.ipynb` and `01_first_portfolio.py` → `04_custom_strategy.py`). All run offline in a few seconds.
+- **Beginner-friendly scripts & notebook**: Start in [`examples/`](https://github.com/PyAlloq/pyalloq/tree/main/examples) (`00_quickstart.ipynb` and `01_first_portfolio.py` → `05_fama_french_scaling.py`). All run offline in a few seconds.
 - **Advanced & frontier research benchmarks**: See [`scripts/`](https://github.com/PyAlloq/pyalloq/tree/main/scripts) for Set Transformers, foundation ensembles, Wasserstein DRO, Multi-Period MPC, RL, and agentic workflows.
 
 ## Architecture
@@ -133,6 +143,7 @@ flowchart LR
     BT --> VIZ["Tear Sheets & Share Orders"]
 ```
 
+<a id="model-catalog"></a>
 <details>
 <summary><b>Model catalog</b> — 50+ classical, hierarchical ML, deep learning, RL, and simulation components</summary>
 
@@ -140,6 +151,7 @@ flowchart LR
 
 | Category | Components |
 |---|---|
+| Baselines | `EqualWeightAllocator`, `InverseVolatilityAllocator`, `MarketCapWeightAllocator`, `RandomAllocator`, `CustomWeightAllocator` |
 | Mean-variance | `MarkowitzAllocator` (Min Vol, Max Sharpe, Max Return, Efficient Return/Risk, Efficient Frontier, box/sector/turnover/leverage constraints) |
 | Risk-based | `RiskParityAllocator`, `RiskBudgetingAllocator`, `MaxDiversificationAllocator` |
 | Tail risk | `MeanCVaRAllocator`, `CDaRAllocator` |
