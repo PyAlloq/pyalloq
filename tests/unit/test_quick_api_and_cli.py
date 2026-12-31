@@ -519,3 +519,164 @@ def test_quick_api_custom_weights_allocate_backtest_compare_and_simulate(
     assert isinstance(sim_res, QuickSimulationResult)
     assert np.isclose(sim_res.weights["SPY"], 0.6)
     assert np.isclose(sim_res.weights["TLT"], 0.4)
+
+
+def test_quick_backtest_to_shares_ends_on_month_end_rebalance_day() -> None:
+    dates = pd.bdate_range("2023-01-02", "2023-03-31")
+    n = len(dates)
+    prices = pd.DataFrame(
+        {
+            "A": 100.0 * (1.005 ** np.arange(n)),
+            "B": 100.0 * (0.995 ** np.arange(n)),
+        },
+        index=dates,
+    )
+    md = MarketData(prices=prices)
+    sched = pd.DataFrame(
+        {"A": [0.2, 0.2, 0.8], "B": [0.8, 0.8, 0.2]},
+        index=pd.to_datetime(["2023-01-31", "2023-02-28", "2023-03-31"]),
+    )
+    strat = pq.CustomWeightAllocator(sched, name="ScheduledSwitch")
+
+    res = pq.backtest(md, strategy=strat, rebalance="ME", lookback=20, cost_bps=0.0)
+    assert res.target_weights is not None
+    assert np.isclose(res.target_weights.iloc[-1]["A"], 0.8)
+    assert np.isclose(res.target_weights.iloc[-1]["B"], 0.2)
+    # weights.iloc[-1] stores the old drifted weights entering the rebalance day
+    assert res.weights.iloc[-1]["A"] < 0.35
+
+    orders = res.to_shares(capital=10_000.0)
+    expected_from_target = pq.to_shares(
+        res.target_weights.iloc[-1], md, capital=10_000.0
+    )
+    stale_from_held = pq.to_shares(res.weights.iloc[-1], md, capital=10_000.0)
+    assert orders.shares == expected_from_target.shares
+    assert orders.shares != stale_from_held.shares
+
+    # Same contract holds under execution_lag=1
+    res_lag = pq.backtest(
+        md,
+        strategy=strat,
+        rebalance="ME",
+        lookback=20,
+        cost_bps=0.0,
+        execution_lag=1,
+    )
+    assert res_lag.target_weights is not None
+    orders_lag = res_lag.to_shares(capital=10_000.0)
+    assert orders_lag.shares == expected_from_target.shares
+
+
+def test_quick_backtest_to_shares_ends_between_rebalances() -> None:
+    from pyalloq_backtest import (
+        FlatBpsCostModel,
+        RollingWindowSplitter,
+        WalkForwardEngine,
+    )
+
+    # Subcase A: data ends mid-month (2023-03-15) under pq.backtest(..., rebalance="ME").
+    # WalkForwardEngine's resample("ME").last() treats the partial month's last trading day
+    # as a rebalance date, so target_weights.iloc[-1] holds the new 2023-03-15 target while
+    # weights.iloc[-1] still holds the drifted Feb 28 allocation.
+    dates = pd.bdate_range("2023-01-02", "2023-03-15")
+    n = len(dates)
+    prices = pd.DataFrame(
+        {
+            "A": 100.0 * (1.02 ** np.arange(n)),
+            "B": 100.0 * (0.98 ** np.arange(n)),
+        },
+        index=dates,
+    )
+    md = MarketData(prices=prices)
+    sched_mid = pd.DataFrame(
+        {"A": [0.2, 0.2, 0.8], "B": [0.8, 0.8, 0.2]},
+        index=pd.to_datetime(["2023-01-31", "2023-02-28", "2023-03-15"]),
+    )
+    res_mid = pq.backtest(
+        md,
+        strategy=pq.CustomWeightAllocator(sched_mid, name="MidMonthSwitch"),
+        rebalance="ME",
+        lookback=20,
+        cost_bps=0.0,
+    )
+    assert res_mid.target_weights is not None
+    assert np.isclose(res_mid.target_weights.iloc[-1]["A"], 0.8)
+    assert res_mid.weights.iloc[-1]["A"] < 0.4
+
+    orders_mid = res_mid.to_shares(capital=10_000.0)
+    assert (
+        orders_mid.shares
+        == pq.to_shares(res_mid.target_weights.iloc[-1], md, capital=10_000.0).shares
+    )
+    assert (
+        orders_mid.shares
+        != pq.to_shares(res_mid.weights.iloc[-1], md, capital=10_000.0).shares
+    )
+
+    # Subcase B: true between-rebalances (no rebalance occurs on the final day 2023-03-15).
+    # target_weights is forward-filled at 50/50 from 2023-02-28 while held weights drift strongly.
+    class _CutoffSplitter(RollingWindowSplitter):
+        def split(self, data: MarketData, rebalance_dates: pd.DatetimeIndex):  # type: ignore[override]
+            cutoff = pd.Timestamp("2023-02-28")
+            capped = rebalance_dates[rebalance_dates <= cutoff]
+            yield from super().split(data, capped)
+
+    pipe = pq.make_pipeline({"A": 0.5, "B": 0.5})
+    bt_raw = WalkForwardEngine(
+        pipeline=pipe,
+        splitter=_CutoffSplitter(lookback_window=20),
+        cost_model=FlatBpsCostModel(bps=0.0),
+        rebalance_freq="ME",
+    ).run(md)
+    qres = QuickBacktestResult(
+        name="EqualCut",
+        returns=bt_raw.returns,
+        weights=bt_raw.weights,
+        tear_sheet=bt_raw.tear_sheet,
+        target_weights=bt_raw.target_weights,
+        turnover=bt_raw.turnover,
+        costs=bt_raw.costs,
+        pipeline=pipe,
+        market_data=md,
+    )
+    assert qres.target_weights is not None
+    assert np.isclose(qres.target_weights.iloc[-1]["A"], 0.5)
+    assert qres.weights.iloc[-1]["A"] > 0.6
+
+    orders_between = qres.to_shares(capital=10_000.0)
+    assert (
+        orders_between.shares
+        == pq.to_shares(qres.target_weights.iloc[-1], md, capital=10_000.0).shares
+    )
+    assert (
+        orders_between.shares
+        != pq.to_shares(qres.weights.iloc[-1], md, capital=10_000.0).shares
+    )
+
+    # Subcase C: fallback to weights when target_weights is None, and ValueError when both empty
+    qres_fallback = QuickBacktestResult(
+        name="Fallback",
+        returns=bt_raw.returns,
+        weights=bt_raw.weights,
+        tear_sheet=bt_raw.tear_sheet,
+        target_weights=None,
+        market_data=md,
+    )
+    assert (
+        qres_fallback.to_shares(capital=10_000.0).shares
+        == pq.to_shares(
+            bt_raw.weights.dropna(how="all").iloc[-1], md, capital=10_000.0
+        ).shares
+    )
+
+    empty_df = pd.DataFrame(np.nan, index=dates[:3], columns=["A", "B"])
+    qres_empty = QuickBacktestResult(
+        name="Empty",
+        returns=pd.Series(dtype=float),
+        weights=empty_df,
+        tear_sheet=pd.DataFrame(),
+        target_weights=empty_df,
+        market_data=md,
+    )
+    with pytest.raises(ValueError, match="No valid weights"):
+        qres_empty.to_shares(capital=10_000.0)

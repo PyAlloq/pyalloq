@@ -200,20 +200,45 @@ class QuickBacktestResult(BacktestResult):
         capital: float = 100_000.0,
         method: str = "greedy",
     ) -> DiscreteAllocationResult:
-        """Convert the latest target weights into integer share orders."""
+        """
+        Convert the newest target weights into integer share orders at the latest close.
+
+        Always prefers the newest non-empty row of ``self.target_weights`` rather than
+        ``self.weights.iloc[-1]`` (which stores the prior held/drifted weights entering
+        the final bar):
+
+        - **Ending on a rebalance day** (e.g., month-end with ``rebalance="ME"``):
+          returns orders matching the new target weights decided on that day, including
+          under ``execution_lag >= 1``.
+        - **Ending between rebalances**: when ``self.target_weights`` is forward-filled
+          from the most recent rebalance while ``self.weights`` has drifted with market
+          moves, returns orders matching the active **target weights** priced at the
+          latest close so capital tracks the strategy's intended allocation rather than
+          drifted holdings. (Note: ``WalkForwardEngine`` resolves calendar rebalance
+          dates via ``resample(rebalance).last()``, which treats an incomplete final
+          period's last trading day as a rebalance date and produces a fresh target on
+          that day.)
+        - **Fallback**: uses ``self.weights.dropna(how="all").iloc[-1]`` only when
+          ``self.target_weights`` is ``None`` or has no valid rows; raises ``ValueError``
+          if neither table contains any non-NaN rows.
+        """
         if self.market_data is None:
             raise ValueError(
                 "market_data is unavailable on this result; call pyalloq.to_shares(weights, data) instead."
             )
+        latest_w: pd.Series | None = None
         if self.target_weights is not None and not self.target_weights.empty:
             valid_tw = self.target_weights.dropna(how="all")
-            latest_w = (
-                valid_tw.iloc[-1]
-                if len(valid_tw) > 0
-                else self.weights.dropna(how="all").iloc[-1]
+            if len(valid_tw) > 0:
+                latest_w = valid_tw.iloc[-1]
+        if latest_w is None and not self.weights.empty:
+            valid_w = self.weights.dropna(how="all")
+            if len(valid_w) > 0:
+                latest_w = valid_w.iloc[-1]
+        if latest_w is None:
+            raise ValueError(
+                "No valid weights available on this result to convert to share orders."
             )
-        else:
-            latest_w = self.weights.dropna(how="all").iloc[-1]
         return to_shares(latest_w, self.market_data, capital=capital, method=method)
 
     def _build_tearsheet(self) -> AllocationTearSheet:
