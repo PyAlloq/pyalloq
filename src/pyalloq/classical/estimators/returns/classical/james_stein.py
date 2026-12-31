@@ -5,7 +5,11 @@ import pandas as pd
 from pyalloq_core.data import MarketData
 from pyalloq_core.enums import DataFrequency
 from pyalloq_core.interfaces import BaseReturnEstimator
-from pyalloq_core.utils import resolve_annualization_factor
+from pyalloq_core.utils import (
+    compute_clean_returns,
+    nearest_psd,
+    resolve_annualization_factor,
+)
 
 
 class JamesSteinReturnEstimator(BaseReturnEstimator):
@@ -20,9 +24,15 @@ class JamesSteinReturnEstimator(BaseReturnEstimator):
         data: MarketData,
         **kwargs: Any,
     ) -> pd.Series:
-        returns = data.prices.pct_change().dropna()
+        returns = compute_clean_returns(
+            data.prices, warn_missing=True, context="JamesSteinReturnEstimator"
+        )
+        if len(returns) < 1:
+            raise ValueError(
+                "JamesSteinReturnEstimator requires at least 2 valid price rows."
+            )
         scale_factor = resolve_annualization_factor(returns, self.frequency)
-        per_mu = returns.mean()
+        per_mu = returns.mean().fillna(0.0)
         hist_mu = per_mu * scale_factor
 
         N = len(hist_mu)
@@ -37,6 +47,8 @@ class JamesSteinReturnEstimator(BaseReturnEstimator):
         target = np.full(N, grand_mean, dtype=np.float64)
 
         per_cov = returns.cov().to_numpy(dtype=np.float64)
+        if np.isnan(per_cov).any():
+            per_cov = nearest_psd(per_cov)
         inv_cov = np.linalg.pinv(per_cov)
 
         diff = per_mu_array - target

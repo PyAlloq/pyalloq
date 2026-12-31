@@ -71,6 +71,15 @@ class AllocationTearSheet(BaseTearSheet):
                 weights=last_w, status=self.backtest_result.name
             )
 
+    def _resolve_notice(self) -> str | None:
+        if self.market_data is not None:
+            attrs = self.market_data.prices.attrs
+            if attrs.get("data_source_notice"):
+                return str(attrs["data_source_notice"])
+            if attrs.get("is_simulated"):
+                return "SIMULATED DATA — Not actual historical market prices."
+        return None
+
     def _active_weights_series(self) -> pd.Series:
         if isinstance(self.optimization_result, OptimizationResult):
             return self.optimization_result.weights

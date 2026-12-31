@@ -76,6 +76,12 @@ def load_sample_etfs(n_days: int = 756, seed: int = 42) -> MarketData:
     prices_arr = 100.0 * np.exp(np.cumsum(log_rets, axis=0))
     dates = pd.bdate_range("2021-01-04", periods=n_days)
     prices = pd.DataFrame(prices_arr, index=dates, columns=tickers)
+    prices.attrs["is_simulated"] = True
+    prices.attrs["data_source_notice"] = (
+        "SIMULATED DATA — Synthetic correlated price paths labeled with real ETF tickers "
+        "(SPY, QQQ, TLT, GLD, EFA, VNQ) for offline demonstration only. "
+        "Not actual historical market prices."
+    )
 
     return MarketData.from_prices(prices, sectors=sectors)
 

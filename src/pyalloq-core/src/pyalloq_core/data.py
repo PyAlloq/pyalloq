@@ -1,7 +1,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -13,6 +13,7 @@ from .features import (
     RelationalTensor,
     _align_timestamp_to_index,
 )
+from .utils import compute_clean_returns
 
 
 @dataclass(kw_only=True)
@@ -200,6 +201,9 @@ class MarketData:
         sliced_prices = self.prices.loc[:end_date]
         if lookback is not None:
             sliced_prices = sliced_prices.iloc[-lookback:]
+        if self.prices.attrs:
+            sliced_prices = sliced_prices.copy()
+            sliced_prices.attrs.update(self.prices.attrs)
 
         sliced_features: dict[str, pd.DataFrame] = {}
         for name, feat in self.features.items():
@@ -319,10 +323,7 @@ class MarketData:
         return out
 
     def get_returns(self, log_returns: bool = False) -> pd.DataFrame:
-        returns = self.prices.pct_change()
-        if log_returns:
-            returns = cast(pd.DataFrame, np.log1p(returns))
-        return returns.dropna()
+        return compute_clean_returns(self.prices, log_returns=log_returns)
 
     def extract_covariates(
         self,

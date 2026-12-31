@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData
 from pyalloq_core.interfaces import BaseReturnEstimator
+from pyalloq_core.utils import compute_clean_returns, resolve_annualization_factor
 
 
 class VolatilityScaledMultiHorizonEstimator(BaseReturnEstimator):
@@ -21,7 +22,12 @@ class VolatilityScaledMultiHorizonEstimator(BaseReturnEstimator):
         if len(data.prices) < max_lookback:
             raise ValueError(f"Requires at least {max_lookback} price observations.")
 
-        returns = data.prices.pct_change().dropna()
+        returns = compute_clean_returns(
+            data.prices,
+            warn_missing=True,
+            context="VolatilityScaledMultiHorizonEstimator",
+        )
+        scale = resolve_annualization_factor(returns)
         p_skip = data.prices.iloc[-self.skip_period]
 
         horizon_z_scores = []
@@ -30,7 +36,7 @@ class VolatilityScaledMultiHorizonEstimator(BaseReturnEstimator):
             raw_ret = (p_skip / p_start) - 1.0
 
             # Annualized volatility over horizon h
-            vol = returns.iloc[-h:].std() * np.sqrt(252.0)
+            vol = returns.iloc[-h:].std() * np.sqrt(scale)
             risk_adj_ret = raw_ret / (vol + 1e-6)
 
             # Cross-sectional standardization to convert to relative expected returns
@@ -56,7 +62,9 @@ class ResidualMomentumEstimator(BaseReturnEstimator):
         if len(data.prices) < self.lookback:
             raise ValueError(f"Requires at least {self.lookback} price observations.")
 
-        daily_rets = data.prices.pct_change().dropna()
+        daily_rets = compute_clean_returns(
+            data.prices, warn_missing=True, context="ResidualMomentumEstimator"
+        )
         window_rets = daily_rets.iloc[-self.lookback : -self.skip_period]
         market_proxy = window_rets.mean(axis=1)
 

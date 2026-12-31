@@ -109,37 +109,69 @@ class ProportionalSpreadCostModel(BaseCostModel):
 class AlmgrenChrissCostModel(BaseCostModel):
     """
     Non-linear square-root market impact + fixed spread cost model (Almgren & Chriss).
-    Requires 'volume' in `features_slice`.
+    Requires 'volume' (or 'dollar_volume') in `features_slice`.
+
+    When ``volume_in_dollars=False`` (default) and ``features_slice`` contains ``'price'``
+    (or ``'close'``), share volume is automatically converted to dollar volume
+    (``volume * price``) so trade dollar size and market liquidity share the same units.
     """
 
     def __init__(
-        self, portfolio_aum: float, spread_bps: float = 2.0, gamma: float = 0.1
+        self,
+        portfolio_aum: float,
+        spread_bps: float = 2.0,
+        gamma: float = 0.1,
+        *,
+        volume_in_dollars: bool = False,
     ) -> None:
         self.aum = portfolio_aum
         self.spread = spread_bps / 10000.0
         self.gamma = gamma
+        self.volume_in_dollars = bool(volume_in_dollars)
+
+    def _resolve_dollar_volume(
+        self,
+        features_slice: dict[str, CostData] | None,
+    ) -> Any:
+        if features_slice is None:
+            raise ValueError(
+                "Almgren-Chriss requires 'volume' in data.features['volume']."
+            )
+        if "dollar_volume" in features_slice:
+            return cast(Any, features_slice["dollar_volume"])
+        if "volume" not in features_slice:
+            raise ValueError(
+                "Almgren-Chriss requires 'volume' in data.features['volume']."
+            )
+        daily_volume = cast(Any, features_slice["volume"])
+        if self.volume_in_dollars:
+            return daily_volume
+        px = features_slice.get("price")
+        if px is None:
+            px = features_slice.get("close")
+        if px is not None:
+            if isinstance(daily_volume, pd.Series) and isinstance(px, pd.Series):
+                px_aligned = px.reindex(daily_volume.index)
+                return daily_volume * px_aligned
+            return daily_volume * cast(Any, px)
+        return daily_volume
 
     def calculate_costs(
         self,
         weights_delta: CostData,
         features_slice: dict[str, CostData] | None = None,
     ) -> CostData:
-        if features_slice is None or "volume" not in features_slice:
-            raise ValueError(
-                "Almgren-Chriss requires 'volume' in data.features['volume']."
-            )
-
         delta = cast(Any, weights_delta)
-        daily_volume = cast(Any, features_slice["volume"])
+        daily_volume = self._resolve_dollar_volume(features_slice)
 
-        # Non-linear market impact math based on trade size relative to daily volume
+        # Non-linear market impact math based on trade size relative to daily dollar volume
         trade_dollar_size = delta.abs() * self.aum
 
         # Safe for torch usage
         safe_volume = daily_volume + 1e-8
         safe_trade = trade_dollar_size + 1e-8
 
-        # Fixed Spread + Impact Cost (Gamma * sqrt(Trade Size / Volume))
+        # Fixed Spread + Impact Cost (Gamma * sqrt(Trade Size / Dollar Volume))
         impact_cost = self.gamma * (safe_trade / safe_volume).pow(0.5)  # type: ignore[operator]
         total_cost_pct = (self.spread + impact_cost) * weights_delta.abs()  # type: ignore[operator]
 
@@ -150,13 +182,8 @@ class AlmgrenChrissCostModel(BaseCostModel):
         weights_delta: CostData,
         features_slice: dict[str, CostData] | None = None,
     ) -> tuple[CostData, CostData]:
-        if features_slice is None or "volume" not in features_slice:
-            raise ValueError(
-                "Almgren-Chriss requires 'volume' in data.features['volume']."
-            )
-
         delta = cast(Any, weights_delta)
-        daily_volume = cast(Any, features_slice["volume"])
+        daily_volume = self._resolve_dollar_volume(features_slice)
         trade_dollar_size = delta.abs() * self.aum
 
         safe_volume = daily_volume + 1e-8

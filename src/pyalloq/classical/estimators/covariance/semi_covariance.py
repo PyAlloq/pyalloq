@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData
 from pyalloq_core.interfaces import BaseCovarianceEstimator
-from pyalloq_core.utils import resolve_annualization_factor
+from pyalloq_core.utils import compute_clean_returns, resolve_annualization_factor
 
 
 class SemiCovariance(BaseCovarianceEstimator):
@@ -18,11 +18,17 @@ class SemiCovariance(BaseCovarianceEstimator):
 
     def estimate(self, data: MarketData, **kwargs: Any) -> pd.DataFrame:
         prices = data.prices
-        returns = prices.pct_change().dropna()
+        returns = compute_clean_returns(
+            prices, warn_missing=True, context="SemiCovariance"
+        )
+        if len(returns) < 2:
+            raise ValueError(
+                "SemiCovariance requires at least 2 valid return observations."
+            )
         scale = resolve_annualization_factor(returns, self.annualization_factor)
 
         daily_benchmark = self.benchmark_return / scale
-        downside_returns = np.minimum(returns - daily_benchmark, 0.0)
+        downside_returns = np.minimum(returns.fillna(0.0) - daily_benchmark, 0.0)
 
         T = len(returns)
         semi_cov = (downside_returns.T @ downside_returns) / T

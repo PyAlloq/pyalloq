@@ -346,10 +346,17 @@ def compute_location_scale_dsr(
     ann_factor: float | None = None,
 ) -> tuple[float, float, float]:
     """
-    Computes both the 2026 Unified Location-Scale Deflated Sharpe Ratio (`location_scale_dsr`)
-    and the classic 2014 Location-Only DSR (`location_only_dsr`) alongside the annualized
-    Expected Maximum Sharpe Ratio (`sr0_annual`), evaluated strictly on excess returns
-    (López de Prado, Lipton, Zoonekynd & Porcu, *JPM* 2026).
+    Computes both the **experimental** `location_scale_dsr` heuristic and the published
+    2014 Location-Only DSR (`location_only_dsr`, Bailey & López de Prado, 2014) alongside
+    the annualized Expected Maximum Sharpe Ratio (`sr0_annual`), evaluated strictly on
+    excess returns.
+
+    .. warning::
+       ``location_scale_dsr`` is an **experimental heuristic** that combines estimator
+       standard error and Gumbel order-statistic scale via an equal-weighted RMS average
+       (``sqrt(0.5 * (se_est^2 + scale_max^2))``). This 50/50 variance averaging step is
+       not an exact equation from the published literature. Use ``location_only_dsr`` /
+       ``deflated_sharpe_ratio`` for the exact Bailey & López de Prado (2014) DSR formula.
 
     Returns
     -------
@@ -414,7 +421,7 @@ def compute_location_scale_dsr(
     z_loc_only = (sr_daily - sr0_daily) / max(se_est, 1e-12)
     dsr_loc_only = float(norm.cdf(z_loc_only))
 
-    # 2. 2026 Unified Location-Scale DSR (combines estimator SE and order-statistic max scale)
+    # 2. Experimental Location-Scale DSR heuristic (equal-weighted RMS of estimator SE and max scale)
     scale_max = compute_expected_max_sharpe_scale(n_trials=eff_n, sharpe_std=se_est)
     combined_scale = math.sqrt(0.5 * (se_est**2 + scale_max**2))
     z_loc_scale = (sr_daily - sr0_daily) / max(combined_scale, 1e-12)
@@ -519,12 +526,6 @@ class MetricsTearSheet:
         clean_returns = portfolio_returns.dropna()
         eff_ann_factor = _resolve_ann_factor(clean_returns, ann_factor)
 
-        if isinstance(risk_free_rate, pd.Series):
-            aligned_rf = risk_free_rate.reindex(clean_returns.index).ffill().fillna(0.0)
-            rf_annual = float(aligned_rf.mean()) if len(aligned_rf) > 0 else 0.0
-        else:
-            rf_annual = float(risk_free_rate)
-
         metrics: dict[str, float] = {}
 
         if len(clean_returns) == 0:
@@ -577,16 +578,17 @@ class MetricsTearSheet:
         )
         metrics["sharpe_ratio"] = float(sr_per * math.sqrt(eff_ann_factor))
 
-        excess_return = metrics["annualized_return"] - rf_annual
-        negative_returns = clean_returns[clean_returns < 0]
-        downside_vol = float(negative_returns.std() * np.sqrt(eff_ann_factor))
-        metrics["sortino_ratio"] = float(
-            excess_return / downside_vol
-            if pd.notna(downside_vol) and downside_vol > 0
+        # Standard Sortino ratio (Sortino & Price, 1994): target semi-deviation across all T periods
+        downside_diff = np.minimum(0.0, excess_daily.to_numpy(dtype=np.float64))
+        downside_dev_per = float(np.sqrt(np.mean(np.square(downside_diff))))
+        metrics["sortino_ratio"] = (
+            float((mean_daily / downside_dev_per) * math.sqrt(eff_ann_factor))
+            if downside_dev_per > 1e-12
             else 0.0
         )
 
-        rolling_max = cum_return.cummax()
+        # Include initial wealth of 1.0 so day-1 losses are captured in max drawdown
+        rolling_max = cum_return.cummax().clip(lower=1.0)
         rm_arr = rolling_max.to_numpy(dtype=np.float64)
         cr_arr = cum_return.to_numpy(dtype=np.float64)
         drawdown = pd.Series(

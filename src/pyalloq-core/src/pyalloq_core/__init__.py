@@ -50,13 +50,15 @@ from .meta import (
     compute_optimal_universe_size,
     estimate_elliptical_kurtosis_kappa,
 )
-from .pipeline import StrategyPipeline
+from .pipeline import SolverFailurePolicy, StrategyPipeline
 from .results import (
     BacktestResult,
     MonteCarloResult,
     MultiPeriodOptimizationResult,
+    OptimizationFailedError,
     OptimizationResult,
     RegimeState,
+    is_optimization_failure,
 )
 from .state import (
     BaseTaxRules,
@@ -74,7 +76,13 @@ from .telemetry import (
     RegimeTraceEntry,
     SafetyInterventionEntry,
 )
-from .utils import cov_to_corr, resolve_annualization_factor
+from .utils import (
+    compute_clean_returns,
+    cov_to_corr,
+    detect_frozen_assets,
+    nearest_psd,
+    resolve_annualization_factor,
+)
 
 __all__ = [
     "AdaHedgeStrategy",
@@ -124,6 +132,7 @@ __all__ = [
     "MonteCarloResult",
     "MultiPeriodOptimizationResult",
     "ObjectiveFunction",
+    "OptimizationFailedError",
     "OptimizationResult",
     "ParallelMonteCarloEngine",
     "PortfolioState",
@@ -134,6 +143,7 @@ __all__ = [
     "SafetyInterventionEntry",
     "ScenarioMarketData",
     "ScheduleFinancingModel",
+    "SolverFailurePolicy",
     "StrategyPipeline",
     "SwitchingCostOLOStrategy",
     "TaxExecutionSummary",
@@ -142,8 +152,12 @@ __all__ = [
     "TextDocument",
     "USTaxRules",
     "WeightedFractionalStrategy",
+    "compute_clean_returns",
     "compute_optimal_universe_size",
     "cov_to_corr",
+    "detect_frozen_assets",
     "estimate_elliptical_kurtosis_kappa",
+    "is_optimization_failure",
+    "nearest_psd",
     "resolve_annualization_factor",
 ]

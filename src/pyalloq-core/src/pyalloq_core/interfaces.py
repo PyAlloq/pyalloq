@@ -8,7 +8,7 @@ import pandas as pd
 from .data import MarketData, ScenarioMarketData
 from .enums import DataFrequency
 from .results import OptimizationResult, RegimeState
-from .utils import resolve_annualization_factor
+from .utils import compute_clean_returns, nearest_psd, resolve_annualization_factor
 
 
 class BaseAllocator(ABC):
@@ -43,13 +43,28 @@ class BaseAllocator(ABC):
 
         returns = prices.iloc[-window_len:] if window_len else prices
         scale_factor = self._resolve_annualization_factor(returns, frequency)
-        df_returns = returns.pct_change().dropna()
+        df_returns = compute_clean_returns(returns)
 
         if final_returns is None:
             final_returns = df_returns.mean() * scale_factor
 
         if final_cov is None:
-            final_cov = df_returns.cov() * scale_factor
+            cov_df = df_returns.cov() * scale_factor
+            if df_returns.isna().any().any():
+                cov_vals = cov_df.to_numpy(dtype=np.float64)
+                diag = np.diag(cov_vals)
+                pos_diag = diag[np.isfinite(diag) & (diag > 0.0)]
+                fallback_var = float(np.median(pos_diag)) if len(pos_diag) > 0 else 1e-6
+                cov_vals = np.nan_to_num(cov_vals, nan=0.0, posinf=0.0, neginf=0.0)
+                bad_diag = ~np.isfinite(diag) | (diag <= 0.0)
+                if np.any(bad_diag):
+                    for i in np.where(bad_diag)[0]:
+                        cov_vals[i, i] = fallback_var
+                final_cov = pd.DataFrame(
+                    nearest_psd(cov_vals), index=cov_df.index, columns=cov_df.columns
+                )
+            else:
+                final_cov = cov_df
 
         if final_returns is None or final_cov is None:
             raise ValueError(

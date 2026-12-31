@@ -13,7 +13,7 @@ authors = [{ name = "Siddeshkanth", email = "pyalloq-info@alloq-alpha.com" }]
 dependencies = [
   "numpy>=1.24",
   "pandas>=2.0",
-  "pyalloq-core>=0.1.31",
+  "pyalloq-core==0.1.31",
 ]
 
 [dependency-groups]

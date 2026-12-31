@@ -128,7 +128,10 @@ def _handle_demo(output: str, rebalance: str, open_browser: bool) -> int:
 
     out_path = Path(output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    comparison.to_html(path=out_path)
+    comparison.to_html(
+        path=out_path,
+        title="PyAlloq Demo Report (Simulated Sample ETFs — Not Real Market Data)",
+    )
     print(f"\nSaved interactive comparison report to: {out_path.resolve()}")
     if open_browser:
         webbrowser.open(out_path.resolve().as_uri())
@@ -163,7 +166,15 @@ def _handle_backtest(args: argparse.Namespace) -> int:
     print("=" * 64)
     print(res.summary().round(4).to_string())
 
-    latest_w = res.weights.dropna(how="all").iloc[-1]
+    if res.target_weights is not None and not res.target_weights.empty:
+        valid_tw = res.target_weights.dropna(how="all")
+        latest_w = (
+            valid_tw.iloc[-1]
+            if len(valid_tw) > 0
+            else res.weights.dropna(how="all").iloc[-1]
+        )
+    else:
+        latest_w = res.weights.dropna(how="all").iloc[-1]
     print("\nLatest Target Weights:")
     print((latest_w * 100.0).round(2).astype(str).add("%").to_string())
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import threading
 from collections.abc import Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
@@ -11,9 +13,9 @@ from typing import TYPE_CHECKING, Any, cast
 import numpy as np
 import pandas as pd
 from pyalloq_core.data import MarketData, ScenarioMarketData
-from pyalloq_core.pipeline import StrategyPipeline
+from pyalloq_core.pipeline import SolverFailurePolicy, StrategyPipeline
 from pyalloq_core.results import BacktestResult, MonteCarloResult
-from pyalloq_core.utils import resolve_annualization_factor
+from pyalloq_core.utils import compute_clean_returns, resolve_annualization_factor
 
 from pyalloq_backtest.attribution import AttributionResult, PerformanceAttributor
 from pyalloq_backtest.costs import (
@@ -45,6 +47,69 @@ class BacktestTrialRecord:
     kurtosis: float
     timestamp: str
     ann_factor: float = 252.0
+    dataset_id: str | None = None
+    config_key: str | None = None
+
+
+_SKIP_CONFIG_ATTRS = frozenset(
+    {
+        "last_result",
+        "tickers",
+        "context",
+        "_lock",
+        "_instance_lock",
+        "_instance",
+        "_rng",
+        "_trials",
+        "_cache",
+        "_splitter_is_default",
+        "_daily_borrow_rate",
+        "_feature_meta",
+        "_last_timestamp",
+        "_inferred_freq",
+        "_is_datetime_index",
+        "_feature_return_mean",
+        "_explicit_ann_factor",
+    }
+)
+
+
+def _stable_value(obj: Any, depth: int = 0) -> Any:
+    """Convert arbitrary config objects into deterministic JSON-serializable summaries."""
+    if depth > 6:
+        return type(obj).__qualname__
+    if obj is None or isinstance(obj, (bool, int, float, str)):
+        return obj
+    if isinstance(obj, (list, tuple)):
+        return [_stable_value(x, depth + 1) for x in obj]
+    if isinstance(obj, Mapping):
+        return {
+            str(k): _stable_value(v, depth + 1)
+            for k, v in sorted(obj.items(), key=lambda kv: str(kv[0]))
+        }
+    if isinstance(obj, (np.integer, np.floating, np.bool_)):
+        return obj.item()
+    if hasattr(obj, "value") and hasattr(obj, "name"):
+        return f"{type(obj).__name__}.{obj.name}"
+    if hasattr(obj, "__dict__"):
+        params = {
+            k: _stable_value(v, depth + 1)
+            for k, v in sorted(obj.__dict__.items())
+            if not k.startswith("__")
+            and k not in _SKIP_CONFIG_ATTRS
+            and not callable(v)
+            and not isinstance(
+                v,
+                (
+                    np.random.Generator,
+                    np.random.RandomState,
+                    type(threading.Lock()),
+                    type(threading.RLock()),
+                ),
+            )
+        }
+        return {"cls": type(obj).__qualname__, "params": params}
+    return type(obj).__qualname__
 
 
 class BacktestTracker:
@@ -107,6 +172,72 @@ class BacktestTracker:
         with self._lock:
             return [t.annualized_sharpe for t in self._trials]
 
+    @staticmethod
+    def dataset_fingerprint(data: MarketData) -> str:
+        """Compute a deterministic fingerprint identifying a ``MarketData`` dataset."""
+        prices = data.prices
+        vals = np.asarray(prices.to_numpy(dtype=np.float64), dtype=np.float64)
+        flat = np.nan_to_num(vals.ravel(), nan=-1.23456789e9)
+        idx_weights = np.arange(1, len(flat) + 1, dtype=np.float64)
+        if isinstance(data.risk_free_rate, pd.Series):
+            rf_arr = np.nan_to_num(
+                data.risk_free_rate.to_numpy(dtype=np.float64), nan=0.0
+            )
+            rf_sig: Any = [len(rf_arr), round(float(np.sum(rf_arr)), 10)]
+        else:
+            rf_sig = round(float(data.risk_free_rate), 10)
+        payload = {
+            "cols": [str(c) for c in prices.columns],
+            "n_rows": len(prices),
+            "start": str(prices.index[0]) if len(prices) > 0 else "",
+            "end": str(prices.index[-1]) if len(prices) > 0 else "",
+            "sum": round(float(np.sum(flat)), 8),
+            "wsum": round(float(np.dot(flat, idx_weights)), 6),
+            "n_na": int(np.isnan(vals).sum()),
+            "rf": rf_sig,
+        }
+        raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(raw).hexdigest()[:16]
+
+    @staticmethod
+    def config_fingerprint(
+        pipeline: StrategyPipeline,
+        engine: WalkForwardEngine,
+    ) -> str:
+        """Compute a deterministic fingerprint identifying strategy and engine settings."""
+        payload = {
+            "allocator": _stable_value(pipeline.allocator),
+            "allocator_kwargs": _stable_value(pipeline.allocator_kwargs),
+            "returns_estimator": _stable_value(pipeline.returns_estimator),
+            "cov_estimator": _stable_value(pipeline.cov_estimator),
+            "rebalance_freq": engine.rebalance_freq,
+            "splitter": _stable_value(engine.splitter),
+            "cost_model": _stable_value(engine.cost_model),
+            "execution_lag": int(getattr(engine, "execution_lag", 0)),
+            "drift_weights": bool(engine.drift_weights),
+            "rebalance_threshold": engine.rebalance_threshold,
+            "short_borrow_bps": float(engine.short_borrow_bps),
+            "max_gross_leverage": engine.max_gross_leverage,
+            "financing_model": _stable_value(engine.financing_model),
+        }
+        raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(raw).hexdigest()[:16]
+
+    def trials_for(self, dataset_id: str | None = None) -> list[BacktestTrialRecord]:
+        """Return recorded trials scoped to ``dataset_id`` (or all trials when ``None``)."""
+        with self._lock:
+            if dataset_id is None:
+                return list(self._trials)
+            return [t for t in self._trials if t.dataset_id == dataset_id]
+
+    def n_trials_for(self, dataset_id: str | None = None) -> int:
+        """Return trial count scoped to ``dataset_id`` (or all trials when ``None``)."""
+        return len(self.trials_for(dataset_id))
+
+    def trial_sharpes_for(self, dataset_id: str | None = None) -> list[float]:
+        """Return annualized Sharpe ratios scoped to ``dataset_id`` (or all trials when ``None``)."""
+        return [t.annualized_sharpe for t in self.trials_for(dataset_id)]
+
     def reset(self) -> None:
         """Clears all recorded trials and resets `N = 0`."""
         with self._lock:
@@ -142,9 +273,14 @@ class BacktestTracker:
         returns: pd.Series,
         risk_free_rate: float | pd.Series = 0.0,
         ann_factor: float | None = None,
+        dataset_id: str | None = None,
+        config_key: str | None = None,
     ) -> BacktestTrialRecord:
         """
         Records an executed backtest return series into the singleton ledger and increments `N`.
+
+        When ``config_key`` is supplied, exact repeats of the same ``(dataset_id, config_key)``
+        update the existing record in place instead of double-counting the trial.
         """
         clean = returns.dropna()
         n_obs = len(clean)
@@ -177,6 +313,28 @@ class BacktestTracker:
             kurt_val = 0.0
 
         with self._lock:
+            if self._enabled and config_key is not None:
+                for idx, existing in enumerate(self._trials):
+                    if (
+                        existing.dataset_id == dataset_id
+                        and existing.config_key == config_key
+                    ):
+                        updated = BacktestTrialRecord(
+                            trial_id=existing.trial_id,
+                            strategy_name=strategy_name,
+                            n_observations=n_obs,
+                            annualized_sharpe=float(ann_sr),
+                            daily_sharpe=float(daily_sr),
+                            skewness=float(skew_val),
+                            kurtosis=float(kurt_val),
+                            timestamp=datetime.now(tz=UTC).isoformat(),
+                            ann_factor=float(eff_ann),
+                            dataset_id=dataset_id,
+                            config_key=config_key,
+                        )
+                        self._trials[idx] = updated
+                        return updated
+
             trial_id = len(self._trials) + 1
             rec = BacktestTrialRecord(
                 trial_id=trial_id,
@@ -188,23 +346,29 @@ class BacktestTracker:
                 kurtosis=float(kurt_val),
                 timestamp=datetime.now(tz=UTC).isoformat(),
                 ann_factor=float(eff_ann),
+                dataset_id=dataset_id,
+                config_key=config_key,
             )
             if self._enabled:
                 self._trials.append(rec)
             return rec
 
-    def sharpe_variance(self, annualized: bool = True) -> float:
+    def sharpe_variance(
+        self, annualized: bool = True, dataset_id: str | None = None
+    ) -> float:
         """
-        Computes the empirical variance Var[{SR_n}] across all recorded trials.
+        Computes the empirical variance Var[{SR_n}] across recorded trials.
         """
         with self._lock:
-            if len(self._trials) < 2:
+            scoped = (
+                self._trials
+                if dataset_id is None
+                else [t for t in self._trials if t.dataset_id == dataset_id]
+            )
+            if len(scoped) < 2:
                 return 0.0
             vals = np.array(
-                [
-                    t.annualized_sharpe if annualized else t.daily_sharpe
-                    for t in self._trials
-                ],
+                [t.annualized_sharpe if annualized else t.daily_sharpe for t in scoped],
                 dtype=np.float64,
             )
             vals = vals[np.isfinite(vals)]
@@ -219,24 +383,30 @@ class BacktestTracker:
         mean_sharpe: float = 0.0,
         annualized: bool = True,
         ann_factor: float | None = None,
+        dataset_id: str | None = None,
     ) -> float:
         """
-        Computes E[max_n SR_n] under the False Strategy Theorem across `n_trials` (defaults to `self.n_trials`).
+        Computes E[max_n SR_n] under the False Strategy Theorem across `n_trials`.
         """
         with self._lock:
-            eff_n = n_trials if n_trials is not None else max(len(self._trials), 1)
+            scoped = (
+                self._trials
+                if dataset_id is None
+                else [t for t in self._trials if t.dataset_id == dataset_id]
+            )
+            eff_n = n_trials if n_trials is not None else max(len(scoped), 1)
             eff_ann = (
                 float(ann_factor)
                 if ann_factor is not None
-                else (float(self._trials[-1].ann_factor) if self._trials else 252.0)
+                else (float(scoped[-1].ann_factor) if scoped else 252.0)
             )
             if sharpe_std is None:
-                var_sr = self.sharpe_variance(annualized=annualized)
+                var_sr = self.sharpe_variance(
+                    annualized=annualized, dataset_id=dataset_id
+                )
                 sharpe_std = float(np.sqrt(max(var_sr, 0.0)))
-                if sharpe_std <= 1e-12 and len(self._trials) > 0:
-                    avg_t = max(
-                        int(np.mean([t.n_observations for t in self._trials])), 2
-                    )
+                if sharpe_std <= 1e-12 and len(scoped) > 0:
+                    avg_t = max(int(np.mean([t.n_observations for t in scoped])), 2)
                     se_daily = 1.0 / float(np.sqrt(avg_t - 1))
                     sharpe_std = (
                         se_daily * float(np.sqrt(eff_ann)) if annualized else se_daily
@@ -252,6 +422,7 @@ class BacktestTracker:
         target_sharpe: float = 0.0,
         n_trials: int | None = None,
         ann_factor: float | None = None,
+        dataset_id: str | None = None,
     ) -> tuple[float, float]:
         """
         Evaluates `(deflated_sharpe_ratio, expected_max_sharpe_ratio)` for a strategy using
@@ -259,15 +430,20 @@ class BacktestTracker:
         """
         returns = source.returns if isinstance(source, BacktestResult) else source
         with self._lock:
-            eff_n = n_trials if n_trials is not None else max(len(self._trials), 1)
-            sharpes = [t.annualized_sharpe for t in self._trials]
+            scoped = (
+                self._trials
+                if dataset_id is None
+                else [t for t in self._trials if t.dataset_id == dataset_id]
+            )
+            eff_n = n_trials if n_trials is not None else max(len(scoped), 1)
+            sharpes = [t.annualized_sharpe for t in scoped]
             eff_ann = (
                 float(ann_factor)
                 if ann_factor is not None
                 else (
                     resolve_annualization_factor(returns)
                     if isinstance(returns, pd.Series)
-                    else (float(self._trials[-1].ann_factor) if self._trials else 252.0)
+                    else (float(scoped[-1].ann_factor) if scoped else 252.0)
                 )
             )
         return compute_deflated_sharpe_ratio(
@@ -349,6 +525,8 @@ class MultiStrategyComparator:
         financing_model: BaseFinancingModel | None = None,
         initial_nav: float = 1.0,
         ann_factor: float | None = None,
+        execution_lag: int = 0,
+        on_solver_failure: SolverFailurePolicy | None = None,
     ) -> None:
         if not pipelines:
             raise ValueError(
@@ -374,6 +552,8 @@ class MultiStrategyComparator:
         self.ann_factor: float | None = (
             float(ann_factor) if ann_factor is not None else None
         )
+        self.execution_lag = int(execution_lag)
+        self.on_solver_failure = on_solver_failure
         self.last_result: ComparisonResult | None = None
 
     def _build_engine(
@@ -396,6 +576,8 @@ class MultiStrategyComparator:
             financing_model=self.financing_model,
             initial_nav=self.initial_nav,
             ann_factor=self.ann_factor,
+            execution_lag=self.execution_lag,
+            on_solver_failure=self.on_solver_failure,
             benchmark_returns=self.benchmark
             if isinstance(self.benchmark, pd.Series)
             else (
@@ -413,40 +595,45 @@ class MultiStrategyComparator:
         ann_factor: float | None = None,
     ) -> MonteCarloResult:
         """
-        Evaluates a strategy's terminal/average allocation weights across all M paths of
-        `ScenarioMarketData` to produce a `MonteCarloResult` for multi-strategy fan charts.
+        Evaluates a strategy's latest target weights (preserving cash and leverage) across
+        all M paths of ``ScenarioMarketData`` to produce a ``MonteCarloResult``.
         """
-        valid_w = bt_res.weights.dropna(how="all")
-        if len(valid_w) > 0:
-            w_ser = valid_w.iloc[-1]
-        else:
-            n = len(scenario_data.asset_names)
-            w_ser = pd.Series(1.0 / max(1, n), index=scenario_data.asset_names)
+        w_ser: pd.Series | None = None
+        if bt_res.target_weights is not None and not bt_res.target_weights.empty:
+            valid_tw = bt_res.target_weights.dropna(how="all")
+            if len(valid_tw) > 0:
+                w_ser = valid_tw.iloc[-1]
+        if w_ser is None:
+            valid_w = bt_res.weights.dropna(how="all")
+            if len(valid_w) > 0:
+                w_ser = valid_w.iloc[-1]
+            else:
+                n = len(scenario_data.asset_names)
+                w_ser = pd.Series(1.0 / max(1, n), index=scenario_data.asset_names)
 
+        # Preserve explicit cash (sum < 1) and leverage (sum > 1); never renormalize to 100%.
         w_arr = (
             w_ser.reindex(scenario_data.asset_names)
             .fillna(0.0)
             .to_numpy(dtype=np.float64)
         )
-        w_sum = float(np.sum(np.abs(w_arr)))
-        if w_sum > 1e-12:
-            w_arr = w_arr / w_sum
 
         eff_ann = (
             float(ann_factor)
             if ann_factor is not None
             else resolve_annualization_factor(scenario_data.timestamps)
         )
-        cash_w = max(0.0, 1.0 - float(np.sum(w_arr)))
+        net_exp = float(np.sum(w_arr))
+        cash_or_borrow_w = 1.0 - net_exp
         rf_step = float(risk_free_rate) / max(eff_ann, 1e-12)
         # scenario_data.returns has shape (M, T, N)
         path_rets_m_t = (
             np.tensordot(
                 scenario_data.returns.astype(np.float64), w_arr, axes=([2], [0])
             )
-            + cash_w * rf_step
+            + cash_or_borrow_w * rf_step
         )  # (M, T)
-        path_eq_m_t = np.cumprod(1.0 + path_rets_m_t, axis=1)
+        path_eq_m_t = np.cumprod(np.maximum(0.0, 1.0 + path_rets_m_t), axis=1)
 
         cols = [f"Path_{m}" for m in range(scenario_data.n_paths)]
         returns_df = pd.DataFrame(
@@ -460,7 +647,7 @@ class MultiStrategyComparator:
         stds = returns_df.std(axis=0) * np.sqrt(eff_ann)
         sharpes = ((means - risk_free_rate) / stds.replace(0.0, np.nan)).fillna(0.0)
         tot_rets = equity_df.iloc[-1] - 1.0
-        running_max = equity_df.cummax(axis=0).replace(0.0, np.nan)
+        running_max = equity_df.cummax(axis=0).clip(lower=1.0).replace(0.0, np.nan)
         mdds = ((equity_df - running_max) / running_max).min(axis=0).fillna(0.0)
 
         metrics_dist = pd.DataFrame(
@@ -554,12 +741,15 @@ class MultiStrategyComparator:
             bench_returns = self.benchmark
         else:
             # Default benchmark: Equal-Weight daily return across assets in `data`
-            asset_rets = data.prices.pct_change().dropna()
+            asset_rets = compute_clean_returns(data.prices)
             bench_returns = asset_rets.mean(axis=1)
 
-        # Synchronize DSR across all strategies using post-batch tracker state (N & trial_sharpes)
-        total_n_trials = max(tracker.n_trials, len(ordered_results))
-        all_trial_sharpes = tracker.trial_sharpes
+        # Synchronize DSR across all strategies using post-batch dataset-scoped tracker state
+        dataset_id = BacktestTracker.dataset_fingerprint(data)
+        scoped_n = tracker.n_trials_for(dataset_id)
+        scoped_sharpes = tracker.trial_sharpes_for(dataset_id)
+        total_n_trials = max(scoped_n, len(ordered_results))
+        all_trial_sharpes = scoped_sharpes
         if len(all_trial_sharpes) < len(ordered_results):
             all_trial_sharpes = [
                 float(

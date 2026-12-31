@@ -243,13 +243,12 @@ class DiscreteShareAllocator:
         dollar_positions = share_series * prices
         realized_weights = dollar_positions / self.total_portfolio_value
 
-        w_norm = (
-            w_series / float(w_series.abs().sum())
-            if float(w_series.abs().sum()) > 1e-12 and not has_shorts
-            else w_series
-        )
+        if not has_shorts:
+            w_target = w_clean / w_sum if w_sum > 1.0 else w_clean
+        else:
+            w_target = w_series
         rmse = float(
-            np.sqrt(np.mean(np.square((realized_weights - w_norm).to_numpy())))
+            np.sqrt(np.mean(np.square((realized_weights - w_target).to_numpy())))
         )
 
         return DiscreteAllocationResult(

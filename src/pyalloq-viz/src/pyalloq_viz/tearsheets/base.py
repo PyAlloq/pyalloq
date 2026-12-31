@@ -61,12 +61,17 @@ class BaseTearSheet(ABC):
         )
         return out_path
 
+    def _resolve_notice(self) -> str | None:
+        """Optional banner notice rendered at the top of HTML reports (e.g. simulated data warning)."""
+        return None
+
     def to_html(
         self,
         path: str | Path | None = None,
         theme: ThemeName | str = "alloq_dark",
         title: str | None = None,
         include_plotlyjs: str | bool = "cdn",
+        notice: str | None = None,
     ) -> str:
         """
         Generates a standalone, responsive HTML tear sheet report containing KPI summary cards
@@ -74,6 +79,12 @@ class BaseTearSheet(ABC):
         """
         palette = get_theme(theme)
         report_title = title or self.title
+        resolved_notice = notice if notice is not None else self._resolve_notice()
+        notice_html = (
+            f'<div class="data-notice-banner">{resolved_notice}</div>'
+            if resolved_notice
+            else ""
+        )
         kpis = self.get_kpis()
         figures = self.get_component_figures(theme=theme)
 
@@ -152,6 +163,16 @@ class BaseTearSheet(ABC):
             color: var(--text-secondary);
             text-align: right;
         }}
+        .data-notice-banner {{
+            background-color: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.55);
+            color: #fbbf24;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 18px;
+        }}
         .kpi-grid {{
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -201,6 +222,7 @@ class BaseTearSheet(ABC):
             <div>{timestamp_str}</div>
         </div>
     </header>
+    {notice_html}
     <section class="kpi-grid">
         {"".join(kpi_cards_html)}
     </section>

@@ -11,9 +11,9 @@ requires-python = ">=3.11"
 authors = [{ name = "Siddeshkanth", email = "pyalloq-info@alloq-alpha.com" }]
 
 dependencies = [
-  "pyalloq-core>=0.1.31",
-  "pyalloq-simulation>=0.1.31",
-  "pyalloq-backtest>=0.1.31",
+  "pyalloq-core==0.1.31",
+  "pyalloq-simulation==0.1.31",
+  "pyalloq-backtest==0.1.31",
   "numpy>=1.24",
   "pandas>=2.0",
   "scipy>=1.11",

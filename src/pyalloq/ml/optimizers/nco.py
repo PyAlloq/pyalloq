@@ -72,42 +72,98 @@ class NCOAllocator(BaseAllocator):
             if data is None or data.prices is None or data.prices.empty:
                 raise ValueError("NCOAllocator requires cov_matrix provided")
             _, cov_matrix = self._prepare_inputs(data.prices)
+        n_assets = len(cov_matrix.columns)
+        if n_assets == 0:
+            raise ValueError("NCOAllocator requires at least one asset in cov_matrix.")
+        if n_assets == 1:
+            return OptimizationResult(
+                weights=pd.Series([1.0], index=cov_matrix.columns),
+                status="OPTIMAL_NCO",
+                metadata={
+                    "clusters": {str(cov_matrix.columns[0]): "Cluster 1"},
+                    "cluster_labels": [0],
+                    "outer_weights": {0: 1.0},
+                    "effective_n_clusters": 1,
+                    "random_state": self.random_state,
+                    "n_init": self.n_init,
+                },
+            )
+
+        eff_clusters = min(max(1, int(self.n_clusters)), n_assets)
+        if eff_clusters == 1:
+            inner_only = self.inner_optimizer.allocate(data=data, cov_matrix=cov_matrix)
+            return OptimizationResult(
+                weights=inner_only.weights.reindex(cov_matrix.columns, fill_value=0.0),
+                status=inner_only.status,
+                metadata={
+                    "clusters": {str(a): "Cluster 1" for a in cov_matrix.columns},
+                    "cluster_labels": [0] * n_assets,
+                    "outer_weights": {0: 1.0},
+                    "effective_n_clusters": 1,
+                    "random_state": self.random_state,
+                    "n_init": self.n_init,
+                },
+            )
+
         corr = cov_to_corr(cov_matrix.to_numpy())
         distance_matrix = np.sqrt(np.clip(0.5 * (1 - corr), 0.0, 1.0))
 
         kmeans = KMeans(
-            n_clusters=self.n_clusters,
+            n_clusters=eff_clusters,
             random_state=self.random_state,
             n_init=self.n_init,
         )
         clusters = kmeans.fit_predict(distance_matrix)
 
+        unique_clusters = sorted(int(c) for c in np.unique(clusters))
+        k_actual = len(unique_clusters)
         final_weights = pd.Series(0.0, index=cov_matrix.columns)
-        cluster_covariance = np.zeros((self.n_clusters, self.n_clusters))
+        cluster_covariance = np.zeros((k_actual, k_actual), dtype=np.float64)
 
-        inner_weights_dict = {}
-        for i in range(self.n_clusters):
-            cluster_assets = cov_matrix.columns[clusters == i]
-            sub_cov = cov_matrix.loc[cluster_assets, cluster_assets]
+        inner_weights_dict: dict[int, pd.Series] = {}
+        cluster_assets_dict: dict[int, pd.Index] = {}
+        for pos, cid in enumerate(unique_clusters):
+            cluster_assets = cov_matrix.columns[clusters == cid]
+            cluster_assets_dict[pos] = cluster_assets
+            if len(cluster_assets) == 1:
+                inner_w = pd.Series([1.0], index=cluster_assets)
+            else:
+                sub_cov = cov_matrix.loc[cluster_assets, cluster_assets]
+                inner_result = self.inner_optimizer.allocate(
+                    data=data, cov_matrix=sub_cov
+                )
+                inner_w = inner_result.weights.reindex(cluster_assets, fill_value=0.0)
+            inner_weights_dict[pos] = inner_w
 
-            inner_result = self.inner_optimizer.allocate(data=data, cov_matrix=sub_cov)
-            inner_weights_dict[i] = inner_result.weights
+        for pos_i in range(k_actual):
+            assets_i = cluster_assets_dict[pos_i]
+            w_i = inner_weights_dict[pos_i].to_numpy(dtype=np.float64)
+            for pos_j in range(pos_i, k_actual):
+                assets_j = cluster_assets_dict[pos_j]
+                w_j = inner_weights_dict[pos_j].to_numpy(dtype=np.float64)
+                cov_ij = cov_matrix.loc[assets_i, assets_j].to_numpy(dtype=np.float64)
+                val = float(w_i.T @ cov_ij @ w_j)
+                cluster_covariance[pos_i, pos_j] = val
+                cluster_covariance[pos_j, pos_i] = val
 
-            cluster_covariance[i, i] = (
-                inner_result.weights.T @ sub_cov @ inner_result.weights
+        if k_actual == 1:
+            outer_w = pd.Series([1.0], index=[0])
+        else:
+            outer_cov_df = pd.DataFrame(cluster_covariance)
+            outer_result = self.outer_optimizer.allocate(
+                data=data, cov_matrix=outer_cov_df
+            )
+            outer_w = outer_result.weights
+
+        for pos in range(k_actual):
+            cluster_assets = cluster_assets_dict[pos]
+            final_weights[cluster_assets] = inner_weights_dict[pos] * float(
+                outer_w.iloc[pos]
             )
 
-        outer_cov_df = pd.DataFrame(cluster_covariance)
-        outer_result = self.outer_optimizer.allocate(data=data, cov_matrix=outer_cov_df)
-
-        for i in range(self.n_clusters):
-            cluster_assets = cov_matrix.columns[clusters == i]
-            final_weights[cluster_assets] = (
-                inner_weights_dict[i] * outer_result.weights.iloc[i]
-            )
-
+        remap = {cid: pos for pos, cid in enumerate(unique_clusters)}
         cluster_map = {
-            str(asset): f"Cluster {int(c) + 1}"
+            str(asset): f"Cluster {remap[int(c)] + 1}"
             for asset, c in zip(cov_matrix.columns, clusters)
         }
 
@@ -117,7 +173,8 @@ class NCOAllocator(BaseAllocator):
             metadata={
                 "clusters": cluster_map,
                 "cluster_labels": clusters.tolist(),
-                "outer_weights": outer_result.weights.to_dict(),
+                "outer_weights": outer_w.to_dict(),
+                "effective_n_clusters": k_actual,
                 "random_state": self.random_state,
                 "n_init": self.n_init,
             },

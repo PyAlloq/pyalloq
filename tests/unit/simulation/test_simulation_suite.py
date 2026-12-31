@@ -80,8 +80,11 @@ def test_factor_backcast_imputer_preserves_full_history(
     corrupted.iloc[50:65, 1] = np.nan
 
     md_missing = MarketData(prices=corrupted)
-    # Without imputation, get_returns() drops 150 rows (251 -> 101)
-    assert len(md_missing.get_returns()) == 101
+    # Without imputation, get_returns() preserves valid rows (251) instead of silently dropping
+    # unaffected assets, while complete-case rows remain 101.
+    raw_rets = md_missing.get_returns()
+    assert len(raw_rets) == len(synthetic_prices) - 1
+    assert len(raw_rets.dropna()) == 101
 
     imputer = FactorBackcastImputer(n_components=2)
     md_imputed = imputer.fit_transform(md_missing)
