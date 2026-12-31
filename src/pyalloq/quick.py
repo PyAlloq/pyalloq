@@ -20,7 +20,6 @@ from pyalloq_backtest.engine import WalkForwardEngine
 from pyalloq_backtest.splitters import RollingWindowSplitter
 from pyalloq_core.data import MarketData, ScenarioMarketData
 from pyalloq_core.discrete import DiscreteAllocationResult, DiscreteShareAllocator
-from pyalloq_core.interfaces import BaseAllocator
 from pyalloq_core.pipeline import SolverFailurePolicy, StrategyPipeline
 from pyalloq_core.results import BacktestResult, MonteCarloResult, OptimizationResult
 from pyalloq_core.utils import resolve_annualization_factor
@@ -32,7 +31,8 @@ from pyalloq_viz.tearsheets import (
     SimulationTearSheet,
 )
 
-from pyalloq.presets import make_pipeline
+from pyalloq.classical import CustomWeightAllocator
+from pyalloq.presets import StrategyLike, make_pipeline
 
 
 def _coerce_market_data(data: MarketData | pd.DataFrame) -> MarketData:
@@ -70,13 +70,17 @@ def _resolve_lookback(data: MarketData, lookback: int | None) -> int:
     return eff
 
 
-def _strategy_display_name(
-    strategy: str | BaseAllocator | StrategyPipeline,
-) -> str:
+def _strategy_display_name(strategy: StrategyLike) -> str:
     if isinstance(strategy, str):
         return strategy
+    if isinstance(strategy, CustomWeightAllocator):
+        return strategy.name
     if isinstance(strategy, StrategyPipeline):
+        if isinstance(strategy.allocator, CustomWeightAllocator):
+            return strategy.allocator.name
         return type(strategy.allocator).__name__
+    if isinstance(strategy, (Mapping, pd.Series, pd.DataFrame)):
+        return "CustomWeight"
     return type(strategy).__name__
 
 
@@ -386,7 +390,7 @@ class QuickComparisonResult:
 
 def allocate(
     data: MarketData | pd.DataFrame,
-    strategy: str | BaseAllocator | StrategyPipeline = "risk_parity",
+    strategy: StrategyLike = "risk_parity",
     **allocator_kwargs: Any,
 ) -> pd.Series:
     """
@@ -398,7 +402,8 @@ def allocate(
         ``MarketData`` or a pandas DataFrame of historical prices.
     strategy:
         Preset name (see ``pyalloq.list_strategies()``), a ``BaseAllocator``,
-        or a ``StrategyPipeline``.
+        a ``StrategyPipeline``, or custom weights (``dict``/``Mapping``,
+        ``pd.Series``, or ``pd.DataFrame`` schedule).
     **allocator_kwargs:
         Optional keyword arguments forwarded to the preset's allocator constructor.
     """
@@ -421,7 +426,7 @@ def to_shares(
 
 def backtest(
     data: MarketData | pd.DataFrame,
-    strategy: str | BaseAllocator | StrategyPipeline = "risk_parity",
+    strategy: StrategyLike = "risk_parity",
     *,
     rebalance: str = "ME",
     lookback: int | None = None,
@@ -442,7 +447,8 @@ def backtest(
         ``MarketData`` or a pandas DataFrame of historical prices.
     strategy:
         Preset name (see ``pyalloq.list_strategies()``), a ``BaseAllocator``,
-        or a ``StrategyPipeline``.
+        a ``StrategyPipeline``, or custom weights (``dict``/``Mapping``,
+        ``pd.Series``, or ``pd.DataFrame`` schedule).
     rebalance:
         Pandas resample frequency string for rebalancing (default ``"ME"`` monthly).
     lookback:
@@ -501,7 +507,7 @@ def simulate(
 @overload
 def simulate(
     data: MarketData | pd.DataFrame,
-    strategy: str | BaseAllocator | StrategyPipeline,
+    strategy: StrategyLike,
     *,
     weights: None = None,
     horizon: int | None = None,
@@ -525,7 +531,7 @@ def simulate(
 
 def simulate(
     data: MarketData | pd.DataFrame,
-    strategy: str | BaseAllocator | StrategyPipeline | None = None,
+    strategy: StrategyLike | None = None,
     *,
     weights: pd.Series | OptimizationResult | Mapping[str, float] | None = None,
     horizon: int | None = None,
@@ -608,8 +614,7 @@ def simulate(
 
 def compare(
     data: MarketData | pd.DataFrame,
-    strategies: Sequence[str | BaseAllocator | StrategyPipeline]
-    | Mapping[str, str | BaseAllocator | StrategyPipeline] = (
+    strategies: Sequence[StrategyLike] | Mapping[str, StrategyLike] = (
         "equal_weight",
         "risk_parity",
         "hrp",

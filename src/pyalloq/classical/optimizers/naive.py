@@ -1,4 +1,5 @@
 import warnings
+from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar
 
 import numpy as np
@@ -168,4 +169,224 @@ class RandomAllocator(BaseAllocator):
             weights=weights,
             status="OPTIMAL_RANDOM",
             metadata={"strategy": "Random (Dirichlet)", "seed": self.seed},
+        )
+
+
+class CustomWeightAllocator(BaseAllocator):
+    """
+    Allocates user-specified portfolio weights directly without running an optimizer.
+
+    Supports static weights (``dict`` / ``Mapping``, ``pd.Series``, ``OptimizationResult``,
+    or 1D positional sequence / ``np.ndarray``) and time-varying weight schedules
+    (``pd.DataFrame`` indexed by dates with ticker columns). For schedules, lookup is
+    strictly point-in-time: at each rebalance date ``as_of``, the most recent row with
+    ``index <= as_of`` is selected.
+
+    By default, ``normalize=False`` preserves cash (``sum(w) < 1``), leverage
+    (``sum(w) > 1``), and short weights (``w_i < 0``). Set ``normalize=True`` to rescale
+    aligned weights to sum to ``1.0``.
+    """
+
+    requires_cov: ClassVar[bool] = False
+    requires_returns: ClassVar[bool] = False
+
+    def __init__(
+        self,
+        weights: (
+            Mapping[str, float]
+            | pd.Series
+            | pd.DataFrame
+            | OptimizationResult
+            | Sequence[float]
+            | np.ndarray
+        ),
+        tickers: list[str] | None = None,
+        *,
+        normalize: bool = False,
+        strict: bool = False,
+        name: str = "CustomWeight",
+    ) -> None:
+        self.normalize = bool(normalize)
+        self.strict = bool(strict)
+        self.name = str(name)
+        self._static_weights: dict[str, float] | None = None
+        self._positional_weights: tuple[float, ...] | None = None
+        self._weight_schedule: pd.DataFrame | None = None
+
+        raw_weights: Any = (
+            weights.weights if isinstance(weights, OptimizationResult) else weights
+        )
+
+        if isinstance(raw_weights, pd.DataFrame):
+            if raw_weights.empty:
+                raise ValueError("weights DataFrame must be non-empty.")
+            sched = raw_weights.copy().astype(float)
+            if np.isinf(sched.to_numpy(dtype=np.float64)).any():
+                raise ValueError("weights must contain only finite values.")
+            sched = sched.fillna(0.0)
+            if not isinstance(sched.index, pd.DatetimeIndex) and (
+                sched.index.dtype == object or pd.api.types.is_string_dtype(sched.index)
+            ):
+                sched.index = pd.to_datetime(sched.index)
+            sched = sched.sort_index()
+            sched.columns = pd.Index([str(c) for c in sched.columns])
+            self._weight_schedule = sched
+            super().__init__(
+                [str(t) for t in tickers]
+                if tickers is not None
+                else list(sched.columns)
+            )
+        elif isinstance(raw_weights, (Mapping, pd.Series)):
+            if len(raw_weights) == 0:
+                raise ValueError("weights must be non-empty.")
+            parsed: dict[str, float] = {}
+            for k, v in raw_weights.items():
+                val = float(v)
+                if not np.isfinite(val):
+                    raise ValueError("weights must contain only finite values.")
+                parsed[str(k)] = val
+            self._static_weights = parsed
+            super().__init__(
+                [str(t) for t in tickers]
+                if tickers is not None
+                else list(parsed.keys())
+            )
+        elif isinstance(raw_weights, (str, bytes)):
+            raise TypeError(
+                "weights must be a mapping, Series, DataFrame, OptimizationResult, "
+                "or 1D sequence of floats, not str/bytes."
+            )
+        elif isinstance(raw_weights, (Sequence, np.ndarray)):
+            arr = np.asarray(raw_weights, dtype=np.float64)
+            if arr.ndim != 1 or arr.size == 0:
+                raise ValueError(
+                    "Positional weights must be a non-empty 1D sequence of floats."
+                )
+            if not np.all(np.isfinite(arr)):
+                raise ValueError("weights must contain only finite values.")
+            if tickers is not None:
+                if len(tickers) != arr.size:
+                    raise ValueError(
+                        f"tickers length ({len(tickers)}) must match weights length ({arr.size})."
+                    )
+                ticker_names = [str(t) for t in tickers]
+                self._static_weights = {
+                    t: float(w) for t, w in zip(ticker_names, arr, strict=True)
+                }
+                super().__init__(ticker_names)
+            else:
+                self._positional_weights = tuple(float(x) for x in arr)
+                super().__init__([])
+        else:
+            raise TypeError(
+                "weights must be a mapping, Series, DataFrame, OptimizationResult, "
+                "or 1D sequence of floats."
+            )
+
+    @property
+    def weights(self) -> pd.Series | pd.DataFrame | tuple[float, ...]:
+        """Read-only view of the configured custom weights or schedule."""
+        if self._weight_schedule is not None:
+            return self._weight_schedule.copy()
+        if self._static_weights is not None:
+            return pd.Series(self._static_weights, dtype=float)
+        assert self._positional_weights is not None
+        return self._positional_weights
+
+    def allocate(
+        self,
+        data: MarketData,
+        cov_matrix: pd.DataFrame | None = None,
+        expected_returns: pd.Series | None = None,
+        **kwargs: Any,
+    ) -> OptimizationResult:
+        assets = list(data.prices.columns)
+        extra_meta: dict[str, Any] = {}
+
+        if self._weight_schedule is not None:
+            if data.prices.empty:
+                return OptimizationResult(
+                    name=self.name,
+                    weights=pd.Series(0.0, index=assets, dtype=float),
+                    status="OPTIMAL_CUSTOM_WEIGHT",
+                    metadata={
+                        "strategy": "Custom Weight",
+                        "schedule_as_of": None,
+                        "cash_fallback": True,
+                    },
+                )
+            as_of = data.prices.index[-1]
+            eligible = self._weight_schedule.loc[self._weight_schedule.index <= as_of]
+            if eligible.empty:
+                if self.strict:
+                    raise ValueError(
+                        f"No custom weights defined on or before {as_of!r}."
+                    )
+                return OptimizationResult(
+                    name=self.name,
+                    weights=pd.Series(0.0, index=assets, dtype=float),
+                    status="OPTIMAL_CUSTOM_WEIGHT",
+                    metadata={
+                        "strategy": "Custom Weight",
+                        "normalized": self.normalize,
+                        "gross_exposure": 0.0,
+                        "net_exposure": 0.0,
+                        "schedule_as_of": None,
+                        "cash_fallback": True,
+                    },
+                )
+            if self.strict:
+                unknown = [c for c in self._weight_schedule.columns if c not in assets]
+                if unknown:
+                    raise ValueError(
+                        f"Unknown ticker(s) in custom weights not found in MarketData: "
+                        f"{unknown}. Available: {assets}"
+                    )
+            row = eligible.iloc[-1]
+            extra_meta["schedule_as_of"] = str(eligible.index[-1])
+            aligned = row.reindex(assets).fillna(0.0).astype(float)
+        elif self._static_weights is not None:
+            if self.strict:
+                unknown = [k for k in self._static_weights if k not in assets]
+                if unknown:
+                    raise ValueError(
+                        f"Unknown ticker(s) in custom weights not found in MarketData: "
+                        f"{unknown}. Available: {assets}"
+                    )
+            aligned = (
+                pd.Series(self._static_weights, dtype=float)
+                .reindex(assets)
+                .fillna(0.0)
+                .astype(float)
+            )
+        else:
+            assert self._positional_weights is not None
+            if len(self._positional_weights) != len(assets):
+                raise ValueError(
+                    f"Positional weights length ({len(self._positional_weights)}) does not "
+                    f"match number of assets ({len(assets)}: {assets})."
+                )
+            aligned = pd.Series(self._positional_weights, index=assets, dtype=float)
+
+        if self.normalize:
+            total = float(aligned.sum())
+            gross = float(aligned.abs().sum())
+            if abs(total) > 1e-12:
+                aligned = aligned / total
+            elif gross > 1e-12:
+                raise ValueError(
+                    "Cannot normalize custom weights whose net sum is zero."
+                )
+
+        return OptimizationResult(
+            name=self.name,
+            weights=aligned,
+            status="OPTIMAL_CUSTOM_WEIGHT",
+            metadata={
+                "strategy": "Custom Weight",
+                "normalized": self.normalize,
+                "gross_exposure": float(aligned.abs().sum()),
+                "net_exposure": float(aligned.sum()),
+                **extra_meta,
+            },
         )

@@ -1,13 +1,16 @@
 import numpy as np
 import pandas as pd
+import pytest
 from pyalloq_core.data import MarketData
 from pyalloq_core.enums import ObjectiveFunction
+from pyalloq_core.results import OptimizationResult
 
 from pyalloq.classical.estimators.covariance.empirical import EmpiricalCovariance
 from pyalloq.classical.optimizers.cvar import CDaRAllocator, MeanCVaRAllocator
 from pyalloq.classical.optimizers.markowitz import MarkowitzAllocator
 from pyalloq.classical.optimizers.max_diversification import MaxDiversificationAllocator
 from pyalloq.classical.optimizers.naive import (
+    CustomWeightAllocator,
     EqualWeightAllocator,
     InverseVolatilityAllocator,
     MarketCapWeightAllocator,
@@ -349,3 +352,167 @@ class TestClassicalOptimizers:
         assert res_cdar.status == "OPTIMAL_CDAR"
         assert np.isclose(res_cdar.weights.sum(), 1.0, atol=1e-4)
         assert "cdar" in res_cdar.metadata
+
+    def test_custom_weight_allocator_static_and_alignment(
+        self, synthetic_market_data: MarketData, sample_assets: list[str]
+    ) -> None:
+        a0, a1 = sample_assets[0], sample_assets[1]
+        alloc = CustomWeightAllocator({a0: 0.6, a1: 0.2}, name="MySubset")
+        res = alloc.allocate(synthetic_market_data)
+        assert res.status == "OPTIMAL_CUSTOM_WEIGHT"
+        assert res.name == "MySubset"
+        assert list(res.weights.index) == sample_assets
+        assert np.isclose(res.weights[a0], 0.6)
+        assert np.isclose(res.weights[a1], 0.2)
+        assert np.allclose(res.weights.drop([a0, a1]).to_numpy(), 0.0)
+        assert np.isclose(res.metadata["gross_exposure"], 0.8)
+        assert np.isclose(res.metadata["net_exposure"], 0.8)
+
+        # Unknown ticker ignored when strict=False, raises when strict=True
+        alloc_unknown = CustomWeightAllocator({a0: 0.5, "MISSING_TKR": 0.5})
+        res_unknown = alloc_unknown.allocate(synthetic_market_data)
+        assert np.isclose(res_unknown.weights[a0], 0.5)
+        assert np.isclose(res_unknown.weights.sum(), 0.5)
+
+        alloc_strict = CustomWeightAllocator({a0: 0.5, "MISSING_TKR": 0.5}, strict=True)
+        with pytest.raises(ValueError, match="Unknown ticker"):
+            alloc_strict.allocate(synthetic_market_data)
+
+        # Series and OptimizationResult inputs
+        w_series = pd.Series({a0: 0.7, a1: 0.3})
+        res_ser = CustomWeightAllocator(w_series).allocate(synthetic_market_data)
+        assert np.isclose(res_ser.weights[a0], 0.7)
+        assert np.isclose(res_ser.weights[a1], 0.3)
+
+        opt_in = OptimizationResult(weights=w_series, status="OPTIMAL")
+        res_opt = CustomWeightAllocator(opt_in).allocate(synthetic_market_data)
+        pd.testing.assert_series_equal(res_opt.weights, res_ser.weights)
+
+        # Positional list and ndarray with and without tickers
+        pos_w = [0.4, 0.3, 0.2, 0.1]
+        res_pos = CustomWeightAllocator(pos_w).allocate(synthetic_market_data)
+        np.testing.assert_allclose(res_pos.weights.to_numpy(), pos_w)
+        assert list(res_pos.weights.index) == sample_assets
+
+        res_pos_tkr = CustomWeightAllocator(
+            np.array([0.1, 0.2, 0.3, 0.4]), tickers=sample_assets
+        ).allocate(synthetic_market_data)
+        np.testing.assert_allclose(res_pos_tkr.weights.to_numpy(), [0.1, 0.2, 0.3, 0.4])
+
+        with pytest.raises(ValueError, match="tickers length"):
+            CustomWeightAllocator([0.5, 0.5], tickers=sample_assets)
+
+        with pytest.raises(ValueError, match="does not match number of assets"):
+            CustomWeightAllocator([0.5, 0.5]).allocate(synthetic_market_data)
+
+    def test_custom_weight_allocator_exposure_and_normalization(
+        self, synthetic_market_data: MarketData, sample_assets: list[str]
+    ) -> None:
+        a0, a1 = sample_assets[0], sample_assets[1]
+
+        # Leverage and short weights preserved when normalize=False
+        res_lev = CustomWeightAllocator({a0: 1.5, a1: -0.3}).allocate(
+            synthetic_market_data
+        )
+        assert np.isclose(res_lev.weights[a0], 1.5)
+        assert np.isclose(res_lev.weights[a1], -0.3)
+        assert np.isclose(res_lev.metadata["gross_exposure"], 1.8)
+        assert np.isclose(res_lev.metadata["net_exposure"], 1.2)
+
+        # normalize=True rescales non-zero sum to 1.0
+        res_norm = CustomWeightAllocator({a0: 3.0, a1: 2.0}, normalize=True).allocate(
+            synthetic_market_data
+        )
+        assert np.isclose(res_norm.weights[a0], 0.6)
+        assert np.isclose(res_norm.weights[a1], 0.4)
+        assert np.isclose(res_norm.weights.sum(), 1.0)
+
+        # All-zero stays all-cash even with normalize=True
+        res_cash = CustomWeightAllocator({a0: 0.0, a1: 0.0}, normalize=True).allocate(
+            synthetic_market_data
+        )
+        assert np.allclose(res_cash.weights.to_numpy(), 0.0)
+
+        # Dollar-neutral zero-sum non-zero gross raises on normalize=True
+        with pytest.raises(ValueError, match="net sum is zero"):
+            CustomWeightAllocator({a0: 0.5, a1: -0.5}, normalize=True).allocate(
+                synthetic_market_data
+            )
+
+        # Read-only property returns a copy for static weights
+        alloc = CustomWeightAllocator({a0: 0.6, a1: 0.4})
+        w_view = alloc.weights
+        assert isinstance(w_view, pd.Series)
+        w_view.loc[a0] = 0.0
+        assert np.isclose(alloc.allocate(synthetic_market_data).weights[a0], 0.6)
+
+    def test_custom_weight_allocator_schedule_and_validation(
+        self, synthetic_market_data: MarketData, sample_assets: list[str]
+    ) -> None:
+        a0, a1 = sample_assets[0], sample_assets[1]
+        dates = synthetic_market_data.prices.index
+        t_first = dates[5]
+        t_second = dates[20]
+        t_future = dates[-1] + pd.Timedelta(days=30)
+
+        # Unsorted string index converted and sorted ascending
+        sched = pd.DataFrame(
+            {
+                a0: [0.9, 0.2, 0.8],
+                a1: [0.1, 0.8, 0.2],
+            },
+            index=[
+                t_future.strftime("%Y-%m-%d"),
+                t_first.strftime("%Y-%m-%d"),
+                t_second.strftime("%Y-%m-%d"),
+            ],
+        )
+        alloc = CustomWeightAllocator(sched, name="Scheduled")
+        assert isinstance(alloc.weights, pd.DataFrame)
+
+        # Before first schedule date -> all-cash when strict=False, raises when strict=True
+        md_early = synthetic_market_data.slice_time(dates[3])
+        res_early = alloc.allocate(md_early)
+        assert np.allclose(res_early.weights.to_numpy(), 0.0)
+        assert res_early.metadata["cash_fallback"] is True
+
+        with pytest.raises(ValueError, match="No custom weights defined"):
+            CustomWeightAllocator(sched, strict=True).allocate(md_early)
+
+        # Strictly point-in-time: between t_first and t_second uses t_first row
+        md_mid = synthetic_market_data.slice_time(dates[12])
+        res_mid = alloc.allocate(md_mid)
+        assert np.isclose(res_mid.weights[a0], 0.2)
+        assert np.isclose(res_mid.weights[a1], 0.8)
+        assert res_mid.metadata["schedule_as_of"] == str(
+            pd.Timestamp(t_first.strftime("%Y-%m-%d"))
+        )
+
+        # At t_end, must NOT peek at t_future (uses t_second row)
+        res_end = alloc.allocate(synthetic_market_data)
+        assert np.isclose(res_end.weights[a0], 0.8)
+        assert np.isclose(res_end.weights[a1], 0.2)
+
+        # Empty / non-finite / bad-type validation errors
+        with pytest.raises(ValueError, match="non-empty"):
+            CustomWeightAllocator({})
+        with pytest.raises(ValueError, match="non-empty"):
+            CustomWeightAllocator(pd.Series(dtype=float))
+        with pytest.raises(ValueError, match="non-empty"):
+            CustomWeightAllocator(pd.DataFrame())
+        with pytest.raises(ValueError, match="non-empty 1D"):
+            CustomWeightAllocator([])
+        with pytest.raises(ValueError, match="non-empty 1D"):
+            CustomWeightAllocator(np.array([[0.5, 0.5]]))
+        with pytest.raises(ValueError, match="finite"):
+            CustomWeightAllocator({a0: float("nan")})
+        with pytest.raises(ValueError, match="finite"):
+            CustomWeightAllocator({a0: float("inf")})
+        with pytest.raises(ValueError, match="finite"):
+            CustomWeightAllocator(pd.DataFrame({a0: [float("inf")]}, index=[dates[0]]))
+        with pytest.raises(ValueError, match="finite"):
+            CustomWeightAllocator([0.5, float("nan")])
+        with pytest.raises(TypeError, match="str/bytes"):
+            CustomWeightAllocator("SPY")  # type: ignore[arg-type]
+        with pytest.raises(TypeError):
+            CustomWeightAllocator(123)  # type: ignore[arg-type]

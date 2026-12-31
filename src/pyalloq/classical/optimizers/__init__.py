@@ -38,6 +38,7 @@ from pyalloq.classical.optimizers.min_torsion import (
 )
 from pyalloq.classical.optimizers.multi_period import MultiPeriodMPCAllocator
 from pyalloq.classical.optimizers.naive import (
+    CustomWeightAllocator,
     EqualWeightAllocator,
     InverseVolatilityAllocator,
     MarketCapWeightAllocator,
@@ -75,6 +76,7 @@ __all__ = [
     "ConformalKellyOverlay",
     "ConformalSafetyGateAllocator",
     "CurrencyHedgedAllocator",
+    "CustomWeightAllocator",
     "DiversityWeightedAllocator",
     "EllipsoidalRobustAllocator",
     "EnsembleAllocator",
